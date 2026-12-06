@@ -229,9 +229,9 @@ io.on('connection',socket=>{
   const usageSchema=z.object({received:z.number().int().min(0).max(1e13),sent:z.number().int().min(0).max(1e13),relay:z.number().int().min(0).max(1e13).default(0)});
   const saveUsage=(id,p)=>db.query('UPDATE usage_sessions SET bytes_received=greatest(bytes_received,$2),bytes_sent=greatest(bytes_sent,$3),relay_bytes=greatest(relay_bytes,$4),updated_at=now() WHERE id=$1',[id,p.received,p.sent,p.relay]);
   handle('stream:stop',async(data)=>{
-    const p=z.object({id:uuid,usage:usageSchema.optional()}).parse(data),s=member(p.id);
-    if(p.usage&&s.monitor!==socket.id)throw new Error();
-    closeStream(p.id); // Stop immediately; do not wait for database writes.
+    const p=z.object({id:uuid,usage:usageSchema.optional(),reason:z.literal('media-ended').optional()}).parse(data),s=member(p.id);
+    if(p.usage&&s.monitor!==socket.id||p.reason&&(s.camera!==socket.id||s.kind==='talk'))throw new Error();
+    closeStream(p.id,p.reason||'closed'); // Stop immediately; do not wait for database writes.
     if(p.usage)await saveUsage(p.id,p.usage);
     return {};
   });
