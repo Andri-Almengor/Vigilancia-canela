@@ -6,6 +6,7 @@ test('propietario, cámara local y monitor móvil con video WebRTC real de dispo
   const camera=await camContext.newPage(),monitor=await monitorContext.newPage();
   await camContext.addInitScript(()=>{
    const Native=window.RTCPeerConnection;window.__testPeers=[];
+   const WS=window.WebSocket;window.__testSockets=[];window.WebSocket=class extends WS{constructor(...args){super(...args);window.__testSockets.push(this);}};
    window.RTCPeerConnection=class extends Native{constructor(...args){super(...args);window.__testPeers.push(this);}};
   });
   await monitorContext.addInitScript(()=>{
@@ -24,6 +25,13 @@ test('propietario, cámara local y monitor móvil con video WebRTC real de dispo
   await monitor.getByRole('button',{name:'Ver',exact:true}).click();
   await expect.poll(async()=>monitor.locator('video').evaluate(v=>v.videoWidth),{timeout:35000}).toBeGreaterThan(0);
   await expect(monitor.locator('.video-loading')).toHaveCount(0);
+  const initialVideo=await monitor.locator('video').elementHandle();
+  await camera.evaluate(()=>{for(const s of window.__testSockets)if(s.readyState===WebSocket.OPEN)s.close(4000,'prueba de reconexión');});
+  await expect(camera.locator('#station-recovery')).toContainText('Reconexiones de esta sesión: 1',{timeout:30000});
+  await expect.poll(()=>initialVideo.evaluate(v=>v.isConnected),{timeout:30000}).toBe(false);
+  await expect.poll(()=>monitor.locator('video').evaluate(v=>v.videoWidth),{timeout:40000}).toBeGreaterThan(0);
+  await expect(monitor.locator('.video-loading')).toHaveCount(0);
+  await expect.poll(()=>monitor.locator('video').evaluate(v=>v.muted)).toBe(true);
   await expect(monitor.getByText('Todo tranquilo por aquí')).toBeHidden();
   await expect.poll(()=>monitor.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await monitor.getByRole('button',{name:'Acercar cámara'}).click();

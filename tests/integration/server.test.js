@@ -30,8 +30,11 @@ test('migración, propietario, origen, credenciales de cámara y revocación',as
  let camera=await req('/api/devices',{cookie:owner.cookie,body:{name:'Test',video:true,microphone:true,speaker:true}});assert.equal(camera.status,201);
  const monitor=await connect(owner.cookie);t.after(()=>monitor.close());
  assert.equal((await emit(monitor,'camera:activate',{id:camera.json.id})).ok,false);
+ assert.equal((await emit(monitor,'camera:deactivate',{})).ok,false);
  let cam=await connect(camera.cookie,'camera');t.after(()=>cam.close());
  assert.equal((await emit(cam,'camera:activate',{id:camera.json.id})).ok,true);
+ assert.equal((await emit(cam,'camera:activate',{id:camera.json.id})).ok,true);
+ const duplicate=await connect(camera.cookie,'camera');assert.equal((await emit(duplicate,'camera:activate',{id:camera.json.id})).ok,false);duplicate.close();
  assert.equal((await req('/api/devices',{cookie:camera.cookie})).status,401);
  assert.equal((await emit(cam,'stream:request',{device:camera.json.id,kind:'video',mode:'stun'})).ok,false);
  assert.equal((await req('/api/webrtc/ice-servers',{cookie:camera.cookie,body:{mode:'stun'}})).status,403);

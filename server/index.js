@@ -190,7 +190,9 @@ io.on('connection',socket=>{
   });
   handle('camera:activate',async(data)=>{
     const id=uuid.parse(data?.id);
-    if(socket.data.role!=='station'||socket.data.cameraIdentity!==id||socket.data.device||!socket.connected)throw new Error();
+    if(socket.data.cameraIdentity!==id||!socket.connected)throw new Error();
+    if(socket.data.role==='camera'&&socket.data.device===id&&cameras.get(id)===socket.id){if((await cameraIdentity(socket.data.cameraHash))?.id!==id)throw new Error();return {};}
+    if(socket.data.role!=='station'||socket.data.device)throw new Error();
     const camera=await cameraIdentity(socket.data.cameraHash);
     if(camera?.id!==id||!socket.connected)throw new Error();
     const existing=cameras.get(id);if(existing&&existing!==socket.id)throw new Error();
@@ -199,7 +201,7 @@ io.on('connection',socket=>{
     await db.query('UPDATE devices SET last_seen_at=now() WHERE id=$1',[id]);
     event(id,'camara_disponible');refresh();return {};
   });
-  handle('camera:deactivate',async()=>{cleanup(socket);socket.data.role='station';delete socket.data.device;return {};});
+  handle('camera:deactivate',async()=>{if(!['camera','station'].includes(socket.data.role))throw new Error();cleanup(socket);socket.data.role='station';delete socket.data.device;return {};});
   handle('stream:request',async(data)=>{
     if(socket.data.role!=='monitor'||!await validSession(socket.data.hash))throw new Error();
     const p=z.object({device:uuid,kind:z.enum(['video','audio','talk']),mode:z.enum(['auto','stun','relay'])}).parse(data);
@@ -259,7 +261,7 @@ io.on('connection',socket=>{
   socket.on('disconnect',()=>cleanup(socket));
 });
 const timer=setInterval(()=>{
-  for(const [id,s] of streams)if(s.lease<Date.now())closeStream(id);else if(s.kind==='talk'&&s.talkUntil&&s.talkUntil<Date.now()){s.talkUntil=0;io.to(s.camera).emit('audio:lease',{id,active:false});}
+  for(const [id,s] of streams)if(s.lease<Date.now())closeStream(id,'lease-expired');else if(s.kind==='talk'&&s.talkUntil&&s.talkUntil<Date.now()){s.talkUntil=0;io.to(s.camera).emit('audio:lease',{id,active:false});}
 },1000);
 const authTimer=setInterval(async()=>{
   try{for(const s of io.sockets.sockets.values()){

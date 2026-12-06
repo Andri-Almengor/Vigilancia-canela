@@ -39,3 +39,7 @@ No se han realizado pruebas reales. Marcar solo después de observar resultados.
 
 - [ ] Recarga con red lenta: skeleton visible antes de datos, sin texto de iconos ni fotografías de ejemplo; error y reintento al vencer la solicitud.
 - [ ] Verificar navegación escritorio lateral, móvil inferior, ajustes y actividad con skeletons independientes; video espera primer cuadro sin ocultar controles.
+
+- [ ] Usuario reportó video desde datos móviles; verificar si indica Directa o TURN y comprobar audio bidireccional fuera de Wi-Fi. No habilitar TURN si la conexión directa satisface la necesidad.
+- [ ] Con video activo desconectar Wi-Fi de la estación durante 2 minutos, reconectar y comprobar disponibilidad y recuperación visible sin micrófono remoto activo. Probar cancelación manual y cambio de pestaña. No reactivar después de revocar.
+- [ ] Ejecutar prueba de 1 h, luego 4 h y 8 h; registrar congelamientos, reconexiones, MB, ruta de conexión y si estación permanece activa. Probar reinicio de Render, no confundir con reinicio de PC o navegador.
