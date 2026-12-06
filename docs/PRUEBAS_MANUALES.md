@@ -47,3 +47,5 @@ No se han realizado pruebas reales. Marcar solo después de observar resultados.
 - [ ] Activar modo cámara con nueva versión, reiniciar Render, esperar recuperación sin tocar PC. Recargar la estación y confirmar que vuelve automáticamente. Detener manualmente y recargar: debe permanecer desactivada. Revocar credencial: debe quedar bloqueada, sin medios. Comprobar reinicios largos y audio tras recarga.
 
 - [ ] Revisar teléfono 320–430 px: controles de video, zoom, voz, carrusel de cámaras, actividad, ajustes, safe areas y teclado. Revisar Android e iOS físicos y orientación horizontal.
+
+- [ ] Tras instalar el service worker, recargar la estación durante una interrupción del servidor: debe aparecer Modo cámara guardado y regresar automáticamente al restablecerse. Probar Detener desde pantalla offline.

@@ -211,7 +211,7 @@ function renderLiveList(){
  const target=devices.find(d=>d.primary_audio&&d.speaker&&d.online),voiceTarget=document.querySelector('#voice-target'),talk=document.querySelector('#talk-button');
  if(voiceTarget)voiceTarget.textContent=target?'Receptor principal: '+target.name:'No hay receptor principal disponible. Configúralo en Cámaras.';
  if(talk)talk.disabled=!devicesReady||!!devicesError||!target||!socket?.connected;
- list.replaceChildren();
+ const scrollPosition=list.scrollLeft;list.replaceChildren();
  if(!devicesReady){availability.textContent='Cargando cámaras…';for(const id of ['count-online','count-active','count-total']){const n=document.getElementById(id);if(n)n.textContent='—';}if(empty){empty.hidden=true;}list.append(skeletonRows(3));const player=document.querySelector('.player-column');if(player&&!player.querySelector('.player-loading')&&!peers.size){const placeholder=el('div',undefined,'player-loading skeleton sk-video');placeholder.setAttribute('aria-label','Cargando cámaras');player.append(placeholder);}return;}
  document.querySelector('.player-loading')?.remove();if(devicesError){if(empty)empty.hidden=true;list.append(el('p',devicesError,'error'),button('Reintentar',refresh));return;}
  if(!devices.length){list.append(el('p','Todavía no tienes cámaras. Registra un dispositivo y activa su modo cámara.'));return;}
@@ -228,6 +228,7 @@ function renderLiveList(){
   }
   add(row,title,actions);list.append(row);
  }
+ list.scrollLeft=scrollPosition;
 }
 function renderDevices(){
  heading('DISPOSITIVOS','Mis cámaras','Administra las cámaras y el receptor principal de voz.');
@@ -406,7 +407,7 @@ async function watch(d,kind,retry){
   const media=el(kind==='video'?'video':'audio');media.autoplay=true;media.muted=true;media.playsInline=true;media.controls=kind==='audio';
   const stream=new MediaStream(),tile=el('article',undefined,'tile'),body=el('div',undefined,'body'),state=el('span','Conectando…','small'),stats=el('div','Esperando datos reales…','stats');
   const p=new Peer(id,socket,config,t=>{stream.addTrack(t);media.srcObject=stream;media.play().catch(()=>{state.textContent='Pulsa Escuchar o reproducir';});},s=>{
-   state.textContent=s==='connected'?'Conectado · esperando medios':s==='disconnected'?'Conexión inestable':s==='failed'?'Conexión fallida':'Conectando…';
+   state.textContent=s==='connected'?'Conectado · esperando medios':s==='disconnected'?'Conexión inestable':s==='failed'?'Conexión fallida':'Conectando…';if(p.videoBadge&&s!=='connected'){p.videoBadge.textContent=s==='disconnected'?'Reconectando':'Conectando';p.videoBadge.dataset.live='false';}
    if(s==='connected'){clearTimeout(p.disconnectTimer);clearTimeout(p.connectTimer);p.disconnectTimer=null;p.connectTimer=null;p.connectedAt=Date.now();}
    if(s==='disconnected'&&!p.disconnectTimer)p.disconnectTimer=setTimeout(()=>closePeer(id,true,true),12000);
    if(s==='failed'||s==='closed')closePeer(id,true,true);
@@ -422,7 +423,7 @@ async function watch(d,kind,retry){
   const controls=el('div',undefined,'actions'),stop=button('Detener',()=>forgetIntent(intent),'danger');controls.append(listen,stop);
   let visual=media;
   if(kind==='video'){
-   const viewer=el('div',undefined,'video-viewer'),viewport=el('div',undefined,'video-viewport'),zoomControls=el('div',undefined,'zoom-controls');viewport.append(media);const loading=el('div',undefined,'video-loading');loading.append(el('div',undefined,'skeleton sk-video'),el('span','Esperando video…','video-loading-label'));viewport.append(loading);const revealVideo=()=>{if(media.videoWidth>0)loading.remove();};media.addEventListener('loadeddata',revealVideo);media.addEventListener('playing',revealVideo);viewer.append(viewport,zoomControls);visual=viewer;
+   const viewer=el('div',undefined,'video-viewer'),viewport=el('div',undefined,'video-viewport'),zoomControls=el('div',undefined,'zoom-controls');viewport.append(media);const loading=el('div',undefined,'video-loading');loading.append(el('div',undefined,'skeleton sk-video'),el('span','Esperando video…','video-loading-label'));viewport.append(loading);const info=el('div',undefined,'video-overlay'),badge=el('span','Conectando','video-live-badge'),meta=el('span',d.name,'video-overlay-meta');badge.dataset.live='false';info.append(badge,meta);viewport.append(info);p.videoBadge=badge;p.videoMeta=meta;p.deviceName=d.name;const revealVideo=()=>{if(media.videoWidth>0){loading.remove();if(p.pc.connectionState==='connected'){badge.textContent='En vivo';badge.dataset.live='true';}}};media.addEventListener('loadeddata',revealVideo);media.addEventListener('playing',revealVideo);viewer.append(viewport,zoomControls);visual=viewer;
    p.disposeZoom=attachZoom(media,viewport,zoomControls);
    const fullscreen=button('Pantalla completa',async()=>{if(document.fullscreenElement){await document.exitFullscreen();return;}if(viewer.requestFullscreen)await viewer.requestFullscreen();else if(media.webkitEnterFullscreen)media.webkitEnterFullscreen();else throw new Error('Pantalla completa no disponible');});
    fullscreen.classList.add('fullscreen-control');zoomControls.append(fullscreen);
@@ -458,6 +459,7 @@ function startStats(p){
    const frozen=p.kind==='video'&&frameKnown&&previous?.decoded!=null&&decoded===previous.decoded;
    const progressed=p.kind==='video'?(frameKnown?decoded>(previous?.decoded||0):dr>0):dr>0;
    const stall=mediaStall(p.stallSince,now,progressed,p.pc.connectionState==='connected'&&frameKnown,p.kind);p.stallSince=stall.since;
+   if(p.videoBadge&&p.pc.connectionState==='connected'){const live=progressed||(!frameKnown&&p.media.videoWidth>0);p.videoBadge.textContent=live?'En vivo':frozen?'Sin cuadros nuevos':'Esperando video';p.videoBadge.dataset.live=String(live);p.videoMeta.textContent=p.deviceName+(v.height?' · '+v.height+'p':'')+(v.selected?' · '+p.path:'');}
    if(p.intent&&progressed){p.goodMediaSince??=now;if(now-p.goodMediaSince>=60000){p.intent.attempt=0;p.intent.recoverySince=null;}}else p.goodMediaSince=null;
    if(p.state&&p.pc.connectionState==='connected')p.state.textContent=frozen?'Video sin cuadros nuevos':dr>0?'En vivo / conectado':'Sin datos nuevos';
    if(p.kind==='video'&&p.profile==='auto'&&previous&&p.pc.connectionState==='connected'){

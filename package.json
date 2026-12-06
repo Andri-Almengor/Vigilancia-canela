@@ -10,7 +10,7 @@
     "dev": "npm run icons:generate && node --env-file-if-exists=.env --watch server/index.js",
     "start": "npm run icons:generate && node --env-file-if-exists=.env server/index.js",
     "start:prod": "node server/index.js",
-    "build": "npm run icons:generate && node --check server/index.js && node --check public/app.js && node --check public/rtc.js && node --check public/quality.js && node --check public/recovery.js && node --check public/station.js && node --check public/zoom.js && node --check public/boot-guard.js && node --check public/sw.js",
+    "build": "npm run icons:generate && node --check server/index.js && node --check public/app.js && node --check public/rtc.js && node --check public/quality.js && node --check public/recovery.js && node --check public/station.js && node --check public/zoom.js && node --check public/boot-guard.js && node --check public/offline-retry.js && node --check public/sw.js",
     "test": "node --test tests/*.test.js",
     "lint": "npm run build",
     "db:migrate": "node --env-file-if-exists=.env server/migrate.js",
