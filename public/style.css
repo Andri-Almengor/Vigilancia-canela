@@ -16,3 +16,5 @@ button{transition:background .15s,border-color .15s,transform .15s}button:active
 .auth{max-width:440px;padding:28px}.auth button[type=submit]{width:100%;margin-top:10px}.auth h1{margin-top:12px}.grid:empty{display:none}
 @media(max-width:580px){header{padding:12px 14px}.status{max-width:115px;font-size:11px}main{padding:22px 14px 12px}.overview-stat{padding:13px 10px}.overview-stat span{font-size:11px}.voice-panel{display:flex;flex-direction:column;align-items:stretch}.voice-panel .small{text-align:center}.device .actions button{flex:1}.nav button{min-width:0;padding:7px 4px}.auth{padding:20px;margin-top:24px}.toolbar{gap:10px}.toolbar button{flex:1}.tile .actions{gap:7px}.tile .actions button{font-size:13px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.talk{-webkit-touch-callout:none;-webkit-user-select:none}.prepare-mic{grid-column:1/-1;justify-self:start;font-size:13px}.voice-panel .small{grid-column:1/-1}@media(max-width:580px){.prepare-mic{width:100%}}

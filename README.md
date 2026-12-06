@@ -43,3 +43,5 @@ El lockfile fue generado por npm en CI y validado contra las dependencias declar
 Renovación de cámara: antes de vencer, detener modo cámara, iniciar sesión como propietario en esa computadora y renovar con la contraseña actual. Se rota la cookie, invalida la anterior y se desconectan sus sockets. Si ya caducó y se perdió la cookie, deshabilitar el registro anterior y registrar de nuevo. Voz: una transmisión por receptor, límite de 20 s para conectar y liberación al soltar; el audio físico aún requiere prueba manual.
 
 Interfaz: resumen de cámaras disponibles/activas/registradas, estado de conexión, receptor de voz visible, estado vacío de monitoreo, navegación táctil y controles adaptables. Revisión visual en equipos físicos pendiente.
+
+Voz: el monitor espera confirmación de preparación de salida de audio de la estación antes de habilitar la pista. Preparar micrófono solicita permisos y detiene la captura inmediatamente. En estación activa se puede habilitar/probar las bocinas. La prueba física sigue siendo necesaria.

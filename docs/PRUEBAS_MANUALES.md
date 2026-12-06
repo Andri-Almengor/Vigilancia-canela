@@ -32,3 +32,5 @@ No se han realizado pruebas reales. Marcar solo después de observar resultados.
 - [ ] Renovar autorización desde estación detenida, comprobar nueva fecha y reactivar. La credencial antigua debe ser rechazada.
 - [ ] Pulsar voz desde teléfono, observar indicador de autorización en cámara y comprobar que sale por las bocinas. Soltar y comprobar silencio.
 - [ ] Dos monitores intentando hablar: solo uno adquiere el canal; el otro no transmite.
+
+- [ ] Preparar micrófono desde teléfono, probar bocinas y Habilitar audio desde estación activa. Mantener pulsado hasta Hablando, probar con video abierto, soltar para cortar. Confirmar que los estados corresponden al audio audible. Si falla, informar si se queda en Conectando voz, Verificando bocinas o Hablando.

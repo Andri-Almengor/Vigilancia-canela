@@ -57,6 +57,11 @@ test('migración, propietario, origen, credenciales de cámara y revocación',as
  assert.equal((await req('/api/devices/'+camera.json.id+'/primary',{method:'PUT',cookie:owner.cookie,body:{}})).status,200);
  const voice=await emit(monitor,'stream:request',{device:camera.json.id,kind:'talk',mode:'stun'});assert.equal(voice.ok,true);
  assert.equal((await emit(stranger,'stream:request',{device:camera.json.id,kind:'talk',mode:'stun'})).ok,false);
+ assert.equal((await emit(monitor,'audio:lease',{id:voice.id,active:true})).ok,false);
+ assert.equal((await emit(monitor,'audio:ready',{id:voice.id,ready:true})).ok,false);
+ const ready=new Promise(resolve=>monitor.once('audio:ready',resolve));
+ assert.equal((await emit(cam,'audio:ready',{id:voice.id,ready:true})).ok,true);
+ assert.equal((await ready).ready,true);
  const gate=new Promise(resolve=>cam.once('audio:lease',resolve));
  assert.equal((await emit(monitor,'audio:lease',{id:voice.id,active:true})).ok,true);
  assert.equal((await gate).active,true);

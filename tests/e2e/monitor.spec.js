@@ -32,14 +32,15 @@ test('propietario, cámara local y monitor móvil con video WebRTC real de dispo
   await monitor.getByRole('button',{name:'Hacer principal'}).click();
   await expect(monitor.getByText(/Voz principal/)).toBeVisible();
   await monitor.getByRole('button',{name:'En vivo',exact:true}).click();
+  await monitor.getByRole('button',{name:'Preparar micrófono',exact:true}).click();
   const talk=monitor.getByRole('button',{name:'Mantener pulsado para hablar'});
-  await talk.focus();await monitor.keyboard.down('Space');
+  await talk.scrollIntoViewIfNeeded();await talk.hover();await monitor.mouse.down();
   await expect(monitor.getByRole('button',{name:'Hablando por Habitación'})).toBeVisible({timeout:25000});
   await expect(camera.getByText('Voz remota autorizada')).toBeVisible();
   await expect.poll(()=>camera.evaluate(async()=>{
    let packets=0;for(const p of window.__testPeers){if(p.connectionState!=='connected')continue;for(const r of (await p.getStats()).values())if(r.type==='inbound-rtp'&&(r.kind==='audio'||r.mediaType==='audio'))packets+=r.packetsReceived||0;}return packets;
   }),{timeout:12000}).toBeGreaterThan(0);
-  await monitor.keyboard.up('Space');
+  await monitor.mouse.up();
   await expect(talk).toBeVisible();
   await expect.poll(()=>monitor.evaluate(()=>window.__testTracks.length>0&&window.__testTracks.every(t=>t.readyState==='ended'))).toBe(true);
   await expect(camera.getByText('Voz remota en silencio')).toBeVisible();

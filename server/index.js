@@ -239,10 +239,16 @@ io.on('connection',socket=>{
     io.to(s.camera).emit('stream:quality',p);return {};
   });
   handle('stream:heartbeat',async(data)=>{const s=member(uuid.parse(data?.id));if(s.monitor!==socket.id)throw new Error();s.lease=Date.now()+45000;io.to(s.camera).emit('stream:lease',{id:data.id});return {};});
+  handle('audio:ready',async(data)=>{
+    const id=uuid.parse(data?.id),s=member(id);
+    if(s.camera!==socket.id||s.kind!=='talk')throw new Error();
+    const ready=z.boolean().parse(data.ready);
+    s.audioReady=ready;io.to(s.monitor).emit('audio:ready',{id,ready});return {};
+  });
   handle('audio:lease',async(data)=>{
     const id=uuid.parse(data?.id),s=member(id);
     if(s.monitor!==socket.id||s.kind!=='talk')throw new Error();
-    const active=z.boolean().parse(data.active);s.talkUntil=active?Date.now()+3000:0;
+    const active=z.boolean().parse(data.active);if(active&&!s.audioReady)throw new Error();s.talkUntil=active?Date.now()+3000:0;
     io.to(s.camera).emit('audio:lease',{id,active});return {};
   });
   handle('usage:sync',async(data)=>{
