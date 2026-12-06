@@ -45,3 +45,5 @@ Renovación de cámara: antes de vencer, detener modo cámara, iniciar sesión c
 Interfaz: resumen de cámaras disponibles/activas/registradas, estado de conexión, receptor de voz visible, estado vacío de monitoreo, navegación táctil y controles adaptables. Revisión visual en equipos físicos pendiente.
 
 Voz: el monitor espera confirmación de preparación de salida de audio de la estación antes de habilitar la pista. Preparar micrófono solicita permisos y detiene la captura inmediatamente. En estación activa se puede habilitar/probar las bocinas. La prueba física sigue siendo necesaria.
+
+Zoom digital local de 1×–4× por cámara, controles +/- y restablecer, arrastre y gesto de dos dedos cuando el navegador entrega los eventos al visor ampliado. No cambia resolución ni caudal de video; la pantalla completa nativa de iOS puede no mostrar controles propios.

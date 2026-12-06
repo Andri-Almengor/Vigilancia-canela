@@ -34,3 +34,5 @@ No se han realizado pruebas reales. Marcar solo después de observar resultados.
 - [ ] Dos monitores intentando hablar: solo uno adquiere el canal; el otro no transmite.
 
 - [ ] Preparar micrófono desde teléfono, probar bocinas y Habilitar audio desde estación activa. Mantener pulsado hasta Hablando, probar con video abierto, soltar para cortar. Confirmar que los estados corresponden al audio audible. Si falla, informar si se queda en Conectando voz, Verificando bocinas o Hablando.
+
+- [ ] Zoom: + y − hasta 4×, arrastrar imagen ampliada, restablecer 1× y verificar pantalla completa. En móvil, comenzar con + y luego probar gesto de dos dedos. No crea otro stream.

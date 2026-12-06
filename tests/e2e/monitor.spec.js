@@ -23,6 +23,10 @@ test('propietario, cámara local y monitor móvil con video WebRTC real de dispo
   await expect.poll(async()=>monitor.locator('video').evaluate(v=>v.videoWidth),{timeout:35000}).toBeGreaterThan(0);
   await expect(monitor.getByText('Todo tranquilo por aquí')).toBeHidden();
   await expect.poll(()=>monitor.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await monitor.getByRole('button',{name:'Acercar cámara'}).click();
+  await expect(monitor.locator('.video-viewport')).toHaveAttribute('data-zoom','1.5');
+  await monitor.getByRole('button',{name:'Restablecer zoom'}).click();
+  await expect(monitor.locator('.video-viewport')).toHaveAttribute('data-zoom','1');
   await monitor.getByRole('button',{name:'Escuchar',exact:true}).click();
   await expect.poll(()=>monitor.locator('video').evaluate(v=>v.muted)).toBe(false);
   await monitor.getByRole('button',{name:'Detener',exact:true}).click();

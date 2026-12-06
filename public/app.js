@@ -1,6 +1,7 @@
 import {api,emit,Peer,readStats,delta} from './rtc.js';
 import {adapt,applyQuality} from './quality.js';
 import {retryDelay,MAX_RETRIES,mayRecover} from './recovery.js';
+import {attachZoom} from './zoom.js';
 const root=document.querySelector('#app'),connection=document.querySelector('#connection');
 let socket,devices=[],screen='live',cameraId=null,cameraActive=false,cameraHardware=null,voiceContext=null,ptt=null,listenId=null,nav,micPrepared=false;
 const peers=new Map(),pending=new Map(),cancelled=new Set(),intents=new Map();
@@ -332,14 +333,18 @@ async function watch(d,kind,retry){
    try{await media.play();listen.textContent='Silenciar';}catch(e){media.muted=true;listenId=null;throw e;}
   });p.listenButton=listen;listen.disabled=!d.microphone;
   const controls=el('div',undefined,'actions');controls.append(listen,button('Detener',()=>forgetIntent(intent),'danger'));
+  let visual=media;
   if(kind==='video'){
-   controls.append(button('Pantalla completa',async()=>{if(media.requestFullscreen)await media.requestFullscreen();else if(media.webkitEnterFullscreen)media.webkitEnterFullscreen();else throw new Error('Pantalla completa no disponible');}));
+   const viewer=el('div',undefined,'video-viewer'),viewport=el('div',undefined,'video-viewport'),zoomControls=el('div',undefined,'zoom-controls');viewport.append(media);viewer.append(viewport,zoomControls);visual=viewer;
+   p.disposeZoom=attachZoom(media,viewport,zoomControls);
+   const fullscreen=button('Pantalla completa',async()=>{if(document.fullscreenElement){await document.exitFullscreen();return;}if(viewer.requestFullscreen)await viewer.requestFullscreen();else if(media.webkitEnterFullscreen)media.webkitEnterFullscreen();else throw new Error('Pantalla completa no disponible');});
+   zoomControls.append(fullscreen);
    const select=el('select');for(const [v,t] of [['auto','Automática'],['240','240p · Ahorro extremo'],['360','360p · Económico'],['480','480p · Equilibrado'],['720','720p · HD'],['1080','1080p · Si el equipo lo permite']]){const o=el('option',t);o.value=v;select.append(o);}
    select.value=p.profile;
    select.onchange=async()=>{p.profile=select.value;intent.profile=select.value;p.adaptive={level:select.value==='auto'?'480':select.value,bad:0,good:0,changedAt:performance.now()};try{await emit(socket,'stream:quality',{id,level:p.adaptive.level});}catch(e){notify(e.message);}};
    controls.append(label('Calidad objetivo',select));
   }
-  const streamHeading=el('div',undefined,'stream-heading');streamHeading.append(el('h3',d.name),state);add(body,streamHeading,stats,controls);add(tile,media,body);document.querySelector('#streams')?.append(tile);
+  const streamHeading=el('div',undefined,'stream-heading');streamHeading.append(el('h3',d.name),state);add(body,streamHeading,stats,controls);add(tile,visual,body);document.querySelector('#streams')?.append(tile);
   peers.set(id,p);p.connectTimer=setTimeout(()=>closePeer(id,true,true),25000);drain(id,p);await p.offer(kind);
   if(p.closed)throw new Error('Sesión cerrada');
   if(kind==='video'&&p.profile!=='auto')emit(socket,'stream:quality',{id,level:p.adaptive.level}).catch(()=>{});
@@ -411,7 +416,7 @@ function closePeer(id,send,recover=false){
  const p=peers.get(id);peers.delete(id);
  if(p?.intent){p.intent.id=null;if(intents.get(p.intent.key)===p.intent){if(recover)scheduleRecovery(p.intent);else{intents.delete(p.intent.key);clearTimeout(p.intent.timer);}}}
  pending.delete(id);cancelled.add(id);setTimeout(()=>cancelled.delete(id),60000);
- if(p){clearInterval(p.heartbeat);clearInterval(p.statsTimer);clearTimeout(p.voiceExpiry);clearTimeout(p.controlLease);clearTimeout(p.disconnectTimer);clearTimeout(p.connectTimer);if(p.gain)p.gain.gain.value=0;p.source?.disconnect();p.gain?.disconnect();p.close();p.tile?.remove();}
+ if(p){clearInterval(p.heartbeat);clearInterval(p.statsTimer);clearTimeout(p.voiceExpiry);clearTimeout(p.controlLease);clearTimeout(p.disconnectTimer);clearTimeout(p.connectTimer);if(p.gain)p.gain.gain.value=0;p.source?.disconnect();p.gain?.disconnect();p.disposeZoom?.();p.close();p.tile?.remove();}
  if(ptt?.id===id){const a=ptt;ptt=null;a.track?.stop();clearInterval(a.timer);clearTimeout(a.connectTimeout);a.button.classList.remove('active');a.button.textContent='Mantener pulsado para hablar';}
  if(send&&socket?.connected)emit(socket,'stream:stop',{id,...(p?.usage?{usage:{received:p.usage.received,sent:p.usage.sent,relay:p.usage.relay}}:{})}).catch(()=>{});
  renderCameraState();renderLiveList();
