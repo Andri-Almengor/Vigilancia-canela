@@ -2,7 +2,7 @@ export function emit(socket,name,data={}){
  return new Promise((resolve,reject)=>socket.timeout(12000).emit(name,data,(err,result)=>err?reject(new Error('Servidor sin respuesta')):result?.ok?resolve(result):reject(new Error(result?.error||'Operación rechazada'))));
 }
 export async function api(path,body,method){
- const res=await fetch('/api'+path,{method:method||(body===undefined?'GET':'POST'),credentials:'same-origin',headers:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body),cache:'no-store',signal:AbortSignal.timeout(45000)});
+ const res=await fetch('/api'+path,{method:method||(body===undefined?'GET':'POST'),credentials:'same-origin',headers:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body),cache:'no-store',signal:typeof AbortSignal.timeout==='function'?AbortSignal.timeout(45000):undefined});
  const data=await res.json();if(!res.ok)throw new Error(data.error||'Error de servidor');return data;
 }
 export class Peer {

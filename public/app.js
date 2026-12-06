@@ -6,10 +6,11 @@ const root=document.querySelector('#app'),connection=document.querySelector('#co
 let socket,devices=[],screen='live',cameraId=null,cameraActive=false,cameraHardware=null,voiceContext=null,ptt=null,listenId=null,nav,micPrepared=false;
 const peers=new Map(),pending=new Map(),cancelled=new Set(),intents=new Map();
 const intentKey=(device,kind)=>device+':'+kind;
-let devicesReady=false,devicesError='',renderVersion=0;
+let devicesReady=false,devicesError='',renderVersion=0,previousPage='',refreshGeneration=0;
 let currentMode='auto',ownerAuthenticated=false,registeredCamera=null,connectionMode='monitor',installPrompt=null,wakeLock=null,wakeRequested=false;
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
 const button=(text,fn,cls)=>{const b=el('button',text,cls);b.type='button';b.onclick=async()=>{try{await fn();}catch(e){notify(e.message);}};return b;};
+function lineIcon(pathData){const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.setAttribute('class','line-icon');const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',pathData);svg.append(path);return svg;}
 const panel=(title)=>{const s=el('section',undefined,'panel');s.append(el('h2',title));return s;};
 const label=(text,input)=>{const l=el('label',text);l.append(input);return l;};
 const input=(type,placeholder)=>{const e=el('input');e.type=type;e.placeholder=placeholder||'';return e;};
@@ -38,7 +39,7 @@ async function boot(){
  finally{delete document.body.dataset.booting;root.setAttribute('aria-busy','false');}
 }
 function authForm(setup,setupConfigured=true){
- nav?.remove();document.body.dataset.page='auth';document.body.classList.remove('has-nav');root.replaceChildren();root.setAttribute('aria-busy','false');status('Acceso privado');
+ nav?.remove();previousPage='auth';refreshGeneration++;document.body.dataset.page='auth';document.body.classList.remove('has-nav');root.replaceChildren();root.setAttribute('aria-busy','false');status('Acceso privado');
  const f=el('form',undefined,'panel auth'),u=input('text','Nombre de usuario'),p=input('password','Mínimo 12 caracteres'),t=input('password','Credencial de instalación');
  u.autocomplete='username';p.autocomplete=setup?'new-password':'current-password';u.required=p.required=true;p.minLength=12;
  const logo=el('img');logo.src='/icon.svg';logo.alt='';logo.width=64;logo.height=64;logo.className='auth-logo';
@@ -84,7 +85,8 @@ function connect(mode='monitor'){
  });
 }
 async function refresh(){
- try{devices=await api('/devices');devicesReady=true;devicesError='';if(screen==='live'){renderLiveList();for(const intent of intents.values())scheduleRecovery(intent);}if(screen==='devices')render();if(screen==='camera')renderCameraState();}catch(e){devicesReady=true;devicesError=e.message;status(e.message);if(screen==='live')renderLiveList();if(screen==='devices')render();}
+ const generation=++refreshGeneration;
+ try{const result=await api('/devices');if(generation!==refreshGeneration)return;devices=result;devicesReady=true;devicesError='';if(screen==='live'){renderLiveList();for(const intent of intents.values())scheduleRecovery(intent);}if(screen==='devices')render();if(screen==='camera')renderCameraState();}catch(e){if(generation!==refreshGeneration)return;devicesReady=true;devicesError=e.message;status(e.message);if(screen==='live')renderLiveList();if(screen==='devices')render();}
 }
 function navbar(){
  nav?.remove();document.body.classList.toggle('has-nav',ownerAuthenticated&&!cameraActive);if(!ownerAuthenticated||cameraActive)return;nav=el('nav',undefined,'nav');nav.setAttribute('aria-label','Navegación principal');const brand=el('div',undefined,'sidebar-brand'),logo=el('img');logo.src='/icon.svg';logo.alt='';logo.width=44;logo.height=44;const words=el('div');words.append(el('strong','Vigilancia Canela'),el('small','Monitoreo privado'));brand.append(logo,words);nav.append(brand);
@@ -98,7 +100,7 @@ function navbar(){
  const privacy=el('div',undefined,'sidebar-footer');privacy.append(el('strong','Monitoreo privado'),el('small','Sin grabaciones'));nav.append(privacy);document.body.append(nav);
 }
 function render(){
- renderVersion++;document.body.dataset.page=screen;root.replaceChildren();navbar();
+ renderVersion++;const changed=previousPage!==screen;previousPage=screen;document.body.dataset.page=screen;root.classList.toggle('page-enter',changed);root.replaceChildren();navbar();
  if(screen==='camera'){renderCamera();return;}
  if(screen==='devices'){renderDevices();return;}
  if(screen==='activity'){renderActivity();return;}
@@ -138,15 +140,16 @@ function renderLiveList(){
  const empty=document.querySelector('#live-empty');if(empty)empty.hidden=[...peers.values()].some(p=>p.tile);
  const target=devices.find(d=>d.primary_audio&&d.speaker&&d.online),voiceTarget=document.querySelector('#voice-target'),talk=document.querySelector('#talk-button');
  if(voiceTarget)voiceTarget.textContent=target?'Receptor principal: '+target.name:'No hay receptor principal disponible. Configúralo en Cámaras.';
- if(talk)talk.disabled=!target||!socket?.connected;
+ if(talk)talk.disabled=!devicesReady||!!devicesError||!target||!socket?.connected;
  list.replaceChildren();
  if(!devicesReady){availability.textContent='Cargando cámaras…';for(const id of ['count-online','count-active','count-total']){const n=document.getElementById(id);if(n)n.textContent='—';}if(empty){empty.hidden=true;}list.append(skeletonRows(3));const player=document.querySelector('.player-column');if(player&&!player.querySelector('.player-loading')&&!peers.size){const placeholder=el('div',undefined,'player-loading skeleton sk-video');placeholder.setAttribute('aria-label','Cargando cámaras');player.append(placeholder);}return;}
- document.querySelector('.player-loading')?.remove();if(devicesError){list.append(el('p',devicesError,'error'),button('Reintentar',refresh));return;}
+ document.querySelector('.player-loading')?.remove();if(devicesError){if(empty)empty.hidden=true;list.append(el('p',devicesError,'error'),button('Reintentar',refresh));return;}
  if(!devices.length){list.append(el('p','Todavía no tienes cámaras. Registra un dispositivo y activa su modo cámara.'));return;}
  for(const d of devices){
   const row=el('div',undefined,'device'),title=el('div'),actions=el('div',undefined,'actions');
   title.classList.add('device-title');const presence=el('span',d.online?'Disponible':d.enabled?'Sin conexión':'Deshabilitada',d.online?'online presence':'offline presence');
   add(title,el('h3',d.name+(d.primary_audio?' · Receptor principal':'')),presence);
+  const watching=[...peers.values()].some(p=>p.tile&&p.device===d.id&&p.kind==='video');if(d.video&&!watching){const still=el('div',undefined,'camera-idle-preview');still.append(lineIcon('M3 6h13v12H3z M16 10l5-3v10l-5-3 M3 3l18 18'),el('span','Sin transmisión activa'));row.append(still);}
   for(const [kind,caption,enabled] of [['video','Ver',d.video],['audio','Solo audio',d.microphone]]){
    if(!enabled)continue;
    const intent=intents.get(intentKey(d.id,kind));
@@ -166,6 +169,7 @@ function renderDevices(){
  for(const d of devices){
   const row=el('div',undefined,'device'),title=el('div'),a=el('div',undefined,'actions');
   add(title,el('h3',d.name),el('span',(d.online?'Disponible':'Sin conexión')+(d.primary_audio?' · Voz principal':''),'small'));
+  const caps=el('div',undefined,'device-capabilities');for(const [enabled,caption] of [[d.video,'Cámara'],[d.microphone,'Micrófono'],[d.speaker,'Bocinas']])if(enabled)caps.append(el('span',caption));title.append(caps);
   if(d.speaker&&d.enabled&&!d.primary_audio)a.append(button('Hacer principal',async()=>{await api('/devices/'+d.id+'/primary',{},'PUT');await refresh();}));
   if(d.enabled)a.append(button('Deshabilitar',async()=>{if(confirm('¿Deshabilitar esta cámara?')){await api('/devices/'+d.id+'/disable',{});await refresh();}},'danger'));
   add(row,title,a);s.append(row);
@@ -347,7 +351,7 @@ async function watch(d,kind,retry){
   const controls=el('div',undefined,'actions');controls.append(listen,button('Detener',()=>forgetIntent(intent),'danger'));
   let visual=media;
   if(kind==='video'){
-   const viewer=el('div',undefined,'video-viewer'),viewport=el('div',undefined,'video-viewport'),zoomControls=el('div',undefined,'zoom-controls');viewport.append(media);const loading=el('div',undefined,'video-loading');loading.append(el('div',undefined,'skeleton sk-video'),el('span','Esperando video…','video-loading-label'));viewport.append(loading);media.addEventListener('loadeddata',()=>loading.remove(),{once:true});viewer.append(viewport,zoomControls);visual=viewer;
+   const viewer=el('div',undefined,'video-viewer'),viewport=el('div',undefined,'video-viewport'),zoomControls=el('div',undefined,'zoom-controls');viewport.append(media);const loading=el('div',undefined,'video-loading');loading.append(el('div',undefined,'skeleton sk-video'),el('span','Esperando video…','video-loading-label'));viewport.append(loading);const revealVideo=()=>{if(media.videoWidth>0)loading.remove();};media.addEventListener('loadeddata',revealVideo);media.addEventListener('playing',revealVideo);viewer.append(viewport,zoomControls);visual=viewer;
    p.disposeZoom=attachZoom(media,viewport,zoomControls);
    const fullscreen=button('Pantalla completa',async()=>{if(document.fullscreenElement){await document.exitFullscreen();return;}if(viewer.requestFullscreen)await viewer.requestFullscreen();else if(media.webkitEnterFullscreen)media.webkitEnterFullscreen();else throw new Error('Pantalla completa no disponible');});
    zoomControls.append(fullscreen);
