@@ -116,10 +116,10 @@ app.post('/api/webrtc/ice-servers',rateLimit({windowMs:60000,limit:24}),async(re
   }
   try{res.json(await iceConfig(mode));}catch{res.status(503).json({error:'TURN no disponible; revisa la configuración'});}
 });
-function closeStream(id){
+function closeStream(id,reason='closed'){
   const s=streams.get(id);if(!s)return;
   streams.delete(id);
-  for(const peer of [s.monitor,s.camera])io.to(peer).emit('stream:stop',{id});
+  for(const peer of [s.monitor,s.camera])io.to(peer).emit('stream:stop',{id,reason});
   event(s.device,'monitor_desconectado');
 }
 function cleanup(socket){
@@ -128,7 +128,7 @@ function cleanup(socket){
     db.query('UPDATE devices SET last_seen_at=now() WHERE id=$1',[socket.data.device]).catch(()=>{});
     event(socket.data.device,'camara_desconectada');
   }
-  for(const [id,s] of streams)if(s.monitor===socket.id||s.camera===socket.id)closeStream(id);
+  for(const [id,s] of streams)if(s.monitor===socket.id||s.camera===socket.id)closeStream(id,s.camera===socket.id?'camera-offline':'monitor-offline');
   refresh();
 }
 io.use(async(socket,next)=>{
@@ -196,7 +196,7 @@ io.on('connection',socket=>{
     if(s.monitor!==socket.id||s.kind!=='video')throw new Error();
     io.to(s.camera).emit('stream:quality',p);return {};
   });
-  handle('stream:heartbeat',async(data)=>{const s=member(uuid.parse(data?.id));if(s.monitor!==socket.id)throw new Error();s.lease=Date.now()+45000;return {};});
+  handle('stream:heartbeat',async(data)=>{const s=member(uuid.parse(data?.id));if(s.monitor!==socket.id)throw new Error();s.lease=Date.now()+45000;io.to(s.camera).emit('stream:lease',{id:data.id});return {};});
   handle('audio:lease',async(data)=>{
     const id=uuid.parse(data?.id),s=member(id);
     if(s.monitor!==socket.id||s.kind!=='talk')throw new Error();

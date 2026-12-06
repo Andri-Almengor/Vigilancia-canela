@@ -20,3 +20,7 @@ No se han realizado pruebas reales. Marcar solo después de observar resultados.
 - [ ] Cerrar sesión del propietario en otra pestaña: la estación independiente sigue disponible.
 - [ ] La cámara sin sesión de propietario no puede listar otros dispositivos ni obtener ICE sin una transmisión autorizada.
 - [ ] Revocar estación: no puede volver a conectar ni obtener ICE.
+
+- [ ] Interrumpir Wi-Fi de una cámara o monitor durante 10 segundos: recuperar la transmisión si vuelve la presencia.
+- [ ] Cerrar o minimizar durante la reconexión: cancelar intentos; no reactivar voz ni video en segundo plano.
+- [ ] Perder el control del servidor: la cámara cierra los medios por vencimiento de autorización local.

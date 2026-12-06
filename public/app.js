@@ -1,8 +1,10 @@
 import {api,emit,Peer,readStats,delta} from './rtc.js';
 import {adapt,applyQuality} from './quality.js';
+import {retryDelay,MAX_RETRIES,mayRecover} from './recovery.js';
 const root=document.querySelector('#app'),connection=document.querySelector('#connection');
 let socket,devices=[],screen='live',cameraId=null,cameraActive=false,cameraHardware=null,voiceContext=null,ptt=null,listenId=null,nav;
-const peers=new Map(),pending=new Map(),cancelled=new Set();
+const peers=new Map(),pending=new Map(),cancelled=new Set(),intents=new Map();
+const intentKey=(device,kind)=>device+':'+kind;
 let currentMode='auto',ownerAuthenticated=false,registeredCamera=null,connectionMode='monitor';
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
 const button=(text,fn,cls)=>{const b=el('button',text,cls);b.type='button';b.onclick=async()=>{try{await fn();}catch(e){notify(e.message);}};return b;};
@@ -40,10 +42,10 @@ function connect(mode='monitor'){
  socket.on('connect',async()=>{
   status('Servidor conectado');
   if(cameraActive&&mode==='camera'){try{await emit(socket,'camera:activate',{id:cameraId});}catch(e){cameraActive=false;render();notify('Estación no autorizada. Vuelve a activarla localmente.');}}
-  if(mode==='monitor')refresh();else renderCameraState();
+  if(mode==='monitor')await refresh();else renderCameraState();
  });
  socket.on('connect_error',()=>status('Reconectando…'));
- socket.on('disconnect',reason=>{status('Sin conexión');stopTalk(false);for(const id of [...peers.keys()])closePeer(id,false);pending.clear();if(reason==='io server disconnect'&&mode==='camera'){cameraActive=false;render();notify('La estación fue desconectada por el servidor. Comprueba su autorización.');}else if(screen==='live')render();renderCameraState();});
+ socket.on('disconnect',reason=>{status('Sin conexión');stopTalk(false);for(const id of [...peers.keys()])closePeer(id,false,true);pending.clear();if(reason==='io server disconnect'&&mode==='camera'){cameraActive=false;render();notify('La estación fue desconectada por el servidor. Comprueba su autorización.');}else if(screen==='live')render();renderCameraState();});
  socket.on('devices:changed',()=>{if(connectionMode==='monitor')refresh();});
  socket.on('stream:incoming',incoming);
  socket.on('stream:quality',({id,level})=>{const p=peers.get(id);if(p?.camera&&p.kind==='video'){p.level=level;applyQuality(p.pc,level).catch(()=>{});}});
@@ -52,7 +54,8 @@ function connect(mode='monitor'){
   if(p)p.signal(d).catch(()=>closePeer(d.id,true));
   else if(!cancelled.has(d.id)){if(pending.size>30)return;const q=pending.get(d.id)||[];if(q.length<64)q.push(d);pending.set(d.id,q);setTimeout(()=>{if(pending.get(d.id)===q)pending.delete(d.id);},20000);}
  });
- socket.on('stream:stop',({id})=>closePeer(id,false));
+ socket.on('stream:stop',({id,reason})=>closePeer(id,false,reason==='camera-offline'));
+ socket.on('stream:lease',({id})=>{const p=peers.get(id);if(p?.camera)renewCameraLease(p);});
  socket.on('audio:lease',({id,active})=>{
   const p=peers.get(id);if(!p||!p.gain)return;
   clearTimeout(p.voiceExpiry);p.gain.gain.value=active ? 0.6 : 0;
@@ -60,7 +63,7 @@ function connect(mode='monitor'){
  });
 }
 async function refresh(){
- try{devices=await api('/devices');if(screen==='live')renderLiveList();if(screen==='devices')render();if(screen==='camera')renderCameraState();}catch(e){status(e.message);}
+ try{devices=await api('/devices');if(screen==='live'){renderLiveList();for(const intent of intents.values())scheduleRecovery(intent);}if(screen==='devices')render();if(screen==='camera')renderCameraState();}catch(e){status(e.message);}
 }
 function navbar(){
  nav?.remove();if(!ownerAuthenticated||cameraActive)return;nav=el('nav',undefined,'nav');
@@ -98,8 +101,12 @@ function renderLiveList(){
  for(const d of devices){
   const row=el('div',undefined,'device'),title=el('div'),actions=el('div',undefined,'actions');
   add(title,el('h3',d.name+(d.primary_audio?' · Receptor principal':'')),el('span',d.online?'Disponible':d.enabled?'Sin conexión':'Deshabilitada',d.online?'online':'offline'));
-  if(d.video){const b=button('Ver',()=>watch(d,'video'),'primary');b.disabled=!d.online||[...peers.values()].some(p=>p.device===d.id&&p.kind==='video');actions.append(b);}
-  if(d.microphone){const b=button('Solo audio',()=>watch(d,'audio'));b.disabled=!d.online;actions.append(b);}
+  for(const [kind,caption,enabled] of [['video','Ver',d.video],['audio','Solo audio',d.microphone]]){
+   if(!enabled)continue;
+   const intent=intents.get(intentKey(d.id,kind));
+   if(intent){actions.append(button(intent.id?'Detener '+(kind==='video'?'video':'audio'):'Cancelar reconexión',()=>forgetIntent(intent),'danger'));}
+   else{const b=button(caption,()=>watch(d,kind),kind==='video'?'primary':undefined);b.disabled=!d.online;actions.append(b);}
+  }
   add(row,title,actions);list.append(row);
  }
 }
@@ -186,7 +193,7 @@ async function incoming({id,kind,mode}){
    if(kind!=='talk'||track.kind!=='audio'||!voiceContext)return;
    p.source=voiceContext.createMediaStreamSource(new MediaStream([track]));p.gain=voiceContext.createGain();p.gain.gain.value=0;p.source.connect(p.gain);p.gain.connect(voiceContext.destination);
   },state=>{if(state==='connected'&&kind==='video')applyQuality(p.pc,p.level).catch(()=>{});if(state==='failed'||state==='closed')closePeer(id,true);});
-  p.kind=kind;p.camera=true;p.level='480';
+  p.kind=kind;p.camera=true;p.level='480';renewCameraLease(p);
   p.prepareAnswer=async()=>{
    if(kind==='talk'){for(const t of p.pc.getTransceivers())t.direction='recvonly';return;}
    const stream=await navigator.mediaDevices.getUserMedia({video:kind==='video'&&cameraHardware.video,audio:cameraHardware.audio});
@@ -201,42 +208,81 @@ async function incoming({id,kind,mode}){
  }catch{closePeer(id,true);}
 }
 function drain(id,p){for(const d of pending.get(id)||[])p.signal(d).catch(()=>closePeer(id,true));pending.delete(id);}
-async function watch(d,kind){
- if(screen!=='live'||!socket.connected)throw new Error('Monitor no disponible');
- const {id}=await emit(socket,'stream:request',{device:d.id,kind,mode:currentMode});
+function renewCameraLease(p){
+ clearTimeout(p.controlLease);p.controlLease=setTimeout(()=>closePeer(p.id,true),50000);
+}
+function forgetIntent(intent){
+ intents.delete(intent.key);clearTimeout(intent.timer);intent.timer=null;
+ if(intent.id)closePeer(intent.id,true);renderLiveList();
+}
+function scheduleRecovery(intent){
+ if(!intents.has(intent.key)||intent.id||intent.busy||intent.timer)return;
+ const d=devices.find(x=>x.id===intent.device);
+ if(!d||!d.enabled){forgetIntent(intent);return;}
+ if(intent.attempt>=MAX_RETRIES){forgetIntent(intent);notify('No se pudo recuperar '+d.name+'. Pulsa Ver para reintentar.');return;}
+ // Count offline periods too so recovery is bounded, but never connect while hidden.
+ if(document.hidden||screen!=='live'){forgetIntent(intent);return;}
+ const delay=retryDelay(intent.attempt+1);
+ intent.timer=setTimeout(async()=>{
+  intent.timer=null;
+  if(!intents.has(intent.key))return;
+  intent.attempt++;
+  const latest=devices.find(x=>x.id===intent.device);
+  if(!mayRecover({attempt:intent.attempt-1,visible:!document.hidden,live:screen==='live',connected:!!socket?.connected,available:!!latest?.online})){scheduleRecovery(intent);return;}
+  try{await watch(latest,intent.kind,intent);}catch{scheduleRecovery(intent);}
+ },delay);
+ renderLiveList();
+}
+async function watch(d,kind,retry){
+ if(screen!=='live'||!socket?.connected||document.hidden)throw new Error('Monitor no disponible');
+ const key=intentKey(d.id,kind);
+ if(!retry&&intents.has(key))return;
+ const intent=retry||{key,device:d.id,kind,mode:currentMode,attempt:0,profile:'auto',id:null,timer:null,busy:false};
+ intents.set(key,intent);intent.busy=true;renderLiveList();
+ let id;
  try{
-  const config=await api('/webrtc/ice-servers',{mode:currentMode});
-  if(screen!=='live'||document.hidden||!socket.connected||cancelled.has(id))throw new Error('Sesión cancelada');
+  ({id}=await emit(socket,'stream:request',{device:d.id,kind,mode:intent.mode}));
+  intent.id=id;
+  const config=await api('/webrtc/ice-servers',{mode:intent.mode});
+  if(!intents.has(key)||screen!=='live'||document.hidden||!socket.connected||cancelled.has(id))throw new Error('Sesión cancelada');
   const media=el(kind==='video'?'video':'audio');media.autoplay=true;media.muted=true;media.playsInline=true;media.controls=kind==='audio';
   const stream=new MediaStream(),tile=el('article',undefined,'tile'),body=el('div',undefined,'body'),state=el('span','Conectando…','small'),stats=el('div','Esperando datos reales…','stats');
   const p=new Peer(id,socket,config,t=>{stream.addTrack(t);media.srcObject=stream;media.play().catch(()=>{state.textContent='Pulsa Escuchar o reproducir';});},s=>{
    state.textContent=s==='connected'?'Conectado · esperando medios':s==='disconnected'?'Conexión inestable':s==='failed'?'Conexión fallida':'Conectando…';
-   if(s==='failed'||s==='closed')closePeer(id,true);
+   if(s==='connected'){clearTimeout(p.disconnectTimer);clearTimeout(p.connectTimer);p.disconnectTimer=null;p.connectTimer=null;p.connectedAt=Date.now();}
+   if(s==='disconnected'&&!p.disconnectTimer)p.disconnectTimer=setTimeout(()=>closePeer(id,true,true),12000);
+   if(s==='failed'||s==='closed')closePeer(id,true,true);
   });
-  p.kind=kind;p.device=d.id;p.tile=tile;p.media=media;p.stats=stats;p.state=state;p.profile='auto';p.adaptive={level:'480',bad:0,good:0,changedAt:performance.now()};
+  p.intent=intent;p.kind=kind;p.device=d.id;p.tile=tile;p.media=media;p.stats=stats;p.state=state;p.profile=intent.profile;p.adaptive={level:p.profile==='auto'?'480':p.profile,bad:0,good:0,changedAt:performance.now()};
   const listen=button('Escuchar',async()=>{
    if(!media.muted){media.muted=true;listen.textContent='Escuchar';listenId=null;return;}
    for(const other of peers.values())if(other.media)other.media.muted=true;
    media.muted=false;listenId=id;await media.play();listen.textContent='Silenciar';
   });
-  const controls=el('div',undefined,'actions');controls.append(listen,button('Detener',()=>closePeer(id,true),'danger'));
+  const controls=el('div',undefined,'actions');controls.append(listen,button('Detener',()=>forgetIntent(intent),'danger'));
   if(kind==='video'){
    controls.append(button('Pantalla completa',async()=>{if(media.requestFullscreen)await media.requestFullscreen();else if(media.webkitEnterFullscreen)media.webkitEnterFullscreen();else throw new Error('Pantalla completa no disponible');}));
    const select=el('select');for(const [v,t] of [['auto','Automática'],['240','240p · Ahorro extremo'],['360','360p · Económico'],['480','480p · Equilibrado'],['720','720p · HD'],['1080','1080p · Si el equipo lo permite']]){const o=el('option',t);o.value=v;select.append(o);}
-   select.onchange=async()=>{p.profile=select.value;p.adaptive={level:select.value==='auto'?'480':select.value,bad:0,good:0,changedAt:performance.now()};try{await emit(socket,'stream:quality',{id,level:p.adaptive.level});}catch(e){notify(e.message);}};
+   select.value=p.profile;
+   select.onchange=async()=>{p.profile=select.value;intent.profile=select.value;p.adaptive={level:select.value==='auto'?'480':select.value,bad:0,good:0,changedAt:performance.now()};try{await emit(socket,'stream:quality',{id,level:p.adaptive.level});}catch(e){notify(e.message);}};
    controls.append(label('Calidad objetivo',select));
   }
   add(body,el('h3',d.name),state,stats,controls);add(tile,media,body);document.querySelector('#streams')?.append(tile);
-  peers.set(id,p);drain(id,p);await p.offer(kind);startStats(p);renderLiveList();
- }catch(e){closePeer(id,true);throw e;}
+  peers.set(id,p);p.connectTimer=setTimeout(()=>closePeer(id,true,true),25000);drain(id,p);await p.offer(kind);
+  if(p.closed)throw new Error('Sesión cerrada');
+  if(kind==='video'&&p.profile!=='auto')emit(socket,'stream:quality',{id,level:p.adaptive.level}).catch(()=>{});
+  startStats(p);renderLiveList();
+ }catch(e){if(id)closePeer(id,true,true);intent.id=null;if(!retry){forgetIntent(intent);throw e;}throw e;}
+ finally{intent.busy=false;if(intents.has(key)&&!intent.id)scheduleRecovery(intent);}
 }
 function startStats(p){
  let previous=null,totalR=0,totalS=0,tick=0,reading=false;
- p.heartbeat=setInterval(()=>emit(socket,'stream:heartbeat',{id:p.id}).catch(()=>closePeer(p.id,false)),12000);
+ p.heartbeat=setInterval(()=>emit(socket,'stream:heartbeat',{id:p.id}).catch(()=>closePeer(p.id,true,true)),12000);
  p.statsTimer=setInterval(async()=>{
   if(reading||p.closed)return;reading=true;
   try{
    const v=await readStats(p.pc),now=performance.now();
+   if(p.intent&&p.connectedAt&&Date.now()-p.connectedAt>60000)p.intent.attempt=0;
    const changed=previous&&previous.source!==v.source;
    const dr=changed?0:previous?delta(previous.received,v.received):v.received,ds=changed?0:previous?delta(previous.sent,v.sent):v.sent;
    totalR+=dr;totalS+=ds;
@@ -283,14 +329,16 @@ function stopTalk(send=true){
  const a=ptt;if(!a)return;ptt=null;a.track?.stop();clearInterval(a.timer);a.button.classList.remove('active');a.button.textContent='Mantener pulsado para hablar';
  if(a.id){if(send&&socket?.connected)emit(socket,'audio:lease',{id:a.id,active:false}).catch(()=>{});closePeer(a.id,send);}
 }
-function closePeer(id,send){
- const p=peers.get(id);peers.delete(id);pending.delete(id);cancelled.add(id);setTimeout(()=>cancelled.delete(id),60000);
- if(p){clearInterval(p.heartbeat);clearInterval(p.statsTimer);clearTimeout(p.voiceExpiry);if(p.gain)p.gain.gain.value=0;p.source?.disconnect();p.gain?.disconnect();p.close();p.tile?.remove();}
+function closePeer(id,send,recover=false){
+ const p=peers.get(id);peers.delete(id);
+ if(p?.intent){p.intent.id=null;if(recover&&intents.has(p.intent.key))scheduleRecovery(p.intent);else{intents.delete(p.intent.key);clearTimeout(p.intent.timer);}}
+ pending.delete(id);cancelled.add(id);setTimeout(()=>cancelled.delete(id),60000);
+ if(p){clearInterval(p.heartbeat);clearInterval(p.statsTimer);clearTimeout(p.voiceExpiry);clearTimeout(p.controlLease);clearTimeout(p.disconnectTimer);clearTimeout(p.connectTimer);if(p.gain)p.gain.gain.value=0;p.source?.disconnect();p.gain?.disconnect();p.close();p.tile?.remove();}
  if(ptt?.id===id){const a=ptt;ptt=null;a.track?.stop();clearInterval(a.timer);a.button.classList.remove('active');a.button.textContent='Mantener pulsado para hablar';}
  if(send&&socket?.connected){const stop=()=>emit(socket,'stream:stop',{id}).catch(()=>{});if(p?.usage)emit(socket,'usage:sync',p.usage).catch(()=>{}).finally(stop);else stop();}
  renderCameraState();renderLiveList();
 }
-function stopMonitors(){stopTalk();for(const [id,p] of peers)if(!p.camera)closePeer(id,true);}
+function stopMonitors(){stopTalk();for(const intent of [...intents.values()])forgetIntent(intent);for(const [id,p] of peers)if(!p.camera)closePeer(id,true);}
 async function renderActivity(){
  heading('HISTORIAL','Actividad','Solo eventos administrativos. No se guardan imágenes ni audio.');
  const p=panel('Últimos eventos');root.append(p);
