@@ -2,8 +2,9 @@ export const MAX_ZOOM=4;
 export const clamp=(value,min,max)=>Math.min(max,Math.max(min,value));
 export function constrainView(view,width,height){
  const scale=clamp(view.scale,1,MAX_ZOOM);
+ if(scale===1)return {scale:1,x:0,y:0};
  const maxX=Math.max(0,width*(scale-1)/2),maxY=Math.max(0,height*(scale-1)/2);
- return {scale,x:clamp(view.x,-maxX,maxX),y:clamp(view.y,-maxY,maxY)};
+ return {scale,x:clamp(view.x,-maxX,maxX)||0,y:clamp(view.y,-maxY,maxY)||0};
 }
 export function changeZoom(view,scale,width,height,anchorX=0,anchorY=0){
  scale=clamp(scale,1,MAX_ZOOM);
