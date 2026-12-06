@@ -26,7 +26,7 @@ En computadora: Ajustes de energía sin suspensión, iniciar sesión, Configurar
 ## Alcance pendiente
 - Lockfile reproducible, TypeScript/React, pruebas de integración y Playwright.
 - QR, gestión avanzada de sesiones y recuperación/cambio de contraseña. La cámara requiere una cookie HttpOnly específica y una sesión válida del propietario; falta permitir estaciones independientes de la sesión de propietario.
-- Selección de perfiles, adaptación, reconexión multimedia, estadísticas por semana/mes/cámara, avisos de presupuesto.
+- Perfiles de calidad y adaptación inicial incorporados; falta validarlos con redes reales, renovación ICE/TURN y reconexión multimedia, estadísticas por semana/mes/cámara y avisos de presupuesto. La resolución seleccionada es un objetivo, nunca una garantía.
 - Detección local, Web Push, retención configurable, PWA con iconos PNG y validación en iOS.
 - Administración completa de dispositivos, accesibilidad, revisión de seguridad, pruebas prolongadas, comprobación real de NAT/TURN y todas las funciones restantes de la especificación.
  

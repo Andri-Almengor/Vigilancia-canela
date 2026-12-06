@@ -169,6 +169,11 @@ io.on('connection',socket=>{
     io.to(s.monitor===socket.id?s.camera:s.monitor).emit('rtc:signal',p);return {};
   });
   handle('stream:stop',async(data)=>{const id=uuid.parse(data?.id);member(id);closeStream(id);return {};});
+  handle('stream:quality',async(data)=>{
+    const p=z.object({id:uuid,level:z.enum(['240','360','480','720','1080'])}).parse(data),s=member(p.id);
+    if(s.monitor!==socket.id||s.kind!=='video')throw new Error();
+    io.to(s.camera).emit('stream:quality',p);return {};
+  });
   handle('stream:heartbeat',async(data)=>{const s=member(uuid.parse(data?.id));if(s.monitor!==socket.id)throw new Error();s.lease=Date.now()+45000;return {};});
   handle('audio:lease',async(data)=>{
     const id=uuid.parse(data?.id),s=member(id);
