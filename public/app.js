@@ -1,0 +1,273 @@
+import {api,emit,Peer,readStats,delta} from './rtc.js';
+const root=document.querySelector('#app'),connection=document.querySelector('#connection');
+let socket,devices=[],screen='live',cameraId=null,cameraActive=false,cameraHardware=null,voiceContext=null,ptt=null,listenId=null,nav;
+const peers=new Map(),pending=new Map(),cancelled=new Set();
+let currentMode='auto';
+const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
+const button=(text,fn,cls)=>{const b=el('button',text,cls);b.type='button';b.onclick=async()=>{try{await fn();}catch(e){notify(e.message);}};return b;};
+const panel=(title)=>{const s=el('section',undefined,'panel');s.append(el('h2',title));return s;};
+const label=(text,input)=>{const l=el('label',text);l.append(input);return l;};
+const input=(type,placeholder)=>{const e=el('input');e.type=type;e.placeholder=placeholder||'';return e;};
+const add=(p,...children)=>{p.append(...children);return p;};
+function notify(message){const m=el('p',message,'notice');root.prepend(m);setTimeout(()=>m.remove(),9000);}
+function status(s){connection.textContent=s;}
+function heading(kicker,title,sub){root.append(el('div',kicker,'eyebrow'),el('h1',title),el('p',sub));}
+function setPage(page){if(cameraActive&&page!=='camera')return notify('Detén el modo cámara antes de cambiar de sección');if(page!=='live')stopMonitors();screen=page;render();}
+async function boot(){
+ try{const s=await api('/auth/status');if(s.authenticated){connect();render();}else authForm(s.setup);}
+ catch{root.replaceChildren(el('h1','Despertando el servicio…'),el('p','El servidor puede tardar en iniciar. Comprueba tu conexión.'),button('Reintentar',boot,'primary'));status('Sin respuesta');}
+}
+function authForm(setup){
+ nav?.remove();root.replaceChildren();status('Acceso privado');
+ const f=el('form',undefined,'panel auth'),u=input('text','Nombre de usuario'),p=input('password','Mínimo 12 caracteres'),t=input('password','Credencial de instalación');
+ u.autocomplete='username';p.autocomplete=setup?'new-password':'current-password';u.required=p.required=true;p.minLength=12;
+ add(f,el('div','TU HOGAR, EN DIRECTO','eyebrow'),el('h1',setup?'Configura tu hogar':'Bienvenido'),el('p','Accede de forma privada a tus cámaras.'),label('Usuario',u),label('Contraseña',p));
+ if(setup){t.required=true;f.append(label('Token de instalación',t));}
+ const submit=el('button',setup?'Crear propietario':'Iniciar sesión','primary');submit.type='submit';f.append(submit);
+ f.onsubmit=async e=>{e.preventDefault();submit.disabled=true;try{await api(setup?'/auth/setup':'/auth/login',{username:u.value,password:p.value,...(setup?{token:t.value}:{})});connect();render();}catch(err){notify(err.message);}finally{submit.disabled=false;}};
+ root.append(f);
+}
+function connect(){
+ if(socket){socket.disconnect();}
+ socket=window.io({transports:['websocket'],reconnectionDelayMax:10000});
+ socket.on('connect',async()=>{
+  status('Servidor conectado');
+  if(cameraActive){try{await emit(socket,'camera:activate',{id:cameraId});}catch(e){cameraActive=false;notify(e.message);}}
+  refresh();
+ });
+ socket.on('connect_error',()=>status('Reconectando…'));
+ socket.on('disconnect',()=>{status('Sin conexión');stopTalk(false);for(const id of [...peers.keys()])closePeer(id,false);pending.clear();if(screen==='live')render();});
+ socket.on('devices:changed',refresh);
+ socket.on('stream:incoming',incoming);
+ socket.on('rtc:signal',d=>{
+  const p=peers.get(d.id);
+  if(p)p.signal(d).catch(()=>closePeer(d.id,true));
+  else if(!cancelled.has(d.id)){if(pending.size>30)return;const q=pending.get(d.id)||[];if(q.length<64)q.push(d);pending.set(d.id,q);setTimeout(()=>{if(pending.get(d.id)===q)pending.delete(d.id);},20000);}
+ });
+ socket.on('stream:stop',({id})=>closePeer(id,false));
+ socket.on('audio:lease',({id,active})=>{
+  const p=peers.get(id);if(!p||!p.gain)return;
+  clearTimeout(p.voiceExpiry);p.gain.gain.value=active?.6:0;
+  if(active)p.voiceExpiry=setTimeout(()=>{p.gain.gain.value=0;},3300);
+ });
+}
+async function refresh(){
+ try{devices=await api('/devices');if(screen==='live')renderLiveList();if(screen==='devices')render();if(screen==='camera')renderCameraState();}catch(e){status(e.message);}
+}
+function navbar(){
+ nav?.remove();nav=el('nav',undefined,'nav');
+ for(const [key,text] of [['live','En vivo'],['devices','Cámaras'],['activity','Actividad'],['settings','Ajustes']]){
+  const b=button(text,()=>setPage(key));if(screen===key)b.setAttribute('aria-current','page');nav.append(b);
+ }
+ document.body.append(nav);
+}
+function render(){
+ root.replaceChildren();navbar();
+ if(screen==='camera'){renderCamera();return;}
+ if(screen==='devices'){renderDevices();return;}
+ if(screen==='activity'){renderActivity();return;}
+ if(screen==='settings'){renderSettings();return;}
+ heading('MI HOGAR','En vivo','Observa, escucha y habla desde donde estés.');
+ const tools=el('div',undefined,'toolbar'),list=el('span',undefined,'small');list.id='availability';tools.append(list,button('Configurar esta cámara',()=>setPage('camera')));
+ root.append(tools);
+ const warning=el('div','Las conexiones usan WebRTC. Si no hay TURN configurado, algunas redes móviles podrían no conectar.','notice');root.append(warning);
+ const grid=el('div',undefined,'grid');grid.id='streams';root.append(grid);
+ for(const p of peers.values())if(p.tile)grid.append(p.tile);
+ const voice=panel('Hablar con Canela'),description=el('p','La voz se enviará únicamente al receptor principal.');
+ const talk=el('button','Mantener pulsado para hablar','talk');talk.type='button';
+ talk.onpointerdown=e=>{e.preventDefault();if(ptt)return;try{talk.setPointerCapture(e.pointerId);}catch{}startTalk(talk);};
+ talk.onpointerup=talk.onpointercancel=talk.onlostpointercapture=()=>stopTalk();
+ talk.onkeydown=e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();startTalk(talk);}};
+ talk.onkeyup=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();stopTalk();}};
+ add(voice,description,talk);root.append(voice);
+ const cams=panel('Mis cámaras');const ls=el('div');ls.id='live-list';cams.append(ls);root.append(cams);renderLiveList();
+}
+function renderLiveList(){
+ const list=document.querySelector('#live-list'),availability=document.querySelector('#availability');if(!list)return;
+ availability.textContent=devices.filter(d=>d.online).length+' cámaras disponibles · '+devices.length+' registradas';
+ list.replaceChildren();
+ if(!devices.length){list.append(el('p','Todavía no tienes cámaras. Registra un dispositivo y activa su modo cámara.'));return;}
+ for(const d of devices){
+  const row=el('div',undefined,'device'),title=el('div'),actions=el('div',undefined,'actions');
+  add(title,el('h3',d.name+(d.primary_audio?' · Receptor principal':'')),el('span',d.online?'Disponible':d.enabled?'Sin conexión':'Deshabilitada',d.online?'online':'offline'));
+  if(d.video){const b=button('Ver',()=>watch(d,'video'),'primary');b.disabled=!d.online||[...peers.values()].some(p=>p.device===d.id&&p.kind==='video');actions.append(b);}
+  if(d.microphone){const b=button('Solo audio',()=>watch(d,'audio'));b.disabled=!d.online;actions.append(b);}
+  add(row,title,actions);list.append(row);
+ }
+}
+function renderDevices(){
+ heading('DISPOSITIVOS','Mis cámaras','Administra las cámaras y el receptor principal de voz.');
+ root.append(button('Registrar esta computadora',()=>setPage('camera'),'primary'));
+ const s=panel('Dispositivos registrados');root.append(s);
+ if(!devices.length)s.append(el('p','No hay dispositivos registrados.'));
+ for(const d of devices){
+  const row=el('div',undefined,'device'),title=el('div'),a=el('div',undefined,'actions');
+  add(title,el('h3',d.name),el('span',(d.online?'Disponible':'Sin conexión')+(d.primary_audio?' · Voz principal':''),'small'));
+  if(d.speaker&&d.enabled&&!d.primary_audio)a.append(button('Hacer principal',async()=>{await api('/devices/'+d.id+'/primary',{},'PUT');await refresh();}));
+  if(d.enabled)a.append(button('Deshabilitar',async()=>{if(confirm('¿Deshabilitar esta cámara?')){await api('/devices/'+d.id+'/disable',{});await refresh();}},'danger'));
+  add(row,title,a);s.append(row);
+ }
+}
+function renderCamera(){
+ heading('ESTACIÓN DE CÁMARA','Modo cámara','Deja este equipo encendido. La captura remota comienza solamente si activas este modo.');
+ root.append(el('div','Mantén el navegador abierto y desactiva la suspensión automática en Windows. Los indicadores de captura permanecen visibles.','notice'));
+ const p=panel('Preparación local'),name=input('text','Ej. Habitación de Canela'),video=input('checkbox'),mic=input('checkbox'),speaker=input('checkbox');
+ name.value=localStorage.getItem('vc_camera_name')||'';video.checked=mic.checked=speaker.checked=true;
+ const videoSelect=el('select'),micSelect=el('select');
+ const populate=async()=>{
+  const sources=await navigator.mediaDevices.enumerateDevices();
+  for(const [select,type] of [[videoSelect,'videoinput'],[micSelect,'audioinput']]){
+   select.replaceChildren();const opt=el('option','Predeterminado');opt.value='';select.append(opt);
+   for(const d of sources.filter(d=>d.kind===type&&d.deviceId)){const o=el('option',d.label||type);o.value=d.deviceId;select.append(o);}
+  }
+ };
+ const preview=el('video');preview.autoplay=true;preview.muted=true;preview.playsInline=true;preview.controls=false;const box=el('div',undefined,'tile');box.append(preview);let previewStream;
+ const test=button('Probar cámara y micrófono',async()=>{
+  previewStream?.getTracks().forEach(t=>t.stop());
+  previewStream=await navigator.mediaDevices.getUserMedia({video:video.checked,audio:mic.checked});preview.srcObject=previewStream;
+  await populate();setTimeout(()=>{previewStream?.getTracks().forEach(t=>t.stop());preview.srcObject=null;},6000);
+ });
+ const sound=button('Probar bocinas',async()=>{
+  voiceContext??=new AudioContext();await voiceContext.resume();const o=voiceContext.createOscillator(),g=voiceContext.createGain();o.frequency.value=440;g.gain.value=.035;o.connect(g);g.connect(voiceContext.destination);o.start();o.stop(voiceContext.currentTime+.2);
+ });
+ const activate=button('Activar modo cámara',async()=>{
+  if(!socket.connected)throw new Error('Servidor no conectado');
+  previewStream?.getTracks().forEach(t=>t.stop());preview.srcObject=null;
+  if(!video.checked&&!mic.checked&&!speaker.checked)throw new Error('Selecciona una capacidad');
+  if(!name.value.trim())throw new Error('Escribe un nombre');
+  if(speaker.checked){voiceContext??=new AudioContext();await voiceContext.resume();}
+  cameraHardware={video:video.checked?(videoSelect.value?{deviceId:{exact:videoSelect.value},width:{ideal:640},height:{ideal:480},frameRate:{ideal:15,max:20}}:{width:{ideal:640},height:{ideal:480},frameRate:{ideal:15,max:20}}):false,audio:mic.checked?(micSelect.value?{deviceId:{exact:micSelect.value},echoCancellation:true,noiseSuppression:true}:{echoCancellation:true,noiseSuppression:true}):false,speaker:speaker.checked};
+  if(video.checked||mic.checked){const media=await navigator.mediaDevices.getUserMedia({video:cameraHardware.video,audio:cameraHardware.audio});media.getTracks().forEach(t=>t.stop());}
+  let id=localStorage.getItem('vc_camera_id'),saved=devices.find(d=>d.id===id&&d.enabled);
+  if(saved&&(saved.name!==name.value.trim()||saved.video!==video.checked||saved.microphone!==mic.checked||saved.speaker!==speaker.checked))throw new Error('La configuración no coincide con el dispositivo registrado. Deshabilítalo antes de volver a registrarlo.');
+  if(!saved){const result=await api('/devices',{name:name.value,video:video.checked,microphone:mic.checked,speaker:speaker.checked});id=result.id;localStorage.setItem('vc_camera_id',id);localStorage.setItem('vc_camera_name',name.value);}
+  cameraId=id;await emit(socket,'camera:activate',{id});cameraActive=true;render();
+ },'primary');
+ if(cameraActive){
+  const state=panel('Estación activa');const indicator=el('h3','Cámara disponible. Esperando conexión','online');indicator.id='camera-state';state.append(indicator,el('p','La estación está autorizada localmente. Las transmisiones se indican aquí y mediante los indicadores del navegador.'),button('Detener modo cámara',async()=>{cameraActive=false;for(const id of [...peers.keys()])closePeer(id,true);await emit(socket,'camera:deactivate');cameraId=null;render();},'danger'));root.append(state);renderCameraState();
+ }else{
+  add(p,label('Nombre',name),label(' Cámara habilitada ',video),label(' Micrófono habilitado ',mic),label(' Bocinas habilitadas ',speaker),test,label('Cámara física',videoSelect),label('Micrófono físico',micSelect),sound,box,el('p','La vista previa se cierra a los seis segundos. Después, la cámara se utiliza bajo demanda.'),activate);root.append(p);
+  navigator.mediaDevices?.enumerateDevices&&populate().catch(()=>{});
+ }
+}
+function renderCameraState(){
+ const e=document.querySelector('#camera-state');if(e)e.textContent=!socket?.connected?'Reconectando con el servidor':peers.size?'Transmitiendo / recibiendo en vivo · '+peers.size+' sesiones':'Cámara disponible. Esperando conexión';
+}
+async function incoming({id,kind,mode}){
+ if(!cameraActive||!cameraHardware){emit(socket,'stream:stop',{id}).catch(()=>{});return;}
+ try{
+  const config=await api('/webrtc/ice-servers',{mode});
+  if(!cameraActive||!socket.connected||cancelled.has(id))return;
+  const p=new Peer(id,socket,config,track=>{
+   if(kind!=='talk'||track.kind!=='audio'||!voiceContext)return;
+   p.source=voiceContext.createMediaStreamSource(new MediaStream([track]));p.gain=voiceContext.createGain();p.gain.gain.value=0;p.source.connect(p.gain);p.gain.connect(voiceContext.destination);
+  },state=>{if(state==='failed'||state==='closed')closePeer(id,true);});
+  p.kind=kind;p.camera=true;
+  p.prepareAnswer=async()=>{
+   if(kind==='talk'){for(const t of p.pc.getTransceivers())t.direction='recvonly';return;}
+   const stream=await navigator.mediaDevices.getUserMedia({video:kind==='video'&&cameraHardware.video,audio:cameraHardware.audio});
+   if(p.closed){stream.getTracks().forEach(t=>t.stop());return;}
+   p.local.push(...stream.getTracks());
+   for(const t of p.pc.getTransceivers()){
+    const track=stream.getTracks().find(v=>v.kind===t.receiver.track.kind);
+    t.direction=track?'sendonly':'inactive';if(track)await t.sender.replaceTrack(track);
+   }
+  };
+  peers.set(id,p);drain(id,p);renderCameraState();
+ }catch{closePeer(id,true);}
+}
+function drain(id,p){for(const d of pending.get(id)||[])p.signal(d).catch(()=>closePeer(id,true));pending.delete(id);}
+async function watch(d,kind){
+ if(screen!=='live'||!socket.connected)throw new Error('Monitor no disponible');
+ const {id}=await emit(socket,'stream:request',{device:d.id,kind,mode:currentMode});
+ try{
+  const config=await api('/webrtc/ice-servers',{mode:currentMode});
+  if(screen!=='live'||cancelled.has(id))throw new Error('Sesión cancelada');
+  const media=el(kind==='video'?'video':'audio');media.autoplay=true;media.muted=true;media.playsInline=true;media.controls=kind==='audio';
+  const stream=new MediaStream(),tile=el('article',undefined,'tile'),body=el('div',undefined,'body'),state=el('span','Conectando…','small'),stats=el('div','Esperando datos reales…','stats');
+  const p=new Peer(id,socket,config,t=>{stream.addTrack(t);media.srcObject=stream;media.play().catch(()=>{state.textContent='Pulsa Escuchar o reproducir';});},s=>{
+   state.textContent=s==='connected'?'Conectado · esperando medios':s==='disconnected'?'Conexión inestable':s==='failed'?'Conexión fallida':'Conectando…';
+   if(s==='failed'||s==='closed')closePeer(id,true);
+  });
+  p.kind=kind;p.device=d.id;p.tile=tile;p.media=media;p.stats=stats;p.state=state;
+  const listen=button('Escuchar',async()=>{
+   if(!media.muted){media.muted=true;listen.textContent='Escuchar';listenId=null;return;}
+   for(const other of peers.values())if(other.media)other.media.muted=true;
+   media.muted=false;listenId=id;await media.play();listen.textContent='Silenciar';
+  });
+  const controls=el('div',undefined,'actions');controls.append(listen,button('Detener',()=>closePeer(id,true),'danger'));
+  if(kind==='video')controls.append(button('Pantalla completa',async()=>{if(media.requestFullscreen)await media.requestFullscreen();else if(media.webkitEnterFullscreen)media.webkitEnterFullscreen();else throw new Error('Pantalla completa no disponible');}));
+  add(body,el('h3',d.name),state,stats,controls);add(tile,media,body);document.querySelector('#streams')?.append(tile);
+  peers.set(id,p);drain(id,p);await p.offer(kind);startStats(p);renderLiveList();
+ }catch(e){closePeer(id,true);throw e;}
+}
+function startStats(p){
+ let previous=null,totalR=0,totalS=0,tick=0,reading=false;
+ p.heartbeat=setInterval(()=>emit(socket,'stream:heartbeat',{id:p.id}).catch(()=>closePeer(p.id,false)),12000);
+ p.statsTimer=setInterval(async()=>{
+  if(reading||p.closed)return;reading=true;
+  try{
+   const v=await readStats(p.pc),now=performance.now();
+   const dr=previous?delta(previous.received,v.received):v.received,ds=previous?delta(previous.sent,v.sent):v.sent;
+   totalR+=dr;totalS+=ds;
+   const kbps=previous?Math.round((dr+ds)*8/(now-previous.time)):0;
+   if(p.stats)p.stats.textContent=(v.selected?(v.relay?'TURN':'Directa'):'ICE pendiente')+' · '+(v.height?v.height+'p · ':'')+(v.fps?v.fps+' fps · ':'')+kbps+' kbps · '+((totalR+totalS)/1e6).toFixed(2)+' MB';
+   if(p.state&&p.pc.connectionState==='connected')p.state.textContent=dr>0?(p.kind==='video'&&v.fps===0?'Conectado · video no confirmado':'En vivo / conectado'):'Sin datos nuevos';
+   previous={...v,time:now};if(++tick%5===0)emit(socket,'usage:sync',{id:p.id,received:Math.round(totalR),sent:Math.round(totalS)}).catch(()=>{});
+  }catch{}finally{reading=false;}
+ },3000);
+}
+async function startTalk(b){
+ if(ptt||!socket.connected)return;
+ const target=devices.find(d=>d.primary_audio&&d.online&&d.speaker);
+ if(!target)return notify('El receptor principal no está disponible');
+ const attempt={button:b,id:null,track:null,timer:null};ptt=attempt;b.classList.add('active');b.textContent='Conectando voz…';
+ try{
+  const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
+  const track=stream.getAudioTracks()[0];track.enabled=false;
+  if(ptt!==attempt){track.stop();return;}attempt.track=track;
+  const {id}=await emit(socket,'stream:request',{device:target.id,kind:'talk',mode:currentMode});attempt.id=id;
+  if(ptt!==attempt){track.stop();closePeer(id,true);return;}
+  const config=await api('/webrtc/ice-servers',{mode:currentMode});
+  if(ptt!==attempt||cancelled.has(id)){track.stop();closePeer(id,true);return;}
+  const p=new Peer(id,socket,config,()=>{},state=>{
+   if(ptt!==attempt)return;
+   if(state==='connected'){
+    track.enabled=true;b.textContent='Hablando por '+target.name;
+    const lease=()=>emit(socket,'audio:lease',{id,active:true}).catch(()=>stopTalk());
+    lease();clearInterval(attempt.timer);attempt.timer=setInterval(lease,1000);
+   }else if(state==='failed'||state==='disconnected'||state==='closed')stopTalk();
+  });
+  p.kind='talk';peers.set(id,p);drain(id,p);await p.offer('talk',track);startStats(p);
+ }catch(e){if(ptt===attempt){stopTalk();notify(e.message);}}
+}
+function stopTalk(send=true){
+ const a=ptt;if(!a)return;ptt=null;a.track?.stop();clearInterval(a.timer);a.button.classList.remove('active');a.button.textContent='Mantener pulsado para hablar';
+ if(a.id){if(send&&socket?.connected)emit(socket,'audio:lease',{id:a.id,active:false}).catch(()=>{});closePeer(a.id,send);}
+}
+function closePeer(id,send){
+ const p=peers.get(id);peers.delete(id);pending.delete(id);cancelled.add(id);setTimeout(()=>cancelled.delete(id),60000);
+ if(p){clearInterval(p.heartbeat);clearInterval(p.statsTimer);clearTimeout(p.voiceExpiry);if(p.gain)p.gain.gain.value=0;p.source?.disconnect();p.gain?.disconnect();p.close();p.tile?.remove();}
+ if(ptt?.id===id){const a=ptt;ptt=null;a.track?.stop();clearInterval(a.timer);a.button.classList.remove('active');a.button.textContent='Mantener pulsado para hablar';}
+ if(send&&socket?.connected)emit(socket,'stream:stop',{id}).catch(()=>{});
+ renderCameraState();renderLiveList();
+}
+function stopMonitors(){stopTalk();for(const [id,p] of peers)if(!p.camera)closePeer(id,true);}
+async function renderActivity(){
+ heading('HISTORIAL','Actividad','Solo eventos administrativos. No se guardan imágenes ni audio.');
+ const p=panel('Últimos eventos');root.append(p);
+ try{const items=await api('/activity');if(!items.length)p.append(el('p','No hay eventos todavía.'));for(const i of items)p.append(el('div',new Date(i.created_at).toLocaleString('es-CR',{timeZone:'America/Costa_Rica'})+' · '+i.event_type.replaceAll('_',' ')+' · '+(i.name||'Dispositivo'),'device'));}catch(e){p.append(el('p',e.message,'error'));}
+}
+async function renderSettings(){
+ heading('PREFERENCIAS','Ajustes','Conexión, consumo y privacidad.');
+ const p=panel('Diagnóstico ICE'),sel=el('select');for(const [v,t] of [['auto','Automático'],['stun','Solo STUN'],['relay','TURN obligatorio (puede generar consumo)']]){const o=el('option',t);o.value=v;sel.append(o);}sel.value=currentMode;sel.onchange=()=>{currentMode=sel.value;};
+ p.append(label('Modo para próximas conexiones',sel),el('p','TURN requiere configuración y revisión de cuotas del proveedor. La opción automática prefiere conexión directa.'),button('Probar configuración',async()=>{const v=await api('/webrtc/ice-servers',{mode:currentMode});notify(v.iceServers.length+' configuración(es) ICE recibida(s). Falta probar una conexión real.');}));
+ const usage=panel('Consumo aproximado de hoy');usage.append(el('p','Se mide el tráfico en el monitor. No equivale exactamente a los datos facturados.'));
+ try{const v=await api('/usage');usage.append(el('h2',((Number(v.received)+Number(v.sent))/1e6).toFixed(2)+' MB'));}catch(e){usage.append(el('p',e.message));}
+ root.append(p,usage,button('Cerrar sesión',async()=>{stopMonitors();await api('/auth/logout',{});cameraActive=false;socket.disconnect();authForm(false);},'danger'));
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!cameraActive)stopMonitors();});
+window.addEventListener('blur',()=>stopTalk());
+window.addEventListener('pagehide',()=>{stopMonitors();for(const id of [...peers.keys()])closePeer(id,true);socket?.disconnect();});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+boot();

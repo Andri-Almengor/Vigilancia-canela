@@ -1,1 +1,33 @@
-# Vigilancia-canela
+# Vigilancia Canela
+
+Primera implementación de monitoreo privado doméstico. **Borrador técnico, no validado con hardware real.** No se graba video, audio ni fotografías.
+
+## Arquitectura
+Un proceso Node 22 + Express, Socket.IO solo para señalización, PostgreSQL externo (Neon) y WebRTC P2P; TURN de Cloudflare opcional. Frontend nativo ES modules y CSS, sin compilación pesada. Se eligió esta base ligera para priorizar el núcleo; React/TypeScript y el resto de la especificación quedan pendientes. No hay endpoints de subida de medios.
+
+## Ejecutar local
+1. Instala Node.js 22 y PostgreSQL (local o Neon).
+2. Clona el repositorio y selecciona la rama de desarrollo.
+3. Ejecuta `npm install` (todavía no hay lockfile generado).
+4. Copia `.env.example` a `.env`. Genera dos secretos independientes mediante `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`, uno para SESSION_SECRET y otro para SETUP_TOKEN. Rellena DATABASE_URL.
+5. Ejecuta `npm run dev`. Las migraciones se aplican al arrancar. Abre http://localhost:3000.
+6. Configura el propietario con el SETUP_TOKEN. El token queda inutilizable después del primer propietario; quítalo del entorno en producción.
+7. En otro navegador/dispositivo accede con el mismo propietario. En producción siempre usa HTTPS.
+
+## Desplegar
+Ver [guía de despliegue](docs/DESPLIEGUE.md). Nunca publiques .env o secretos. Las cuotas externas no se garantizan; TURN viene desactivado.
+
+## Uso inicial
+En computadora: Ajustes de energía sin suspensión, iniciar sesión, Configurar esta cámara, probar cámara/micrófono y bocinas, registrar y activar. En teléfono: entrar con el propietario y seleccionar Ver. En Cámaras designa un único receptor principal. Para hablar, mantén pulsado el botón hasta conectar y suelta para detener. Al abandonar el monitor se cierran las conexiones. El mismo equipo no debe utilizarse a la vez como monitor y cámara en la misma pestaña.
+ 
+## Pruebas
+`npm run build` comprueba sintaxis. `npm test` ejecuta tests unitarios de seguridad y configuración ICE. CI instala y ejecuta ambas comprobaciones. No se han ejecutado aquí las pruebas con dependencias ni las de navegador, redes, PostgreSQL real o hardware. No desplegar para uso sensible hasta validar.
+
+## Alcance pendiente
+- Lockfile reproducible, TypeScript/React, pruebas de integración y Playwright.
+- Credencial por dispositivo, QR, gestión avanzada de sesiones y recuperación/cambio de contraseña.
+- Selección de perfiles, adaptación, reconexión multimedia, estadísticas por semana/mes/cámara, avisos de presupuesto.
+- Detección local, Web Push, retención configurable, PWA con iconos PNG y validación en iOS.
+- Administración completa de dispositivos, accesibilidad, revisión de seguridad, pruebas prolongadas, comprobación real de NAT/TURN y todas las funciones restantes de la especificación.
+ 
+El servicio Free puede dormir/reiniciarse; el navegador puede suspender captura y reproducción. No se garantiza monitoreo continuo. No activar TURN facturable sin revisar precios y cuotas.

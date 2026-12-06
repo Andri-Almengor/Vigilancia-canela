@@ -1,0 +1,24 @@
+# Despliegue de prueba (sin coste fijo previsto)
+ 
+## Neon
+1. Accede a https://console.neon.tech/ y crea un proyecto PostgreSQL Free.
+2. En Connect selecciona la base y el usuario. Copia el connection string con SSL (preferiblemente el directo para migraciones y este pool pequeño).
+3. Guarda en Render como DATABASE_URL, no en GitHub. No elimines los parámetros SSL.
+4. Al iniciar, el servidor aplica database/001.sql dentro de una transacción con bloqueo. Si falla, revisa logs sin publicar cadenas de conexión.
+
+## Render
+1. Accede a https://dashboard.render.com/ y vincula GitHub al repositorio.
+2. Crea un Web Service de plan Free y selecciona la rama del PR para pruebas. No fusionar sin autorización.
+3. Build: npm install --include=dev && npm run build && npm test. Start: npm run start:prod. Health: /health. Runtime Node 22.
+4. Configura NODE_ENV=production, DATABASE_URL, SESSION_SECRET, SETUP_TOKEN, APP_BASE_URL (la URL HTTPS real asignada por Render, sin rutas), TURN_PROVIDER=none, TZ=America/Costa_Rica. Genera secretos independientes de 32 bytes; no uses valores de ejemplo. Render proporciona PORT.
+5. Si usas Blueprint, selecciona el render.yaml de la rama y revisa el plan antes de confirmar. Alternativamente configura el servicio manualmente; no crees una segunda base de datos en Render.
+6. Verifica /health, inicia la aplicación, crea el propietario y después elimina SETUP_TOKEN. Prueba en dos dispositivos en la misma red.
+
+## Cloudflare TURN
+1. Primero prueba P2P sin TURN. Para redes distintas, revisa https://developers.cloudflare.com/realtime/turn/ y sus precios/cuotas antes de habilitar.
+2. En Cloudflare Dashboard, Realtime > TURN Server, crea una TURN key. Guarda ID y secreto inmediatamente. No es el token global de la cuenta.
+3. En Render establece CLOUDFLARE_TURN_KEY_ID, CLOUDFLARE_TURN_API_TOKEN (secreto de esa TURN key), TURN_PROVIDER=cloudflare, TURN_CREDENTIAL_TTL_SECONDS=43200. Reinicia el servicio.
+4. Ajustes > modo TURN obligatorio > Probar configuración; después conecta video y voz. Comprueba que la estadística indique TURN. Vuelve al modo automático.
+5. Revisa consumo en el panel Cloudflare; las estadísticas de la aplicación no impiden cargos. No hay garantía de cero coste con TURN activado. Para desactivarlo cambia TURN_PROVIDER=none y cierra sesiones.
+ 
+Referencias oficiales: https://render.com/docs/free ; https://render.com/docs/blueprint-spec ; https://neon.com/docs/connect/connect-from-any-app ; https://developers.cloudflare.com/realtime/turn/generate-credentials/

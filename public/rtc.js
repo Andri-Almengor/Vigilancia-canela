@@ -1,0 +1,50 @@
+export function emit(socket,name,data={}){
+ return new Promise((resolve,reject)=>socket.timeout(12000).emit(name,data,(err,result)=>err?reject(new Error('Servidor sin respuesta')):result?.ok?resolve(result):reject(new Error(result?.error||'Operación rechazada'))));
+}
+export async function api(path,body,method){
+ const res=await fetch('/api'+path,{method:method||(body===undefined?'GET':'POST'),credentials:'same-origin',headers:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body),cache:'no-store'});
+ const data=await res.json();if(!res.ok)throw new Error(data.error||'Error de servidor');return data;
+}
+export class Peer {
+ constructor(id,socket,config,onTrack,onState){
+  this.id=id;this.socket=socket;this.pc=new RTCPeerConnection(config);this.pending=[];this.chain=Promise.resolve();this.closed=false;this.local=[];
+  this.pc.onicecandidate=e=>{if(e.candidate&&!this.closed)emit(socket,'rtc:signal',{id,candidate:e.candidate.toJSON()}).catch(()=>{});};
+  this.pc.ontrack=e=>onTrack(e.track);
+  this.pc.onconnectionstatechange=()=>onState(this.pc.connectionState);
+ }
+ signal(data){
+  this.chain=this.chain.then(async()=>{
+   if(this.closed)return;
+   if(data.description){
+    await this.pc.setRemoteDescription(data.description);
+    for(const c of this.pending.splice(0))await this.pc.addIceCandidate(c);
+    if(data.description.type==='offer'){
+     await this.prepareAnswer?.();
+     await this.pc.setLocalDescription(await this.pc.createAnswer());
+     await emit(this.socket,'rtc:signal',{id:this.id,description:this.pc.localDescription.toJSON()});
+    }
+   }else if(data.candidate){if(this.pc.remoteDescription)await this.pc.addIceCandidate(data.candidate);else this.pending.push(data.candidate);}
+  });
+  return this.chain;
+ }
+ async offer(kind,track){
+  if(kind==='video')this.pc.addTransceiver('video',{direction:'recvonly'});
+  if(kind!=='talk')this.pc.addTransceiver('audio',{direction:'recvonly'});
+  else{const t=this.pc.addTransceiver('audio',{direction:'sendonly'});if(track){this.local.push(track);await t.sender.replaceTrack(track);}}
+  await this.pc.setLocalDescription(await this.pc.createOffer());
+  await emit(this.socket,'rtc:signal',{id:this.id,description:this.pc.localDescription.toJSON()});
+ }
+ close(){if(this.closed)return;this.closed=true;for(const t of this.local)t.stop();this.pc.close();}
+}
+export async function readStats(pc){
+ const stats=await pc.getStats();let received=0,sent=0,loss=0,fps=0,height=0,rtt=null,relay=false,selected=false;
+ const transport=[...stats.values()].find(r=>r.type==='transport'&&r.selectedCandidatePairId);
+ const pair=transport&&stats.get(transport.selectedCandidatePairId);
+ if(pair){selected=true;received=pair.bytesReceived||0;sent=pair.bytesSent||0;rtt=pair.currentRoundTripTime;relay=[stats.get(pair.localCandidateId),stats.get(pair.remoteCandidateId)].some(c=>c?.candidateType==='relay');}
+ for(const r of stats.values())if(r.type==='inbound-rtp'&&!r.isRemote){
+  if(!pair)received+=r.bytesReceived||0;loss+=Math.max(0,r.packetsLost||0);
+  if(r.kind==='video'||r.mediaType==='video'){fps=r.framesPerSecond||0;height=r.frameHeight||0;}
+ }else if(!pair&&r.type==='outbound-rtp'&&!r.isRemote)sent+=r.bytesSent||0;
+ return {received,sent,loss,fps,height,rtt,relay,selected};
+}
+export function delta(previous,current){return Math.max(0,current>=previous?current-previous:current);}

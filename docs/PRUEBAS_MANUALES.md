@@ -1,0 +1,18 @@
+# Checklist de validación pendiente
+No se han realizado pruebas reales. Marcar solo después de observar resultados.
+ 
+- [ ] Crear propietario desde base vacía; repetir instalación rechazada.
+- [ ] Acceder sin sesión a API y sockets: rechazado.
+- [ ] Windows Edge/Chrome: activar cámara tras autorización local.
+- [ ] Android Chrome: visualizar y escuchar video real en la misma Wi-Fi.
+- [ ] Deshabilitar Wi-Fi del teléfono: conexión móvil; verificar tipo de ICE.
+- [ ] Receptor principal: reproducir voz y detener al soltar/cancelar/ocultar.
+- [ ] Dos cámaras: abrir ambas, escuchar una y hablar solo por principal.
+- [ ] Cerrar monitor: cámara vuelve a espera y no envía medios.
+- [ ] Desconectar Internet: los medios se cierran; volver a activar si procede.
+- [ ] Deshabilitar cámara: cerrar sesiones existentes.
+- [ ] Reiniciar Render: usuarios y dispositivos persisten.
+- [ ] TURN obligatorio: video, audio y estadísticas; revisar cuotas.
+- [ ] Pruebas 15 min, 30 min, 1 h, 4 h, 8 h: MB, batería, CPU, reconexiones, congelamientos, temperatura.
+- [ ] Confirmar ausencia de archivos de medios y datos sensibles en logs.
+- [ ] Verificar PWA en Android/Windows/iOS y permisos de autoplay.

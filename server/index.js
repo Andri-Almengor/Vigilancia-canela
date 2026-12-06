@@ -1,0 +1,191 @@
+import express from 'express';
+import helmet from 'helmet';
+import {rateLimit} from 'express-rate-limit';
+import {Server} from 'socket.io';
+import {createServer} from 'node:http';
+import {randomUUID} from 'node:crypto';
+import {fileURLToPath} from 'node:url';
+import {z} from 'zod';
+import {db,migrate} from './db.js';
+import {randomToken,passwordHash,passwordMatches,tokenHash,readCookie,safeEqual,sameOrigin} from './security.js';
+import {iceConfig} from './ice.js';
+
+const production=process.env.NODE_ENV==='production';
+const origin=new URL(process.env.APP_BASE_URL||'http://localhost:3000').origin;
+const secret=process.env.SESSION_SECRET||'';
+if(secret.length<32||production&&!origin.startsWith('https://'))throw new Error('SESSION_SECRET (32+ caracteres) y APP_BASE_URL válidos obligatorios');
+const app=express(),server=createServer(app);
+if(production)app.set('trust proxy',1);
+app.disable('x-powered-by');
+app.use(helmet({contentSecurityPolicy:{directives:{defaultSrc:["'self'"],scriptSrc:["'self'"],styleSrc:["'self'"],connectSrc:["'self'",origin.replace(/^http/,'ws')],mediaSrc:["'self'",'blob:'],imgSrc:["'self'",'data:'],upgradeInsecureRequests:production?[]:null}}}));
+app.use(express.json({limit:'64kb'}));
+app.use('/api',(req,res,next)=>{
+  res.set('Cache-Control','no-store');
+  if(!['GET','HEAD'].includes(req.method)&&!sameOrigin(req.get('origin'),origin))return res.status(403).json({error:'Origen no autorizado'});
+  next();
+});
+app.use('/api',rateLimit({windowMs:60000,limit:240,standardHeaders:'draft-7',legacyHeaders:false}));
+const loginLimit=rateLimit({windowMs:600000,limit:10,standardHeaders:'draft-7',legacyHeaders:false});
+const io=new Server(server,{maxHttpBufferSize:65536,allowRequest:(req,cb)=>cb(null,sameOrigin(req.headers.origin,origin)||(!req.headers.origin&&req.headers.host===new URL(origin).host)),transports:['websocket']});
+const cameras=new Map(),streams=new Map();
+const uuid=z.string().uuid();
+const loginSchema=z.object({username:z.string().trim().min(3).max(80),password:z.string().min(12).max(128)});
+const deviceSchema=z.object({name:z.string().trim().min(1).max(80),video:z.boolean(),microphone:z.boolean(),speaker:z.boolean()}).refine(x=>x.video||x.microphone||x.speaker);
+const sessionHash=header=>{const t=readCookie(header);return /^[a-f0-9]{64}$/.test(t)?tokenHash(t,secret):null;};
+async function validSession(hash){return !!hash&&!!(await db.query('SELECT 1 FROM sessions WHERE token_hash=$1 AND expires_at>now()',[hash])).rowCount;}
+async function auth(req,res,next){
+  req.sessionHash=sessionHash(req.headers.cookie);
+  if(!await validSession(req.sessionHash))return res.status(401).json({error:'Inicia sesión'});
+  next();
+}
+async function issue(res){
+  const token=randomToken();
+  await db.query("INSERT INTO sessions(token_hash,expires_at) VALUES ($1,now()+interval '7 days')",[tokenHash(token,secret)]);
+  res.cookie('vc_session',token,{httpOnly:true,secure:production,sameSite:'strict',path:'/',maxAge:604800000});
+}
+const event=(device,type)=>db.query('INSERT INTO activity(device_id,event_type) VALUES($1,$2)',[device,type]).catch(()=>{});
+const refresh=()=>io.emit('devices:changed');
+app.get('/health',(_req,res)=>res.json({ok:true}));
+app.get('/api/auth/status',async(req,res)=>res.json({setup:!(await db.query('SELECT 1 FROM owner')).rowCount,authenticated:await validSession(sessionHash(req.headers.cookie))}));
+app.post('/api/auth/setup',loginLimit,async(req,res)=>{
+  const p=loginSchema.extend({token:z.string().min(32).max(256)}).parse(req.body);
+  if(!process.env.SETUP_TOKEN||!safeEqual(p.token,process.env.SETUP_TOKEN))return res.status(403).json({error:'Credencial de instalación incorrecta'});
+  const r=await db.query('INSERT INTO owner(username,password_hash) VALUES($1,$2) ON CONFLICT DO NOTHING RETURNING username',[p.username,await passwordHash(p.password)]);
+  if(!r.rowCount)return res.status(409).json({error:'Instalación ya completada'});
+  await issue(res);res.json({ok:true});
+});
+app.post('/api/auth/login',loginLimit,async(req,res)=>{
+  const p=loginSchema.parse(req.body);
+  const r=await db.query('SELECT password_hash FROM owner WHERE username=$1',[p.username]);
+  if(!r.rowCount||!await passwordMatches(p.password,r.rows[0].password_hash))return res.status(401).json({error:'Credenciales incorrectas'});
+  await issue(res);res.json({ok:true});
+});
+app.post('/api/auth/logout',auth,async(req,res)=>{
+  await db.query('DELETE FROM sessions WHERE token_hash=$1',[req.sessionHash]);
+  for(const s of io.sockets.sockets.values())if(s.data.hash===req.sessionHash)s.disconnect(true);
+  res.clearCookie('vc_session',{path:'/',httpOnly:true,secure:production,sameSite:'strict'});res.json({ok:true});
+});
+app.get('/api/devices',auth,async(_req,res)=>{
+  const r=await db.query('SELECT * FROM devices ORDER BY registered_at');
+  res.json(r.rows.map(d=>({...d,online:d.enabled&&cameras.has(d.id)})));
+});
+app.post('/api/devices',auth,async(req,res)=>{
+  const p=deviceSchema.parse(req.body),id=randomUUID();
+  await db.query('INSERT INTO devices(id,name,video,microphone,speaker) VALUES($1,$2,$3,$4,$5)',[id,p.name,p.video,p.microphone,p.speaker]);
+  refresh();res.status(201).json({id});
+});
+app.put('/api/devices/:id/primary',auth,async(req,res)=>{
+  const id=uuid.parse(req.params.id),c=await db.connect();
+  try{
+    await c.query('BEGIN');await c.query('SELECT pg_advisory_xact_lock(728141)');
+    if(!(await c.query('SELECT 1 FROM devices WHERE id=$1 AND enabled AND speaker',[id])).rowCount){await c.query('ROLLBACK');return res.status(400).json({error:'Receptor no disponible'});}
+    await c.query('UPDATE devices SET primary_audio=false WHERE primary_audio');
+    await c.query('UPDATE devices SET primary_audio=true WHERE id=$1',[id]);await c.query('COMMIT');
+    for(const [sid,s] of streams)if(s.kind==='talk'&&s.device!==id)closeStream(sid);
+    refresh();res.json({ok:true});
+  }catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}
+});
+app.post('/api/devices/:id/disable',auth,async(req,res)=>{
+  const id=uuid.parse(req.params.id);
+  await db.query('UPDATE devices SET enabled=false,primary_audio=false WHERE id=$1',[id]);
+  const sock=io.sockets.sockets.get(cameras.get(id));sock?.disconnect(true);refresh();res.json({ok:true});
+});
+app.get('/api/activity',auth,async(_req,res)=>res.json((await db.query("SELECT a.created_at,a.event_type,d.name FROM activity a LEFT JOIN devices d ON d.id=a.device_id WHERE a.created_at>now()-interval '30 days' ORDER BY a.created_at DESC LIMIT 100")).rows));
+app.get('/api/usage',auth,async(_req,res)=>res.json((await db.query("SELECT coalesce(sum(bytes_received),0)::text AS received,coalesce(sum(bytes_sent),0)::text AS sent FROM usage_sessions WHERE started_at>=date_trunc('day',now() AT TIME ZONE 'America/Costa_Rica') AT TIME ZONE 'America/Costa_Rica'")).rows[0]));
+app.post('/api/webrtc/ice-servers',auth,rateLimit({windowMs:60000,limit:16}),async(req,res)=>{
+  const mode=z.enum(['auto','stun','relay']).parse(req.body.mode||'auto');
+  try{res.json(await iceConfig(mode));}catch{res.status(503).json({error:'TURN no disponible; revisa la configuración'});}
+});
+function closeStream(id){
+  const s=streams.get(id);if(!s)return;
+  streams.delete(id);
+  for(const peer of [s.monitor,s.camera])io.to(peer).emit('stream:stop',{id});
+  event(s.device,'monitor_desconectado');
+}
+function cleanup(socket){
+  if(socket.data.device&&cameras.get(socket.data.device)===socket.id){
+    cameras.delete(socket.data.device);
+    db.query('UPDATE devices SET last_seen_at=now() WHERE id=$1',[socket.data.device]).catch(()=>{});
+    event(socket.data.device,'camara_desconectada');
+  }
+  for(const [id,s] of streams)if(s.monitor===socket.id||s.camera===socket.id)closeStream(id);
+  refresh();
+}
+io.use(async(socket,next)=>{
+  try{const hash=sessionHash(socket.handshake.headers.cookie);if(!await validSession(hash))return next(new Error('No autorizado'));socket.data.hash=hash;next();}
+  catch{next(new Error('Servidor no disponible'));}
+});
+io.on('connection',socket=>{
+  socket.data.role='monitor';
+  let count=0,windowStart=Date.now();
+  const handle=(name,fn)=>socket.on(name,async(data,ack)=>{
+    const reply=typeof ack==='function'?ack:()=>{};
+    try{
+      if(Date.now()-windowStart>60000){count=0;windowStart=Date.now();}
+      if(++count>240)throw new Error('Demasiados eventos');
+      reply({ok:true,...await fn(data)});
+    }catch(e){reply({ok:false,error:e instanceof z.ZodError?'Datos inválidos':'Operación no disponible'});}
+  });
+  handle('camera:activate',async(data)=>{
+    const id=uuid.parse(data?.id);
+    const r=await db.query('SELECT id FROM devices WHERE id=$1 AND enabled',[id]);
+    if(!r.rowCount||!await validSession(socket.data.hash)||socket.data.device)throw new Error();
+    const existing=cameras.get(id);if(existing&&existing!==socket.id)throw new Error();
+    for(const [sid,s] of streams)if(s.monitor===socket.id)closeStream(sid);
+    socket.data.role='camera';socket.data.device=id;cameras.set(id,socket.id);
+    await db.query('UPDATE devices SET last_seen_at=now() WHERE id=$1',[id]);
+    event(id,'camara_disponible');refresh();return {};
+  });
+  handle('camera:deactivate',async()=>{cleanup(socket);socket.data.role='monitor';delete socket.data.device;return {};});
+  handle('stream:request',async(data)=>{
+    if(socket.data.role!=='monitor'||!await validSession(socket.data.hash))throw new Error();
+    const p=z.object({device:uuid,kind:z.enum(['video','audio','talk']),mode:z.enum(['auto','stun','relay'])}).parse(data);
+    const camera=cameras.get(p.device);
+    if(!camera||camera===socket.id||[...streams.values()].filter(s=>s.monitor===socket.id).length>=9||[...streams.values()].filter(s=>s.camera===camera).length>=4)throw new Error();
+    const r=await db.query('SELECT * FROM devices WHERE id=$1 AND enabled',[p.device]),d=r.rows[0];
+    if(!d||p.kind==='talk'&&(!d.speaker||!d.primary_audio)||p.kind==='video'&&!d.video||p.kind==='audio'&&!d.microphone)throw new Error();
+    const id=randomUUID();
+    streams.set(id,{...p,monitor:socket.id,camera,lease:Date.now()+45000,talkUntil:0});
+    try{await db.query('INSERT INTO usage_sessions(id,device_id) VALUES($1,$2)',[id,p.device]);}
+    catch(e){streams.delete(id);throw e;}
+    io.to(camera).emit('stream:incoming',{id,kind:p.kind,mode:p.mode});event(p.device,'monitor_conectado');return {id};
+  });
+  const member=(id)=>{const s=streams.get(id);if(!s||![s.camera,s.monitor].includes(socket.id))throw new Error();return s;};
+  handle('rtc:signal',async(data)=>{
+    const p=z.object({id:uuid,description:z.object({type:z.enum(['offer','answer']),sdp:z.string().max(55000)}).optional(),candidate:z.object({candidate:z.string().max(4096),sdpMid:z.string().nullable().optional(),sdpMLineIndex:z.number().int().nullable().optional(),usernameFragment:z.string().nullable().optional()}).optional()}).refine(x=>!!x.description!==!!x.candidate).parse(data);
+    const s=member(p.id);
+    if(p.description&&((socket.id===s.monitor)!==(p.description.type==='offer')))throw new Error();
+    io.to(s.monitor===socket.id?s.camera:s.monitor).emit('rtc:signal',p);return {};
+  });
+  handle('stream:stop',async(data)=>{const id=uuid.parse(data?.id);member(id);closeStream(id);return {};});
+  handle('stream:heartbeat',async(data)=>{const s=member(uuid.parse(data?.id));if(s.monitor!==socket.id)throw new Error();s.lease=Date.now()+45000;return {};});
+  handle('audio:lease',async(data)=>{
+    const id=uuid.parse(data?.id),s=member(id);
+    if(s.monitor!==socket.id||s.kind!=='talk')throw new Error();
+    const active=z.boolean().parse(data.active);s.talkUntil=active?Date.now()+3000:0;
+    io.to(s.camera).emit('audio:lease',{id,active});return {};
+  });
+  handle('usage:sync',async(data)=>{
+    const p=z.object({id:uuid,received:z.number().int().min(0).max(1e13),sent:z.number().int().min(0).max(1e13)}).parse(data);
+    const s=member(p.id);if(s.monitor!==socket.id)throw new Error();
+    await db.query('UPDATE usage_sessions SET bytes_received=greatest(bytes_received,$2),bytes_sent=greatest(bytes_sent,$3),updated_at=now() WHERE id=$1',[p.id,p.received,p.sent]);return {};
+  });
+  socket.on('disconnect',()=>cleanup(socket));
+});
+const timer=setInterval(()=>{
+  for(const [id,s] of streams)if(s.lease<Date.now())closeStream(id);else if(s.kind==='talk'&&s.talkUntil&&s.talkUntil<Date.now()){s.talkUntil=0;io.to(s.camera).emit('audio:lease',{id,active:false});}
+},1000);
+const authTimer=setInterval(async()=>{
+  try{for(const s of io.sockets.sockets.values())if(!await validSession(s.data.hash))s.disconnect(true);}
+  catch{for(const s of io.sockets.sockets.values())s.disconnect(true);}
+},60000);
+const retention=setInterval(()=>{db.query("DELETE FROM activity WHERE created_at<now()-interval '30 days'").catch(()=>{});db.query("DELETE FROM sessions WHERE expires_at<now()").catch(()=>{});},3600000);
+app.use('/api',(_req,res)=>res.status(404).json({error:'Ruta desconocida'}));
+app.use(express.static(fileURLToPath(new URL('../public/',import.meta.url)),{index:'index.html'}));
+app.use((err,_req,res,_next)=>{
+  if(err instanceof z.ZodError)return res.status(400).json({error:'Datos inválidos'});
+  console.error('Error de solicitud');res.status(500).json({error:'Error del servidor'});
+});
+await migrate();
+server.listen(Number(process.env.PORT||3000),'0.0.0.0',()=>console.log('Vigilancia Canela disponible'));
+process.on('SIGTERM',()=>{clearInterval(timer);clearInterval(authTimer);clearInterval(retention);io.close(()=>{server.close(()=>db.end().finally(()=>process.exit(0)));});setTimeout(()=>process.exit(1),10000).unref();});

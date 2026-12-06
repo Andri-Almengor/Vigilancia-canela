@@ -1,0 +1,26 @@
+{
+  "name": "vigilancia-canela",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "dev": "node --env-file-if-exists=.env --watch server/index.js",
+    "start": "node --env-file-if-exists=.env server/index.js",
+    "start:prod": "node server/index.js",
+    "build": "node --check server/index.js && node --check public/app.js && node --check public/rtc.js && node --check public/sw.js",
+    "test": "node --test",
+    "lint": "npm run build",
+    "db:migrate": "node --env-file-if-exists=.env server/migrate.js"
+  },
+  "dependencies": {
+    "express": "5.1.0",
+    "socket.io": "4.8.1",
+    "pg": "8.16.3",
+    "helmet": "8.1.0",
+    "express-rate-limit": "8.1.0",
+    "zod": "3.25.76"
+  }
+}
