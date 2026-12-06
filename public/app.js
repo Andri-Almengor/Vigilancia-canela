@@ -2,11 +2,13 @@ import {api,emit,Peer,readStats,delta} from './rtc.js';
 import {adapt,applyQuality} from './quality.js';
 import {retryDelay,recoveryAction,mediaStall} from './recovery.js';
 import {attachZoom} from './zoom.js';
+import {STATION_KEY,saveStation,readStation,hardwareFor} from './station.js';
 const root=document.querySelector('#app'),connection=document.querySelector('#connection');
 let socket,devices=[],screen='live',cameraId=null,cameraActive=false,cameraHardware=null,voiceContext=null,ptt=null,listenId=null,nav,micPrepared=false;
 const peers=new Map(),pending=new Map(),cancelled=new Set(),intents=new Map();
 const intentKey=(device,kind)=>device+':'+kind;
 let devicesReady=false,devicesError='',renderVersion=0,previousPage='',refreshGeneration=0;
+let stationBlocked='',stationBootRetry=null,stationBootAttempt=0,bootGeneration=0,stationPreference=null;
 let stationReady=false,stationRetry=null,handshakeRetry=null,handshakeSince=0,handshakeAttempts=0,stationSince=0,stationAttempt=0,stationLastReady=null,stationReconnects=0,monitorRecoveries=0;
 let currentMode='auto',ownerAuthenticated=false,registeredCamera=null,connectionMode='monitor',installPrompt=null,wakeLock=null,wakeRequested=false;
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
@@ -29,15 +31,55 @@ async function updateWakeLock(){
 function heading(kicker,title,sub){const head=el('div',undefined,'page-heading');head.append(el('div',kicker,'eyebrow'),el('h1',title),el('p',sub));root.append(head);}
 function setPage(page){if(cameraActive&&page!=='camera')return notify('Detén el modo cámara antes de cambiar de sección');if(page!=='live')stopMonitors();screen=page;render();}
 async function boot(){
- root.setAttribute('aria-busy','true');
+ const generation=++bootGeneration;clearTimeout(stationBootRetry);stationBootRetry=null;
+ stationPreference=readStation(localStorage);
+ if(stationPreference){
+  cameraActive=true;cameraId=stationPreference.id;screen='camera';stationReady=false;stationBlocked='';cameraHardware=null;
+  render();status('Reconectando…');
+ }else root.setAttribute('aria-busy','true');
  try{
-  const [s]=await Promise.all([api('/auth/status'),document.fonts?.ready||Promise.resolve()]);ownerAuthenticated=s.authenticated;registeredCamera=s.camera;
-  if(s.authenticated){devicesReady=false;connect();render();refresh();}
+  const [s]=await Promise.all([api('/auth/status'),document.fonts?.ready||Promise.resolve()]);
+  if(generation!==bootGeneration)return;
+  ownerAuthenticated=s.authenticated;registeredCamera=s.camera;
+  if(stationPreference&&cameraActive){
+   cameraHardware=hardwareFor(s.camera,stationPreference);
+   if(!cameraHardware){blockStation('Autorización no válida o vencida. Detén el modo y vuelve a autorizar esta computadora.');return;}
+   // No automatic capture; playback may need a user gesture after reload.
+   if(cameraHardware.speaker)try{ensureVoiceContext();}catch{}
+   stationBootAttempt=0;connect('camera');render();
+  }else if(s.authenticated){devicesReady=false;screen='live';connect();render();refresh();}
   else if(s.camera){screen='camera';render();}
   else authForm(s.setup,s.setupConfigured);
+ }catch{
+  if(generation!==bootGeneration)return;
+  if(cameraActive&&stationPreference){status('Reconectando…');renderCameraState();stationBootRetry=setTimeout(boot,retryDelay(++stationBootAttempt));}
+  else{root.replaceChildren(el('h1','Despertando el servicio…'),el('p','El servidor puede tardar en iniciar. Comprueba tu conexión.'),button('Reintentar',boot,'primary'));status('Sin respuesta');document.body.dataset.page='error';}
  }
- catch{root.replaceChildren(el('h1','Despertando el servicio…'),el('p','El servidor puede tardar en iniciar. Comprueba tu conexión.'),button('Reintentar',boot,'primary'));status('Sin respuesta');document.body.dataset.page='error';}
- finally{delete document.body.dataset.booting;root.setAttribute('aria-busy','false');}
+ finally{if(generation===bootGeneration){delete document.body.dataset.booting;root.setAttribute('aria-busy','false');}}
+}
+function blockStation(message){
+ stationBlocked=message;stationReady=false;clearTimeout(stationRetry);clearTimeout(handshakeRetry);clearTimeout(stationBootRetry);stationRetry=handshakeRetry=stationBootRetry=null;
+ for(const id of [...peers.keys()])closePeer(id,false);
+ socket?.disconnect();status('Autorización requerida');renderCameraState();
+}
+function retryHandshake(client,mode){
+ if(socket!==client||handshakeRetry||(mode==='camera'?(!cameraActive||stationBlocked):!ownerAuthenticated))return;
+ handshakeSince||=Date.now();
+ if(mode!=='camera'&&Date.now()-handshakeSince>=90000)return notify('El servidor sigue sin responder. Vuelve a conectar manualmente.');
+ handshakeRetry=setTimeout(()=>{handshakeRetry=null;if(socket===client&&(mode==='camera'?cameraActive&&!stationBlocked:ownerAuthenticated)&&!client.connected)client.connect();},retryDelay(++handshakeAttempts));
+}
+async function stopStation({external=false}={}){
+ ++bootGeneration;clearTimeout(stationBootRetry);clearTimeout(stationRetry);clearTimeout(handshakeRetry);stationBootRetry=stationRetry=handshakeRetry=null;
+ cameraActive=false;stationReady=false;stationBlocked='';stationPreference=null;
+ let storageError=false;
+ if(!external)try{localStorage.removeItem(STATION_KEY);}catch{storageError=true;}
+ for(const id of [...peers.keys()])closePeer(id,false);
+ const current=socket;socket=null;
+ if(current){current.removeAllListeners();current.disconnect();}
+ cameraId=null;cameraHardware=null;stationBootAttempt=0;
+ if(ownerAuthenticated)connect();
+ screen='camera';render();
+ if(storageError)notify('Se detuvo esta sesión, pero el navegador no permitió borrar la preferencia. Elimina los datos del sitio antes de volver a abrirlo.');
 }
 function authForm(setup,setupConfigured=true){
  nav?.remove();previousPage='auth';refreshGeneration++;document.body.dataset.page='auth';document.body.classList.remove('has-nav');root.replaceChildren();root.setAttribute('aria-busy','false');status('Acceso privado');
@@ -63,20 +105,19 @@ function connect(mode='monitor'){
   if(mode==='monitor')await refresh();else renderCameraState();
  });
  socket.on('connect_error',error=>{
-  status('Reconectando…');
-  const current=socket;
-  if(mode==='camera'&&cameraActive&&error.message==='Cámara no autorizada'){
-   cameraActive=false;stationReady=false;current.disconnect();render();notify('La autorización de esta cámara ya no es válida. Actívala de nuevo localmente.');
-  }else if(!current.active&&error.message==='Servidor no disponible'&&(mode==='camera'?cameraActive:ownerAuthenticated)){
-   // Socket.IO does not automatically retry a middleware rejection. Only retry transient failures.
-   handshakeSince||=Date.now();
-   if(Date.now()-handshakeSince<90000&&!handshakeRetry){
-    handshakeRetry=setTimeout(()=>{handshakeRetry=null;if(socket===current&&(mode==='camera'?cameraActive:ownerAuthenticated))current.connect();},retryDelay(++handshakeAttempts));
-   }else if(Date.now()-handshakeSince>=90000){if(mode==='camera'){cameraActive=false;stationReady=false;render();}notify('El servidor sigue sin responder. Vuelve a conectar manualmente.');}
-  }
+  status('Reconectando…');const current=socket;
+  if(mode==='camera'&&cameraActive&&error.message==='Cámara no autorizada')blockStation('Autorización no válida o vencida. Detén el modo y vuelve a autorizar esta computadora.');
+  else if(!current.active&&error.message==='Servidor no disponible')retryHandshake(current,mode);
+  else if(mode==='camera'&&cameraActive&&!current.active&&!stationBlocked)retryHandshake(current,mode);
   renderCameraState();
  });
- socket.on('disconnect',reason=>{stationReady=false;clearTimeout(stationRetry);stationRetry=null;status('Sin conexión');stopTalk(false);for(const id of [...peers.keys()])closePeer(id,false,true);pending.clear();if(reason==='io server disconnect'&&mode==='camera'){cameraActive=false;render();notify('La estación fue desconectada por el servidor. Comprueba su autorización.');}else if(screen==='live')render();renderCameraState();});
+ socket.on('disconnect',reason=>{
+  stationReady=false;clearTimeout(stationRetry);stationRetry=null;status('Sin conexión');stopTalk(false);
+  for(const id of [...peers.keys()])closePeer(id,false,true);pending.clear();
+  if(reason==='io server disconnect'&&mode==='camera'&&cameraActive&&!stationBlocked)retryHandshake(socket,mode);
+  else if(screen==='live')render();
+  renderCameraState();
+ });
  socket.on('devices:changed',()=>{if(connectionMode==='monitor')refresh();});
  socket.on('stream:incoming',incoming);
  socket.on('stream:quality',({id,level})=>{const p=peers.get(id);if(p?.camera&&p.kind==='video'){p.level=level;applyQuality(p.pc,level).catch(()=>{});}});
@@ -101,15 +142,14 @@ function connect(mode='monitor'){
  });
 }
 async function restoreStation(activeSocket){
- if(!cameraActive||socket!==activeSocket||!activeSocket.connected)return;
+ if(!cameraActive||stationBlocked||socket!==activeSocket||!activeSocket.connected)return;
  try{
   await emit(activeSocket,'camera:activate',{id:cameraId});
   if(!cameraActive||socket!==activeSocket||!activeSocket.connected)return;
-  stationReady=true;stationLastReady=Date.now();stationReconnects++;stationAttempt=0;renderCameraState();
+  stationReady=true;if(stationLastReady)stationReconnects++;stationLastReady=Date.now();stationAttempt=0;renderCameraState();
  }catch{
   if(!cameraActive||socket!==activeSocket||!activeSocket.connected)return;
   stationReady=false;renderCameraState();
-  if(Date.now()-stationSince>=90000){cameraActive=false;activeSocket.disconnect();render();notify('No se pudo restaurar la estación. Actívala localmente.');return;}
   stationRetry=setTimeout(()=>{stationRetry=null;restoreStation(activeSocket);},retryDelay(++stationAttempt));
  }
 }
@@ -205,7 +245,7 @@ function renderDevices(){
  }
 }
 function renderCamera(){
- if(cameraActive){const hero=el('div',undefined,'station-hero'),logo=el('img');logo.src='/icon.svg';logo.alt='';logo.width=104;logo.height=104;hero.append(logo,el('h1','Tu hogar está conectado'),el('p','Esta computadora está disponible para monitoreo remoto.'));root.append(hero);}else heading('ESTACIÓN DE CÁMARA','Modo cámara','Deja este equipo encendido. La captura remota comienza solamente si activas este modo.');
+ if(cameraActive){const hero=el('div',undefined,'station-hero'),logo=el('img');logo.src='/icon.svg';logo.alt='';logo.width=104;logo.height=104;hero.append(logo,el('h1','Modo cámara permanente'),el('p','La estación mantiene su activación hasta que la detengas manualmente.'));root.append(hero);}else heading('ESTACIÓN DE CÁMARA','Modo cámara','Deja este equipo encendido. La captura remota comienza solamente si activas este modo.');
  root.append(el('div','Mantén el navegador abierto y desactiva la suspensión automática en Windows. Los indicadores de captura permanecen visibles.','notice'));
  const p=panel('Preparación local'),name=input('text','Ej. Habitación de Canela'),video=input('checkbox'),mic=input('checkbox'),speaker=input('checkbox');
  name.value=registeredCamera?.name||localStorage.getItem('vc_camera_name')||'';video.checked=registeredCamera?.video??true;mic.checked=registeredCamera?.microphone??true;speaker.checked=registeredCamera?.speaker??true;
@@ -242,18 +282,14 @@ function renderCamera(){
    registeredCamera={id:result.id,name:name.value.trim(),video:video.checked,microphone:mic.checked,speaker:speaker.checked};
   }
   if(registeredCamera.video!==video.checked||registeredCamera.microphone!==mic.checked||registeredCamera.speaker!==speaker.checked)throw new Error('La configuración no coincide con el dispositivo registrado');
-  cameraId=registeredCamera.id;connect('camera');
-  await new Promise((resolve,reject)=>{
-    const timer=setTimeout(()=>{socket.off('connect',ready);reject(new Error('No se pudo restablecer la conexión'));},12000);
-    const ready=()=>{clearTimeout(timer);resolve();};socket.once('connect',ready);
-    if(socket.connected){socket.off('connect',ready);ready();}
-  });
-  try{await emit(socket,'camera:activate',{id:cameraId});}catch{throw new Error('No se pudo autorizar esta estación. Comprueba su registro.');}
-  cameraActive=true;stationReady=true;stationLastReady=Date.now();render();
+  // Persist only after a deliberate local activation and valid registration.
+  stationPreference=saveStation(localStorage,registeredCamera.id,videoSelect.value,micSelect.value);
+  cameraId=registeredCamera.id;cameraActive=true;stationReady=false;stationBlocked='';screen='camera';
+  connect('camera');render();
   }finally{activate.disabled=false;}
  },'primary');
  if(cameraActive){
-  const state=panel('Estación activa');state.classList.add('station-state');const indicator=el('h3','Cámara disponible. Esperando conexión','online');indicator.id='camera-state';const voiceStatus=el('p','Voz remota en silencio');voiceStatus.id='voice-state';const voiceDetails=el('p','Sin transmisión de voz','small');voiceDetails.id='voice-details';const recovery=el('p','','small');recovery.id='station-recovery';state.append(indicator,voiceStatus,voiceDetails,recovery,el('p','La estación está autorizada localmente. Las transmisiones se indican aquí y mediante los indicadores del navegador.'),button('Detener modo cámara',async()=>{cameraActive=false;stationReady=false;clearTimeout(stationRetry);clearTimeout(handshakeRetry);stationRetry=handshakeRetry=null;for(const id of [...peers.keys()])closePeer(id,true);if(socket?.connected)await emit(socket,'camera:deactivate').catch(()=>{});socket?.disconnect();cameraId=null;if(ownerAuthenticated)connect();render();},'danger'));if(cameraHardware?.speaker){state.append(button('Habilitar audio',async()=>{await unlockSpeaker();for(const p of peers.values())if(p.camera&&p.kind==='talk')reportAudioReady(p);renderCameraState();notify('Audio habilitado en esta computadora.');}),button('Probar bocinas',testSpeaker));}root.append(state);renderCameraState();
+  const state=panel('Estación activa');state.classList.add('station-state');const indicator=el('h3','Cámara disponible. Esperando conexión','online');indicator.id='camera-state';const voiceStatus=el('p','Voz remota en silencio');voiceStatus.id='voice-state';const voiceDetails=el('p','Sin transmisión de voz','small');voiceDetails.id='voice-details';const recovery=el('p','','small');recovery.id='station-recovery';const persistence=el('p','Modo cámara guardado en este navegador. Se restaurará automáticamente cuando vuelva el servidor.','small');state.append(indicator,voiceStatus,voiceDetails,recovery,persistence,el('p','La estación está autorizada localmente. Las transmisiones se indican aquí y mediante los indicadores del navegador.'),button('Detener modo cámara',()=>stopStation(),'danger'));if(cameraHardware?.speaker){state.append(button('Habilitar audio',async()=>{await unlockSpeaker();for(const p of peers.values())if(p.camera&&p.kind==='talk')reportAudioReady(p);renderCameraState();notify('Audio habilitado en esta computadora.');}),button('Probar bocinas',testSpeaker));}root.append(state);renderCameraState();
  }else{
   add(p,label('Nombre',name),label(' Cámara habilitada ',video),label(' Micrófono habilitado ',mic),label(' Bocinas habilitadas ',speaker),test,label('Cámara física',videoSelect),label('Micrófono físico',micSelect),sound,box,el('p','La vista previa se cierra a los seis segundos. Después, la cámara se utiliza bajo demanda.'),activate);root.append(p);
   if(registeredCamera?.expires_at){
@@ -273,14 +309,17 @@ function renderCamera(){
   navigator.mediaDevices?.enumerateDevices&&populate().catch(()=>{});
  }
 }
-async function unlockSpeaker(){
+function ensureVoiceContext(){
  if(!voiceContext||voiceContext.state==='closed'){
   const Context=window.AudioContext||window.webkitAudioContext;
   if(!Context)throw new Error('Este navegador no admite reproducción de voz');
   voiceContext=new Context();
   voiceContext.onstatechange=()=>{for(const p of peers.values())if(p.camera&&p.kind==='talk')reportAudioReady(p);renderCameraState();};
  }
- await voiceContext.resume();
+ return voiceContext;
+}
+async function unlockSpeaker(){
+ ensureVoiceContext();await voiceContext.resume();
  if(voiceContext.state!=='running')throw new Error('No se pudo habilitar el audio. Comprueba el navegador.');
 }
 async function testSpeaker(){
@@ -294,17 +333,17 @@ function reportAudioReady(p){
  emit(socket,'audio:ready',{id:p.id,ready}).catch(()=>{});
 }
 function renderCameraState(){
- const e=document.querySelector('#camera-state');if(e)e.textContent=!socket?.connected?'Reconectando con el servidor':!stationReady?'Restaurando autorización de la estación…':peers.size?'Transmitiendo / recibiendo en vivo · '+peers.size+' sesiones':'Cámara disponible. Esperando conexión';
+ const e=document.querySelector('#camera-state');if(e){e.textContent=stationBlocked||(!socket?.connected?'Reconectando con el servidor':!stationReady?'Restaurando autorización de la estación…':peers.size?'Transmitiendo / recibiendo en vivo · '+peers.size+' sesiones':'Cámara disponible. Esperando conexión');e.classList.toggle('online',stationReady&&!stationBlocked);e.classList.toggle('offline',!stationReady||!!stationBlocked);}
  const recovery=document.querySelector('#station-recovery');if(recovery)recovery.textContent='Reconexiones de esta sesión: '+stationReconnects+(stationLastReady?' · Última disponibilidad: '+new Date(stationLastReady).toLocaleTimeString('es-CR'):'');
  const details=document.querySelector('#voice-details'),receiving=[...peers.values()].find(p=>p.camera&&p.kind==='talk');if(details)details.textContent=receiving?'Salida: '+(voiceContext?.state||'no iniciada')+' · Paquetes de voz: '+(receiving.voicePackets||0)+(receiving.voiceLevel==null?'':' · Nivel: '+Math.round(receiving.voiceLevel*100)+'%'):'Sin transmisión de voz';
  const v=document.querySelector('#voice-state');if(v)v.textContent=[...peers.values()].some(p=>p.camera&&p.kind==='talk'&&p.voiceAllowed&&p.gain&&voiceContext?.state==='running')?'Voz remota autorizada':cameraHardware?.speaker&&voiceContext?.state!=='running'?'Audio bloqueado · pulsa Habilitar audio':'Voz remota en silencio';
 }
 async function incoming({id,kind,mode}){
- if(!cameraActive||!stationReady||!cameraHardware){emit(socket,'stream:stop',{id}).catch(()=>{});return;}
+ if(!cameraActive||stationBlocked||!cameraHardware){emit(socket,'stream:stop',{id}).catch(()=>{});return;}
  try{
   const stationSocket=socket;
   const config=await api('/webrtc/ice-servers',{mode,id});
-  if(!cameraActive||!stationReady||socket!==stationSocket||!stationSocket.connected||cancelled.has(id))return;
+  if(!cameraActive||stationBlocked||socket!==stationSocket||!stationSocket.connected||cancelled.has(id))return;
   const p=new Peer(id,socket,config,track=>{
    if(kind!=='talk'||track.kind!=='audio'||!voiceContext)return;
    p.voiceStream=new MediaStream([track]);p.source=voiceContext.createMediaStreamSource(p.voiceStream);p.gain=voiceContext.createGain();p.gain.gain.value=0;p.source.connect(p.gain);p.gain.connect(voiceContext.destination);reportAudioReady(p);renderCameraState();
@@ -314,7 +353,7 @@ async function incoming({id,kind,mode}){
   p.prepareAnswer=async()=>{
    if(kind==='talk'){for(const t of p.pc.getTransceivers())t.direction='recvonly';return;}
    const stream=await navigator.mediaDevices.getUserMedia({video:kind==='video'&&cameraHardware.video,audio:cameraHardware.audio});
-   if(p.closed||!cameraActive||!stationReady||socket!==stationSocket||!stationSocket.connected){stream.getTracks().forEach(t=>t.stop());throw new Error('Sesión finalizada');}
+   if(p.closed||!cameraActive||stationBlocked||socket!==stationSocket||!stationSocket.connected){stream.getTracks().forEach(t=>t.stop());throw new Error('Sesión finalizada');}
    p.local.push(...stream.getTracks());
    for(const track of stream.getTracks())track.addEventListener('ended',()=>{if(!p.closed){closePeer(id,false);if(socket===stationSocket&&stationSocket.connected)emit(stationSocket,'stream:stop',{id,reason:'media-ended'}).catch(()=>{});}},{once:true});
    for(const t of p.pc.getTransceivers()){
@@ -504,6 +543,8 @@ async function renderSettings(){
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!cameraActive)stopMonitors();updateWakeLock();});
 window.addEventListener('blur',()=>stopTalk());
-window.addEventListener('pagehide',()=>{wakeRequested=false;updateWakeLock();stopMonitors();for(const id of [...peers.keys()])closePeer(id,true);socket?.disconnect();});
+window.addEventListener('storage',e=>{if((e.key===STATION_KEY||e.key===null)&&cameraActive&&!readStation(localStorage))stopStation({external:true});});
+window.addEventListener('pageshow',e=>{if(e.persisted)boot();});
+window.addEventListener('pagehide',()=>{wakeRequested=false;updateWakeLock();stopMonitors();for(const id of [...peers.keys()])closePeer(id,true);socket?.disconnect();clearTimeout(stationBootRetry);clearTimeout(stationRetry);clearTimeout(handshakeRetry);});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
 boot();

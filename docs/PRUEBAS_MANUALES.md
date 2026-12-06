@@ -43,3 +43,5 @@ No se han realizado pruebas reales. Marcar solo después de observar resultados.
 - [ ] Usuario reportó video desde datos móviles; verificar si indica Directa o TURN y comprobar audio bidireccional fuera de Wi-Fi. No habilitar TURN si la conexión directa satisface la necesidad.
 - [ ] Con video activo desconectar Wi-Fi de la estación durante 2 minutos, reconectar y comprobar disponibilidad y recuperación visible sin micrófono remoto activo. Probar cancelación manual y cambio de pestaña. No reactivar después de revocar.
 - [ ] Ejecutar prueba de 1 h, luego 4 h y 8 h; registrar congelamientos, reconexiones, MB, ruta de conexión y si estación permanece activa. Probar reinicio de Render, no confundir con reinicio de PC o navegador.
+
+- [ ] Activar modo cámara con nueva versión, reiniciar Render, esperar recuperación sin tocar PC. Recargar la estación y confirmar que vuelve automáticamente. Detener manualmente y recargar: debe permanecer desactivada. Revocar credencial: debe quedar bloqueada, sin medios. Comprobar reinicios largos y audio tras recarga.

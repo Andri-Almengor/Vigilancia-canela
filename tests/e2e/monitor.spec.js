@@ -64,6 +64,15 @@ test('propietario, cámara local y monitor móvil con video WebRTC real de dispo
   await expect(monitor.locator('video')).toBeVisible();
   await monitor.getByRole('button',{name:'Detener',exact:true}).click();
   await expect(camera.getByText('Cámara disponible. Esperando conexión')).toBeVisible({timeout:15000});
+  await camera.reload();
+  await expect(camera.getByRole('button',{name:'Detener modo cámara'})).toBeVisible({timeout:25000});
+  await expect(camera.getByText('Cámara disponible. Esperando conexión')).toBeVisible({timeout:25000});
+  await monitor.getByRole('button',{name:'Ver',exact:true}).click();
+  await expect.poll(()=>monitor.locator('video').evaluate(v=>v.videoWidth),{timeout:35000}).toBeGreaterThan(0);
+  await camera.getByRole('button',{name:'Detener modo cámara'}).click();
+  await expect.poll(()=>camera.evaluate(()=>localStorage.getItem('vc_station_mode_v1'))).toBe(null);
+  await camera.reload();await expect(camera.getByRole('button',{name:'Configurar esta cámara'})).toBeVisible();
+  await expect(camera.getByRole('button',{name:'Detener modo cámara'})).toHaveCount(0);
   await monitor.getByRole('button',{name:'Ajustes',exact:true}).click();
   await expect(monitor.getByText('Diagnóstico técnico')).toBeVisible();
   const manifest=await (await monitor.request.get('/manifest.webmanifest')).json();
