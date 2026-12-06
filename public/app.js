@@ -212,11 +212,12 @@ function renewCameraLease(p){
  clearTimeout(p.controlLease);p.controlLease=setTimeout(()=>closePeer(p.id,true),50000);
 }
 function forgetIntent(intent){
+ if(intents.get(intent.key)!==intent)return;
  intents.delete(intent.key);clearTimeout(intent.timer);intent.timer=null;
  if(intent.id)closePeer(intent.id,true);renderLiveList();
 }
 function scheduleRecovery(intent){
- if(!intents.has(intent.key)||intent.id||intent.busy||intent.timer)return;
+ if(intents.get(intent.key)!==intent||intent.id||intent.busy||intent.timer)return;
  const d=devices.find(x=>x.id===intent.device);
  if(!d||!d.enabled){forgetIntent(intent);return;}
  if(intent.attempt>=MAX_RETRIES){forgetIntent(intent);notify('No se pudo recuperar '+d.name+'. Pulsa Ver para reintentar.');return;}
@@ -225,7 +226,7 @@ function scheduleRecovery(intent){
  const delay=retryDelay(intent.attempt+1);
  intent.timer=setTimeout(async()=>{
   intent.timer=null;
-  if(!intents.has(intent.key))return;
+  if(intents.get(intent.key)!==intent)return;
   intent.attempt++;
   const latest=devices.find(x=>x.id===intent.device);
   if(!mayRecover({attempt:intent.attempt-1,visible:!document.hidden,live:screen==='live',connected:!!socket?.connected,available:!!latest?.online})){scheduleRecovery(intent);return;}
@@ -244,7 +245,7 @@ async function watch(d,kind,retry){
   ({id}=await emit(socket,'stream:request',{device:d.id,kind,mode:intent.mode}));
   intent.id=id;
   const config=await api('/webrtc/ice-servers',{mode:intent.mode});
-  if(!intents.has(key)||screen!=='live'||document.hidden||!socket.connected||cancelled.has(id))throw new Error('Sesión cancelada');
+  if(intents.get(key)!==intent||screen!=='live'||document.hidden||!socket.connected||cancelled.has(id))throw new Error('Sesión cancelada');
   const media=el(kind==='video'?'video':'audio');media.autoplay=true;media.muted=true;media.playsInline=true;media.controls=kind==='audio';
   const stream=new MediaStream(),tile=el('article',undefined,'tile'),body=el('div',undefined,'body'),state=el('span','Conectando…','small'),stats=el('div','Esperando datos reales…','stats');
   const p=new Peer(id,socket,config,t=>{stream.addTrack(t);media.srcObject=stream;media.play().catch(()=>{state.textContent='Pulsa Escuchar o reproducir';});},s=>{
@@ -273,7 +274,7 @@ async function watch(d,kind,retry){
   if(kind==='video'&&p.profile!=='auto')emit(socket,'stream:quality',{id,level:p.adaptive.level}).catch(()=>{});
   startStats(p);renderLiveList();
  }catch(e){if(id)closePeer(id,true,true);intent.id=null;if(!retry){forgetIntent(intent);throw e;}throw e;}
- finally{intent.busy=false;if(intents.has(key)&&!intent.id)scheduleRecovery(intent);}
+ finally{intent.busy=false;if(intents.get(key)===intent&&!intent.id)scheduleRecovery(intent);}
 }
 function startStats(p){
  let previous=null,totalR=0,totalS=0,tick=0,reading=false;
@@ -331,11 +332,11 @@ function stopTalk(send=true){
 }
 function closePeer(id,send,recover=false){
  const p=peers.get(id);peers.delete(id);
- if(p?.intent){p.intent.id=null;if(recover&&intents.has(p.intent.key))scheduleRecovery(p.intent);else{intents.delete(p.intent.key);clearTimeout(p.intent.timer);}}
+ if(p?.intent){p.intent.id=null;if(intents.get(p.intent.key)===p.intent){if(recover)scheduleRecovery(p.intent);else{intents.delete(p.intent.key);clearTimeout(p.intent.timer);}}}
  pending.delete(id);cancelled.add(id);setTimeout(()=>cancelled.delete(id),60000);
  if(p){clearInterval(p.heartbeat);clearInterval(p.statsTimer);clearTimeout(p.voiceExpiry);clearTimeout(p.controlLease);clearTimeout(p.disconnectTimer);clearTimeout(p.connectTimer);if(p.gain)p.gain.gain.value=0;p.source?.disconnect();p.gain?.disconnect();p.close();p.tile?.remove();}
  if(ptt?.id===id){const a=ptt;ptt=null;a.track?.stop();clearInterval(a.timer);a.button.classList.remove('active');a.button.textContent='Mantener pulsado para hablar';}
- if(send&&socket?.connected){const stop=()=>emit(socket,'stream:stop',{id}).catch(()=>{});if(p?.usage)emit(socket,'usage:sync',p.usage).catch(()=>{}).finally(stop);else stop();}
+ if(send&&socket?.connected)emit(socket,'stream:stop',{id,...(p?.usage?{usage:{received:p.usage.received,sent:p.usage.sent}}:{})}).catch(()=>{});
  renderCameraState();renderLiveList();
 }
 function stopMonitors(){stopTalk();for(const intent of [...intents.values()])forgetIntent(intent);for(const [id,p] of peers)if(!p.camera)closePeer(id,true);}

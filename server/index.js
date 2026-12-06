@@ -190,7 +190,15 @@ io.on('connection',socket=>{
     if(p.description&&((socket.id===s.monitor)!==(p.description.type==='offer')))throw new Error();
     io.to(s.monitor===socket.id?s.camera:s.monitor).emit('rtc:signal',p);return {};
   });
-  handle('stream:stop',async(data)=>{const id=uuid.parse(data?.id);member(id);closeStream(id);return {};});
+  const usageSchema=z.object({received:z.number().int().min(0).max(1e13),sent:z.number().int().min(0).max(1e13)});
+  const saveUsage=(id,p)=>db.query('UPDATE usage_sessions SET bytes_received=greatest(bytes_received,$2),bytes_sent=greatest(bytes_sent,$3),updated_at=now() WHERE id=$1',[id,p.received,p.sent]);
+  handle('stream:stop',async(data)=>{
+    const p=z.object({id:uuid,usage:usageSchema.optional()}).parse(data),s=member(p.id);
+    if(p.usage&&s.monitor!==socket.id)throw new Error();
+    closeStream(p.id); // Stop immediately; do not wait for database writes.
+    if(p.usage)await saveUsage(p.id,p.usage);
+    return {};
+  });
   handle('stream:quality',async(data)=>{
     const p=z.object({id:uuid,level:z.enum(['240','360','480','720','1080'])}).parse(data),s=member(p.id);
     if(s.monitor!==socket.id||s.kind!=='video')throw new Error();
@@ -204,9 +212,9 @@ io.on('connection',socket=>{
     io.to(s.camera).emit('audio:lease',{id,active});return {};
   });
   handle('usage:sync',async(data)=>{
-    const p=z.object({id:uuid,received:z.number().int().min(0).max(1e13),sent:z.number().int().min(0).max(1e13)}).parse(data);
+    const p=usageSchema.extend({id:uuid}).parse(data);
     const s=member(p.id);if(s.monitor!==socket.id)throw new Error();
-    await db.query('UPDATE usage_sessions SET bytes_received=greatest(bytes_received,$2),bytes_sent=greatest(bytes_sent,$3),updated_at=now() WHERE id=$1',[p.id,p.received,p.sent]);return {};
+    await saveUsage(p.id,p);return {};
   });
   socket.on('disconnect',()=>cleanup(socket));
 });

@@ -31,3 +31,5 @@ En computadora: Ajustes de energía sin suspensión, iniciar sesión, Configurar
 - Administración completa de dispositivos, accesibilidad, revisión de seguridad, pruebas prolongadas, comprobación real de NAT/TURN y todas las funciones restantes de la especificación.
  
 El servicio Free puede dormir/reiniciarse; el navegador puede suspender captura y reproducción. No se garantiza monitoreo continuo. No activar TURN facturable sin revisar precios y cuotas.
+
+El cierre de una transmisión se aplica antes de guardar el acumulado final en PostgreSQL. La recuperación automática nunca vuelve a activar la voz del monitor y se cancela al ocultar la aplicación o detener la transmisión.
