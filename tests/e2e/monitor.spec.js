@@ -36,6 +36,8 @@ test('propietario, cámara local y monitor móvil con video WebRTC real de dispo
   await monitor.getByRole('button',{name:'Hacer principal'}).click();
   await expect(monitor.getByText(/Voz principal/)).toBeVisible();
   await monitor.getByRole('button',{name:'En vivo',exact:true}).click();
+  await monitor.getByRole('button',{name:'Ver',exact:true}).click();
+  await expect.poll(()=>monitor.locator('video').evaluate(v=>v.videoWidth),{timeout:35000}).toBeGreaterThan(0);
   await monitor.getByRole('button',{name:'Preparar micrófono',exact:true}).click();
   const talk=monitor.getByRole('button',{name:'Mantener pulsado para hablar'});
   await talk.scrollIntoViewIfNeeded();await talk.hover();await monitor.mouse.down();
@@ -48,6 +50,8 @@ test('propietario, cámara local y monitor móvil con video WebRTC real de dispo
   await expect(talk).toBeVisible();
   await expect.poll(()=>monitor.evaluate(()=>window.__testTracks.length>0&&window.__testTracks.every(t=>t.readyState==='ended'))).toBe(true);
   await expect(camera.getByText('Voz remota en silencio')).toBeVisible();
+  await expect(monitor.locator('video')).toBeVisible();
+  await monitor.getByRole('button',{name:'Detener',exact:true}).click();
   await expect(camera.getByText('Cámara disponible. Esperando conexión')).toBeVisible({timeout:15000});
   await monitor.getByRole('button',{name:'Ajustes',exact:true}).click();
   await expect(monitor.getByText('Diagnóstico técnico')).toBeVisible();

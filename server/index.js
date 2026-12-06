@@ -243,7 +243,7 @@ io.on('connection',socket=>{
     const id=uuid.parse(data?.id),s=member(id);
     if(s.camera!==socket.id||s.kind!=='talk')throw new Error();
     const ready=z.boolean().parse(data.ready);
-    s.audioReady=ready;io.to(s.monitor).emit('audio:ready',{id,ready});return {};
+    s.audioReady=ready;if(!ready){s.talkUntil=0;io.to(s.camera).emit('audio:lease',{id,active:false});}io.to(s.monitor).emit('audio:ready',{id,ready});return {};
   });
   handle('audio:lease',async(data)=>{
     const id=uuid.parse(data?.id),s=member(id);

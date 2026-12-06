@@ -210,7 +210,7 @@ function renderCamera(){
   }finally{activate.disabled=false;}
  },'primary');
  if(cameraActive){
-  const state=panel('Estación activa');const indicator=el('h3','Cámara disponible. Esperando conexión','online');indicator.id='camera-state';const voiceStatus=el('p','Voz remota en silencio');voiceStatus.id='voice-state';state.append(indicator,voiceStatus,el('p','La estación está autorizada localmente. Las transmisiones se indican aquí y mediante los indicadores del navegador.'),button('Detener modo cámara',async()=>{cameraActive=false;for(const id of [...peers.keys()])closePeer(id,true);if(socket?.connected)await emit(socket,'camera:deactivate').catch(()=>{});socket?.disconnect();cameraId=null;if(ownerAuthenticated)connect();render();},'danger'));if(cameraHardware?.speaker){state.append(button('Habilitar audio',async()=>{await unlockSpeaker();for(const p of peers.values())if(p.camera&&p.kind==='talk')reportAudioReady(p);renderCameraState();notify('Audio habilitado en esta computadora.');}),button('Probar bocinas',testSpeaker));}root.append(state);renderCameraState();
+  const state=panel('Estación activa');const indicator=el('h3','Cámara disponible. Esperando conexión','online');indicator.id='camera-state';const voiceStatus=el('p','Voz remota en silencio');voiceStatus.id='voice-state';const voiceDetails=el('p','Sin transmisión de voz','small');voiceDetails.id='voice-details';state.append(indicator,voiceStatus,voiceDetails,el('p','La estación está autorizada localmente. Las transmisiones se indican aquí y mediante los indicadores del navegador.'),button('Detener modo cámara',async()=>{cameraActive=false;for(const id of [...peers.keys()])closePeer(id,true);if(socket?.connected)await emit(socket,'camera:deactivate').catch(()=>{});socket?.disconnect();cameraId=null;if(ownerAuthenticated)connect();render();},'danger'));if(cameraHardware?.speaker){state.append(button('Habilitar audio',async()=>{await unlockSpeaker();for(const p of peers.values())if(p.camera&&p.kind==='talk')reportAudioReady(p);renderCameraState();notify('Audio habilitado en esta computadora.');}),button('Probar bocinas',testSpeaker));}root.append(state);renderCameraState();
  }else{
   add(p,label('Nombre',name),label(' Cámara habilitada ',video),label(' Micrófono habilitado ',mic),label(' Bocinas habilitadas ',speaker),test,label('Cámara física',videoSelect),label('Micrófono físico',micSelect),sound,box,el('p','La vista previa se cierra a los seis segundos. Después, la cámara se utiliza bajo demanda.'),activate);root.append(p);
   if(registeredCamera?.expires_at){
@@ -252,6 +252,7 @@ function reportAudioReady(p){
 }
 function renderCameraState(){
  const e=document.querySelector('#camera-state');if(e)e.textContent=!socket?.connected?'Reconectando con el servidor':peers.size?'Transmitiendo / recibiendo en vivo · '+peers.size+' sesiones':'Cámara disponible. Esperando conexión';
+ const details=document.querySelector('#voice-details'),receiving=[...peers.values()].find(p=>p.camera&&p.kind==='talk');if(details)details.textContent=receiving?'Salida: '+(voiceContext?.state||'no iniciada')+' · Paquetes de voz: '+(receiving.voicePackets||0)+(receiving.voiceLevel==null?'':' · Nivel: '+Math.round(receiving.voiceLevel*100)+'%'):'Sin transmisión de voz';
  const v=document.querySelector('#voice-state');if(v)v.textContent=[...peers.values()].some(p=>p.camera&&p.kind==='talk'&&p.voiceAllowed&&p.gain&&voiceContext?.state==='running')?'Voz remota autorizada':cameraHardware?.speaker&&voiceContext?.state!=='running'?'Audio bloqueado · pulsa Habilitar audio':'Voz remota en silencio';
 }
 async function incoming({id,kind,mode}){
@@ -262,6 +263,7 @@ async function incoming({id,kind,mode}){
   const p=new Peer(id,socket,config,track=>{
    if(kind!=='talk'||track.kind!=='audio'||!voiceContext)return;
    p.voiceStream=new MediaStream([track]);p.source=voiceContext.createMediaStreamSource(p.voiceStream);p.gain=voiceContext.createGain();p.gain.gain.value=0;p.source.connect(p.gain);p.gain.connect(voiceContext.destination);reportAudioReady(p);renderCameraState();
+   p.voiceStats=setInterval(async()=>{if(p.closed)return;try{const stats=await p.pc.getStats();let packets=0,level=null;for(const r of stats.values())if(r.type==='inbound-rtp'&&(r.kind==='audio'||r.mediaType==='audio')){packets+=r.packetsReceived||0;if(Number.isFinite(r.audioLevel))level=r.audioLevel;}p.voicePackets=packets;p.voiceLevel=level;renderCameraState();}catch{}},1000);
   },state=>{if(state==='connected'&&kind==='video')applyQuality(p.pc,p.level).catch(()=>{});if(state==='failed'||state==='closed')closePeer(id,true);});
   p.kind=kind;p.camera=true;p.level='480';renewCameraLease(p);
   p.prepareAnswer=async()=>{
@@ -416,7 +418,7 @@ function closePeer(id,send,recover=false){
  const p=peers.get(id);peers.delete(id);
  if(p?.intent){p.intent.id=null;if(intents.get(p.intent.key)===p.intent){if(recover)scheduleRecovery(p.intent);else{intents.delete(p.intent.key);clearTimeout(p.intent.timer);}}}
  pending.delete(id);cancelled.add(id);setTimeout(()=>cancelled.delete(id),60000);
- if(p){clearInterval(p.heartbeat);clearInterval(p.statsTimer);clearTimeout(p.voiceExpiry);clearTimeout(p.controlLease);clearTimeout(p.disconnectTimer);clearTimeout(p.connectTimer);if(p.gain)p.gain.gain.value=0;p.source?.disconnect();p.gain?.disconnect();p.disposeZoom?.();p.close();p.tile?.remove();}
+ if(p){clearInterval(p.heartbeat);clearInterval(p.statsTimer);clearInterval(p.voiceStats);clearTimeout(p.voiceExpiry);clearTimeout(p.controlLease);clearTimeout(p.disconnectTimer);clearTimeout(p.connectTimer);if(p.gain)p.gain.gain.value=0;p.source?.disconnect();p.gain?.disconnect();p.disposeZoom?.();p.close();p.tile?.remove();}
  if(ptt?.id===id){const a=ptt;ptt=null;a.track?.stop();clearInterval(a.timer);clearTimeout(a.connectTimeout);a.button.classList.remove('active');a.button.textContent='Mantener pulsado para hablar';}
  if(send&&socket?.connected)emit(socket,'stream:stop',{id,...(p?.usage?{usage:{received:p.usage.received,sent:p.usage.sent,relay:p.usage.relay}}:{})}).catch(()=>{});
  renderCameraState();renderLiveList();
