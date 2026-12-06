@@ -14,6 +14,7 @@ let currentMode='auto',ownerAuthenticated=false,registeredCamera=null,connection
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
 const button=(text,fn,cls)=>{const b=el('button',text,cls);b.type='button';b.onclick=async()=>{try{await fn();}catch(e){notify(e.message);}};return b;};
 function lineIcon(pathData){const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.setAttribute('class','line-icon');const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',pathData);svg.append(path);return svg;}
+function setTalkLabel(b,text){const label=b.querySelector('.talk-label');if(label)label.textContent=text;else b.textContent=text;}
 const panel=(title)=>{const s=el('section',undefined,'panel');s.append(el('h2',title));return s;};
 const label=(text,input)=>{const l=el('label',text);l.append(input);return l;};
 const input=(type,placeholder)=>{const e=el('input');e.type=type;e.placeholder=placeholder||'';return e;};
@@ -187,7 +188,7 @@ function render(){
  const empty=el('div',undefined,'live-empty');empty.id='live-empty';empty.append(el('div','◉','empty-symbol'),el('h2','Todo tranquilo por aquí'),el('p','Selecciona Ver o Solo audio en una cámara disponible para iniciar el monitoreo.'));player.append(empty);
  for(const p of peers.values())if(p.tile)grid.append(p.tile);
  const voice=panel('Hablar con Canela'),description=el('p','La voz se enviará únicamente al receptor principal.');voice.classList.add('voice-panel');description.id='voice-target';
- const talk=el('button','Mantener pulsado para hablar','talk');talk.type='button';talk.id='talk-button';
+ const talk=el('button',undefined,'talk');talk.type='button';talk.id='talk-button';const talkIcon=el('span',undefined,'talk-icon');talkIcon.append(lineIcon('M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0z M5 11v1a7 7 0 0 0 14 0v-1 M12 19v4 M9 23h6'));talk.append(talkIcon,el('span','Mantener pulsado para hablar','talk-label'));
  talk.oncontextmenu=e=>e.preventDefault();
  talk.onpointerdown=e=>{if(!e.isPrimary||e.button!==0)return;e.preventDefault();if(ptt)return;try{talk.setPointerCapture(e.pointerId);}catch{}startTalk(talk);};
  talk.onpointerup=talk.onpointercancel=talk.onlostpointercapture=e=>{if(e.isPrimary)stopTalk();};
@@ -215,10 +216,10 @@ function renderLiveList(){
  document.querySelector('.player-loading')?.remove();if(devicesError){if(empty)empty.hidden=true;list.append(el('p',devicesError,'error'),button('Reintentar',refresh));return;}
  if(!devices.length){list.append(el('p','Todavía no tienes cámaras. Registra un dispositivo y activa su modo cámara.'));return;}
  for(const d of devices){
-  const row=el('div',undefined,'device'),title=el('div'),actions=el('div',undefined,'actions');
+  const row=el('div',undefined,'device live-camera-card'),title=el('div'),actions=el('div',undefined,'actions');row.classList.toggle('is-available',d.online);
   title.classList.add('device-title');const presence=el('span',d.online?'Disponible':d.enabled?'Sin conexión':'Deshabilitada',d.online?'online presence':'offline presence');
   add(title,el('h3',d.name+(d.primary_audio?' · Receptor principal':'')),presence);
-  const watching=[...peers.values()].some(p=>p.tile&&p.device===d.id&&p.kind==='video');if(d.video&&!watching){const still=el('div',undefined,'camera-idle-preview');still.append(lineIcon('M3 6h13v12H3z M16 10l5-3v10l-5-3 M3 3l18 18'),el('span','Sin transmisión activa'));row.append(still);}
+  const watching=[...peers.values()].some(p=>p.tile&&p.device===d.id&&p.kind==='video');row.classList.toggle('is-watching',watching);if(d.video&&!watching){const still=el('div',undefined,'camera-idle-preview');still.append(lineIcon('M3 6h13v12H3z M16 10l5-3v10l-5-3 M3 3l18 18'),el('span','Sin transmisión activa'));row.append(still);}
   for(const [kind,caption,enabled] of [['video','Ver',d.video],['audio','Solo audio',d.microphone]]){
    if(!enabled)continue;
    const intent=intents.get(intentKey(d.id,kind));
@@ -230,16 +231,16 @@ function renderLiveList(){
 }
 function renderDevices(){
  heading('DISPOSITIVOS','Mis cámaras','Administra las cámaras y el receptor principal de voz.');
- root.append(button('Registrar esta computadora',()=>setPage('camera'),'primary'));
- const s=panel('Dispositivos registrados');root.append(s);
+ root.append(button('Registrar esta computadora',()=>setPage('camera'),'primary register-device'));
+ const s=panel('Dispositivos registrados');s.classList.add('registered-list');root.append(s);
  if(!devicesReady){s.append(skeletonRows(3));return;}
  if(devicesError){s.append(el('p',devicesError,'error'),button('Reintentar',refresh));return;}
  if(!devices.length)s.append(el('p','No hay dispositivos registrados.'));
  for(const d of devices){
   const row=el('div',undefined,'device'),title=el('div'),a=el('div',undefined,'actions');
-  add(title,el('h3',d.name),el('span',(d.online?'Disponible':'Sin conexión')+(d.primary_audio?' · Voz principal':''),'small'));
+  add(title,el('h3',d.name),el('span',(d.online?'Disponible':d.enabled?'Sin conexión':'Deshabilitada')+(d.primary_audio?' · Voz principal':''),d.online?'online presence':'offline presence'));if(d.last_seen_at)title.append(el('p','Última conexión: '+new Date(d.last_seen_at).toLocaleString('es-CR',{timeZone:'America/Costa_Rica'}),'small'));
   const caps=el('div',undefined,'device-capabilities');for(const [enabled,caption] of [[d.video,'Cámara'],[d.microphone,'Micrófono'],[d.speaker,'Bocinas']])if(enabled)caps.append(el('span',caption));title.append(caps);
-  if(d.speaker&&d.enabled&&!d.primary_audio)a.append(button('Hacer principal',async()=>{await api('/devices/'+d.id+'/primary',{},'PUT');await refresh();}));
+  if(d.primary_audio)a.append(el('span','Receptor principal activo','primary-receiver'));if(d.speaker&&d.enabled&&!d.primary_audio)a.append(button('Hacer principal',async()=>{await api('/devices/'+d.id+'/primary',{},'PUT');await refresh();}));
   if(d.enabled)a.append(button('Deshabilitar',async()=>{if(confirm('¿Deshabilitar esta cámara?')){await api('/devices/'+d.id+'/disable',{});await refresh();}},'danger'));
   add(row,title,a);s.append(row);
  }
@@ -418,19 +419,19 @@ async function watch(d,kind,retry){
    media.muted=false;listenId=id;
    try{await media.play();listen.textContent='Silenciar';}catch(e){media.muted=true;listenId=null;throw e;}
   });p.listenButton=listen;listen.disabled=!d.microphone;
-  const controls=el('div',undefined,'actions');controls.append(listen,button('Detener',()=>forgetIntent(intent),'danger'));
+  const controls=el('div',undefined,'actions'),stop=button('Detener',()=>forgetIntent(intent),'danger');controls.append(listen,stop);
   let visual=media;
   if(kind==='video'){
    const viewer=el('div',undefined,'video-viewer'),viewport=el('div',undefined,'video-viewport'),zoomControls=el('div',undefined,'zoom-controls');viewport.append(media);const loading=el('div',undefined,'video-loading');loading.append(el('div',undefined,'skeleton sk-video'),el('span','Esperando video…','video-loading-label'));viewport.append(loading);const revealVideo=()=>{if(media.videoWidth>0)loading.remove();};media.addEventListener('loadeddata',revealVideo);media.addEventListener('playing',revealVideo);viewer.append(viewport,zoomControls);visual=viewer;
    p.disposeZoom=attachZoom(media,viewport,zoomControls);
    const fullscreen=button('Pantalla completa',async()=>{if(document.fullscreenElement){await document.exitFullscreen();return;}if(viewer.requestFullscreen)await viewer.requestFullscreen();else if(media.webkitEnterFullscreen)media.webkitEnterFullscreen();else throw new Error('Pantalla completa no disponible');});
-   zoomControls.append(fullscreen);
+   fullscreen.classList.add('fullscreen-control');zoomControls.append(fullscreen);
    const select=el('select');for(const [v,t] of [['auto','Automática'],['240','240p · Ahorro extremo'],['360','360p · Económico'],['480','480p · Equilibrado'],['720','720p · HD'],['1080','1080p · Si el equipo lo permite']]){const o=el('option',t);o.value=v;select.append(o);}
    select.value=p.profile;
    select.onchange=async()=>{p.profile=select.value;intent.profile=select.value;p.adaptive={level:select.value==='auto'?'480':select.value,bad:0,good:0,changedAt:performance.now()};try{await emit(socket,'stream:quality',{id,level:p.adaptive.level});}catch(e){notify(e.message);}};
-   controls.append(label('Calidad objetivo',select));
+   const quality=label('Calidad objetivo',select);quality.classList.add('quality-control');controls.append(quality);
   }
-  const streamHeading=el('div',undefined,'stream-heading');streamHeading.append(el('h3',d.name),state);add(body,streamHeading,stats,controls);add(tile,visual,body);document.querySelector('#streams')?.append(tile);
+  const streamHeading=el('div',undefined,'stream-heading');streamHeading.append(el('h3',d.name),state);if(kind==='video'){tile.classList.add('video-tile');const detail=el('details',undefined,'stream-diagnostics');detail.append(el('summary','Detalles de transmisión'),stats);add(body,streamHeading,controls,detail);}else add(body,streamHeading,stats,controls);add(tile,visual,body);document.querySelector('#streams')?.append(tile);
   peers.set(id,p);p.connectTimer=setTimeout(()=>closePeer(id,true,true),25000);drain(id,p);await p.offer(kind);
   if(p.closed)throw new Error('Sesión cerrada');
   if(kind==='video'&&p.profile!=='auto')emit(socket,'stream:quality',{id,level:p.adaptive.level}).catch(()=>{});
@@ -474,7 +475,7 @@ function startStats(p){
 function enableTalk(attempt,p){
  if(ptt!==attempt||!p.receiverReady||p.pc.connectionState!=='connected'||attempt.timer)return;
  clearTimeout(attempt.connectTimeout);
- attempt.track.enabled=true;attempt.button.textContent='Hablando por '+attempt.target;
+ attempt.track.enabled=true;setTalkLabel(attempt.button,'Hablando por '+attempt.target);
  const lease=()=>emit(socket,'audio:lease',{id:p.id,active:true}).catch(()=>{if(ptt===attempt){stopTalk();notify('Se perdió la autorización de voz.');}});
  lease();attempt.timer=setInterval(lease,1000);
 }
@@ -483,7 +484,7 @@ async function startTalk(b){
  const target=devices.find(d=>d.primary_audio&&d.online&&d.speaker);
  if(!target)return notify('El receptor principal no está disponible');
  const attempt={button:b,id:null,track:null,timer:null,connectTimeout:null,target:target.name};ptt=attempt;
- attempt.connectTimeout=setTimeout(()=>{if(ptt===attempt){stopTalk();notify('No se pudo conectar la voz. Comprueba las bocinas, el permiso del micrófono y la conexión.');}},20000);b.classList.add('active');b.textContent='Conectando voz…';
+ attempt.connectTimeout=setTimeout(()=>{if(ptt===attempt){stopTalk();notify('No se pudo conectar la voz. Comprueba las bocinas, el permiso del micrófono y la conexión.');}},20000);b.classList.add('active');setTalkLabel(b,'Conectando voz…');
  try{
   const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
   const track=stream.getAudioTracks()[0];if(!track)throw new Error('No se encontró un micrófono');track.enabled=false;micPrepared=true;
@@ -495,14 +496,14 @@ async function startTalk(b){
   const p=new Peer(id,socket,config,()=>{},state=>{
    if(ptt!==attempt)return;
    if(state==='connected'){
-    b.textContent='Verificando bocinas…';enableTalk(attempt,p);
+    setTalkLabel(b,'Verificando bocinas…');enableTalk(attempt,p);
    }else if(state==='failed'||state==='disconnected'||state==='closed')stopTalk();
   });
   p.kind='talk';peers.set(id,p);drain(id,p);await p.offer('talk',track);if(!p.closed&&ptt===attempt)startStats(p);
  }catch(e){if(ptt===attempt){stopTalk();notify(e.name==='NotAllowedError'?'Permite el micrófono del teléfono y pulsa Preparar micrófono.':e.message);}}
 }
 function stopTalk(send=true){
- const a=ptt;if(!a)return;ptt=null;a.track?.stop();clearInterval(a.timer);clearTimeout(a.connectTimeout);a.button.classList.remove('active');a.button.textContent='Mantener pulsado para hablar';
+ const a=ptt;if(!a)return;ptt=null;a.track?.stop();clearInterval(a.timer);clearTimeout(a.connectTimeout);a.button.classList.remove('active');setTalkLabel(a.button,'Mantener pulsado para hablar');
  if(a.id){if(send&&socket?.connected)emit(socket,'audio:lease',{id:a.id,active:false}).catch(()=>{});closePeer(a.id,send);}
 }
 function closePeer(id,send,recover=false){
@@ -510,7 +511,7 @@ function closePeer(id,send,recover=false){
  if(p?.intent){p.intent.id=null;if(intents.get(p.intent.key)===p.intent){if(recover)scheduleRecovery(p.intent);else{intents.delete(p.intent.key);clearTimeout(p.intent.timer);}}}
  pending.delete(id);cancelled.add(id);setTimeout(()=>cancelled.delete(id),60000);
  if(p){clearInterval(p.heartbeat);clearInterval(p.statsTimer);clearInterval(p.voiceStats);clearTimeout(p.voiceExpiry);clearTimeout(p.controlLease);clearTimeout(p.disconnectTimer);clearTimeout(p.connectTimer);if(p.gain)p.gain.gain.value=0;p.source?.disconnect();p.gain?.disconnect();p.disposeZoom?.();p.close();p.tile?.remove();}
- if(ptt?.id===id){const a=ptt;ptt=null;a.track?.stop();clearInterval(a.timer);clearTimeout(a.connectTimeout);a.button.classList.remove('active');a.button.textContent='Mantener pulsado para hablar';}
+ if(ptt?.id===id){const a=ptt;ptt=null;a.track?.stop();clearInterval(a.timer);clearTimeout(a.connectTimeout);a.button.classList.remove('active');setTalkLabel(a.button,'Mantener pulsado para hablar');}
  if(send&&socket?.connected)emit(socket,'stream:stop',{id,...(p?.usage?{usage:{received:p.usage.received,sent:p.usage.sent,relay:p.usage.relay}}:{})}).catch(()=>{});
  renderCameraState();renderLiveList();
 }
@@ -518,8 +519,8 @@ function stopMonitors(){stopTalk();for(const intent of [...intents.values()])for
 function skeletonRows(count=3){const block=el('div',undefined,'skeleton-rows');block.setAttribute('role','status');block.setAttribute('aria-label','Cargando contenido');for(let i=0;i<count;i++){const row=el('div',undefined,'sk-row');row.append(el('div',undefined,'skeleton sk-icon'),el('div',undefined,'skeleton sk-line'));block.append(row);}return block;}
 async function renderActivity(){
  heading('HISTORIAL','Actividad','Solo eventos administrativos. No se guardan imágenes ni audio.');
- const p=panel('Últimos eventos'),loading=skeletonRows(5);p.append(loading);root.append(p);
- try{const items=await api('/activity');loading.remove();if(!items.length)p.append(el('p','No hay eventos todavía.'));for(const i of items)p.append(el('div',new Date(i.created_at).toLocaleString('es-CR',{timeZone:'America/Costa_Rica'})+' · '+i.event_type.replaceAll('_',' ')+' · '+(i.name||'Dispositivo'),'device'));}catch(e){loading.remove();p.append(el('p',e.message,'error'));}
+ const p=panel('Últimos eventos'),loading=skeletonRows(5);p.classList.add('activity-panel');p.append(loading);root.append(p);
+ try{const items=await api('/activity');loading.remove();if(!items.length){p.append(el('p','No hay eventos todavía.'));return;}const filters=el('div',undefined,'activity-filters'),select=el('select'),timeline=el('div',undefined,'activity-timeline');const names=[...new Set(items.map(i=>i.name).filter(Boolean))];for(const [value,text] of [['','Todas las cámaras'],...names.map(n=>[n,n])]){const option=el('option',text);option.value=value;select.append(option);}select.setAttribute('aria-label','Filtrar por cámara');filters.append(select);p.append(filters,timeline);const labels={camara_disponible:'Cámara conectada',camara_desconectada:'Cámara desconectada',monitor_conectado:'Monitoreo iniciado',monitor_desconectado:'Monitoreo finalizado',credencial_renovada:'Credencial renovada'};const paint=()=>{timeline.replaceChildren();for(const i of items.filter(x=>!select.value||x.name===select.value)){const row=el('article',undefined,'activity-event'),symbol=el('span',undefined,'event-icon'),copy=el('div',undefined,'event-copy');symbol.append(lineIcon(i.event_type==='credencial_renovada'?'M12 3l8 4v5c0 4-3 7-8 9-5-2-8-5-8-9V7z M8 12l3 3 5-6':'M3 6h13v12H3z M16 10l5-3v10l-5-3'));copy.append(el('strong',labels[i.event_type]||i.event_type.replaceAll('_',' ')),el('span',i.name||'Dispositivo','small'));const time=el('time',new Date(i.created_at).toLocaleString('es-CR',{timeZone:'America/Costa_Rica',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}),'small');time.dateTime=i.created_at;row.append(symbol,copy,time);timeline.append(row);}};select.onchange=paint;paint();}catch(e){loading.remove();p.append(el('p',e.message,'error'));}
 }
 async function renderSettings(){
  const version=renderVersion;
@@ -528,7 +529,7 @@ async function renderSettings(){
  p.append(label('Modo para próximas conexiones',sel),el('p','TURN requiere configuración y revisión de cuotas del proveedor. La opción automática prefiere conexión directa.'),button('Probar configuración',async()=>{const v=await api('/webrtc/ice-servers',{mode:currentMode});notify(v.iceServers.length+' configuración(es) ICE recibida(s). Falta probar una conexión real.');}));
  const usage=panel('Consumo aproximado de hoy');usage.append(el('p','Se mide el tráfico en el monitor. No equivale exactamente a los datos facturados.'));
  const usageLoading=skeletonRows(1);usage.append(usageLoading);
- const install=panel('Instalación y pantalla');
+ const install=panel('Preferencias · Instalación y pantalla');
  const wake=input('checkbox');wake.checked=wakeRequested;wake.disabled=!navigator.wakeLock;wake.onchange=()=>{wakeRequested=wake.checked;updateWakeLock();};
  install.append(label(' Mantener pantalla activa ',wake),el('p',navigator.wakeLock?'El sistema operativo puede cancelar esta función.':'Este navegador no ofrece Screen Wake Lock.'));
  if(installPrompt)install.append(button('Instalar Vigilancia Canela',async()=>{const prompt=installPrompt;installPrompt=null;await prompt.prompt();render();},'primary'));
@@ -538,7 +539,7 @@ async function renderSettings(){
  diagnostic.append(button('Copiar diagnóstico sin credenciales',async()=>{const result={secure:window.isSecureContext,webrtc:typeof RTCPeerConnection==='function',media:!!navigator.mediaDevices?.getUserMedia,control:!!socket?.connected,iceMode:currentMode,online:devices.filter(d=>d.online).length,stationReconnects,monitorRecoveries,connections:[...peers.values()].filter(p=>!p.camera).map(p=>({kind:p.kind,state:p.pc.connectionState,path:p.path||'pendiente'}))};await navigator.clipboard.writeText(JSON.stringify(result,null,2));notify('Diagnóstico copiado');}));
  const relay=panel('Presupuesto estimado TURN');
  const relayLoading=skeletonRows(1);relay.append(relayLoading);
- const layout=el('div',undefined,'settings-layout');layout.append(install,p,usage,relay,diagnostic);root.append(layout,button('Cerrar sesión',async()=>{stopMonitors();await api('/auth/logout',{});wakeRequested=false;updateWakeLock();cameraActive=false;socket.disconnect();authForm(false);},'danger'));
+ const layout=el('div',undefined,'settings-layout');layout.append(install,p,usage,relay,diagnostic);const privacy=panel('Seguridad y privacidad');privacy.append(el('p','Monitoreo privado con credenciales de dispositivo. No se guardan grabaciones.'),button('Administrar cámaras',()=>setPage('devices')));layout.append(privacy);root.append(layout,button('Cerrar sesión',async()=>{stopMonitors();await api('/auth/logout',{});wakeRequested=false;updateWakeLock();cameraActive=false;socket.disconnect();authForm(false);},'danger'));
  await Promise.all([api('/usage').then(v=>{if(version===renderVersion)usage.append(el('h2',((Number(v.received)+Number(v.sent))/1e6).toFixed(2)+' MB'));}).catch(e=>usage.append(el('p',e.message))).finally(()=>usageLoading.remove()),api('/usage/relay').then(v=>{if(version===renderVersion)relay.append(el('h2',(v.estimated/1e9).toFixed(3)+' / '+(v.limit/1e9).toFixed(0)+' GB'),el('p',v.enabled?'TURN autorizado. Al alcanzar el umbral se bloquean nuevas credenciales.':'TURN deshabilitado: conexión directa únicamente.'),el('p','Estimación local, no cuota de Cloudflare. Las sesiones activas y otros consumos pueden generar cargos.'));}).catch(e=>relay.append(el('p',e.message))).finally(()=>relayLoading.remove())]);
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!cameraActive)stopMonitors();updateWakeLock();});

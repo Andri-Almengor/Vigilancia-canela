@@ -45,3 +45,5 @@ No se han realizado pruebas reales. Marcar solo después de observar resultados.
 - [ ] Ejecutar prueba de 1 h, luego 4 h y 8 h; registrar congelamientos, reconexiones, MB, ruta de conexión y si estación permanece activa. Probar reinicio de Render, no confundir con reinicio de PC o navegador.
 
 - [ ] Activar modo cámara con nueva versión, reiniciar Render, esperar recuperación sin tocar PC. Recargar la estación y confirmar que vuelve automáticamente. Detener manualmente y recargar: debe permanecer desactivada. Revocar credencial: debe quedar bloqueada, sin medios. Comprobar reinicios largos y audio tras recarga.
+
+- [ ] Revisar teléfono 320–430 px: controles de video, zoom, voz, carrusel de cámaras, actividad, ajustes, safe areas y teclado. Revisar Android e iOS físicos y orientación horizontal.

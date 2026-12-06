@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
+import {once} from 'node:events';
 import {io} from 'socket.io-client';
 const url='http://127.0.0.1:3139';
 const db=process.env.TEST_DATABASE_URL;
@@ -16,8 +17,8 @@ const connect=(cookie,mode='monitor')=>new Promise((resolve,reject)=>{
 });
 const emit=(s,n,d)=>new Promise((resolve,reject)=>s.timeout(4000).emit(n,d,(e,r)=>e?reject(e):resolve(r)));
 test('migración, propietario, origen, credenciales de cámara y revocación',async t=>{
- const child=spawn(process.execPath,['server/index.js'],{env:{...process.env,NODE_ENV:'development',PORT:'3139',APP_BASE_URL:url,DATABASE_URL:db,SESSION_SECRET:'s'.repeat(64),SETUP_TOKEN:setup,TURN_PROVIDER:'none'},stdio:'ignore'});
- t.after(()=>{child.kill();});
+ const startServer=()=>spawn(process.execPath,['server/index.js'],{env:{...process.env,NODE_ENV:'development',PORT:'3139',APP_BASE_URL:url,DATABASE_URL:db,SESSION_SECRET:'s'.repeat(64),SETUP_TOKEN:setup,TURN_PROVIDER:'none'},stdio:'ignore'});
+ let child=startServer();t.after(()=>{child.kill();});
  for(let i=0;i<80;i++){try{if((await req('/health')).status===200)break;}catch{}await new Promise(r=>setTimeout(r,250));}
  assert.equal((await req('/health')).status,200);
  assert.equal((await req('/api/devices')).status,401);
@@ -28,7 +29,7 @@ test('migración, propietario, origen, credenciales de cámara y revocación',as
  assert.equal((await req('/api/auth/setup',{body:{username:'owner',password:'password-test-123',token:setup}})).status,409);
  await assert.rejects(connect(''));
  let camera=await req('/api/devices',{cookie:owner.cookie,body:{name:'Test',video:true,microphone:true,speaker:true}});assert.equal(camera.status,201);
- const monitor=await connect(owner.cookie);t.after(()=>monitor.close());
+ let monitor=await connect(owner.cookie);t.after(()=>monitor.close());
  assert.equal((await emit(monitor,'camera:activate',{id:camera.json.id})).ok,false);
  assert.equal((await emit(monitor,'camera:deactivate',{})).ok,false);
  let cam=await connect(camera.cookie,'camera');t.after(()=>cam.close());
@@ -78,6 +79,12 @@ test('migración, propietario, origen, credenciales de cámara y revocación',as
  assert.equal((await req('/api/usage',{cookie:owner.cookie})).json.received,'20000');
  assert.equal((await req('/api/usage/relay',{cookie:owner.cookie})).json.enabled,false);
  assert.equal((await req('/api/webrtc/ice-servers',{cookie:owner.cookie,body:{mode:'relay'}})).status,403);
+ // Simulate an actual abrupt Render process restart using the same PostgreSQL DB.
+ const exited=once(child,'exit');child.kill('SIGKILL');await exited;cam.close();monitor.close();child=startServer();
+ for(let i=0;i<80;i++){try{if((await req('/health')).status===200)break;}catch{}await new Promise(r=>setTimeout(r,250));}
+ assert.equal((await req('/health')).status,200);assert.equal((await req('/api/auth/status',{cookie:camera.cookie})).json.camera.id,camera.json.id);
+ monitor=await connect(owner.cookie);cam=await connect(camera.cookie,'camera');assert.equal((await emit(cam,'camera:activate',{id:camera.json.id})).ok,true);
+ assert.equal((await req('/api/devices',{cookie:owner.cookie})).json[0].online,true);
  const second=await emit(monitor,'stream:request',{device:camera.json.id,kind:'video',mode:'stun'});assert.equal(second.ok,true);
  const stopped=new Promise(resolve=>monitor.once('stream:stop',resolve));
  assert.equal((await req('/api/devices/'+camera.json.id+'/disable',{cookie:owner.cookie,body:{}})).status,200);
