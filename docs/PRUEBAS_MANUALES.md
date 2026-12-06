@@ -49,3 +49,5 @@ No se han realizado pruebas reales. Marcar solo después de observar resultados.
 - [ ] Revisar teléfono 320–430 px: controles de video, zoom, voz, carrusel de cámaras, actividad, ajustes, safe areas y teclado. Revisar Android e iOS físicos y orientación horizontal.
 
 - [ ] Tras instalar el service worker, recargar la estación durante una interrupción del servidor: debe aparecer Modo cámara guardado y regresar automáticamente al restablecerse. Probar Detener desde pantalla offline.
+
+- [ ] Teléfono con datos móviles: abrir video, tocar Hablar dentro del reproductor, confirmar audio en PC; tocar Detener voz, verificar silencio. Probar también mantener pulsado, única cámara sin principal, varias con principal, cierre de app, 60 s, bocinas después de recarga y bloqueo de autoplay.

@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test';
 test('propietario, cámara local y monitor móvil con video WebRTC real de dispositivo simulado',async({browser})=>{
  const camContext=await browser.newContext({permissions:['camera','microphone']});
- const monitorContext=await browser.newContext({viewport:{width:390,height:844},permissions:['microphone']});
+ const monitorContext=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true,permissions:['microphone']});
  try{
   const camera=await camContext.newPage(),monitor=await monitorContext.newPage();
   await camContext.addInitScript(()=>{
@@ -40,6 +40,15 @@ test('propietario, cámara local y monitor móvil con video WebRTC real de dispo
   await expect(monitor.locator('.video-viewport')).toHaveAttribute('data-zoom','1');
   await monitor.getByRole('button',{name:'Escuchar',exact:true}).click();
   await expect.poll(()=>monitor.locator('video').evaluate(v=>v.muted)).toBe(false);
+  // First station, without selecting a primary manually. Test an actual touch gesture.
+  await monitor.getByRole('button',{name:'Preparar micrófono',exact:true}).tap();
+  await monitor.getByRole('button',{name:'Hablar',exact:true}).tap();
+  await expect(camera.getByText('Voz remota autorizada')).toBeVisible({timeout:30000});
+  await expect(monitor.locator('#voice-progress')).toContainText('Hablando por Habitación');
+  await expect.poll(()=>monitor.locator('video').evaluate(v=>v.videoWidth)).toBeGreaterThan(0);
+  await monitor.locator('.video-voice-shortcut').tap();
+  await expect(camera.getByText('Voz remota en silencio')).toBeVisible();
+  await expect.poll(()=>monitor.evaluate(()=>window.__testTracks.every(t=>t.readyState==='ended'))).toBe(true);
   await monitor.getByRole('button',{name:'Detener',exact:true}).click();
   await expect(monitor.locator('video')).toHaveCount(0);
   await expect(camera.getByText('Cámara disponible. Esperando conexión')).toBeVisible({timeout:15000});
@@ -49,7 +58,6 @@ test('propietario, cámara local y monitor móvil con video WebRTC real de dispo
   await monitor.getByRole('button',{name:'En vivo',exact:true}).click();
   await monitor.getByRole('button',{name:'Ver',exact:true}).click();
   await expect.poll(()=>monitor.locator('video').evaluate(v=>v.videoWidth),{timeout:35000}).toBeGreaterThan(0);
-  await monitor.getByRole('button',{name:'Preparar micrófono',exact:true}).click();
   const talk=monitor.getByRole('button',{name:'Mantener pulsado para hablar'});
   await talk.scrollIntoViewIfNeeded();await talk.hover();await monitor.mouse.down();
   await expect(monitor.getByRole('button',{name:'Hablando por Habitación'})).toBeVisible({timeout:25000});
@@ -75,6 +83,11 @@ test('propietario, cámara local y monitor móvil con video WebRTC real de dispo
   await expect(camera.getByText('Cámara disponible. Esperando conexión')).toBeVisible({timeout:35000});
   await monitor.getByRole('button',{name:'Ver',exact:true}).click();
   await expect.poll(()=>monitor.locator('video').evaluate(v=>v.videoWidth),{timeout:35000}).toBeGreaterThan(0);
+  await camera.getByRole('button',{name:'Habilitar audio'}).click();
+  await monitor.locator('.video-voice-shortcut').tap();
+  await expect(camera.getByText('Voz remota autorizada')).toBeVisible({timeout:30000});
+  await monitor.locator('.video-voice-shortcut').tap();
+  await expect(camera.getByText('Voz remota en silencio')).toBeVisible();
   await camera.getByRole('button',{name:'Detener modo cámara'}).click();
   await expect.poll(()=>camera.evaluate(()=>localStorage.getItem('vc_station_mode_v1'))).toBe(null);
   await camera.reload();await expect(camera.getByRole('button',{name:'Configurar esta cámara'})).toBeVisible();

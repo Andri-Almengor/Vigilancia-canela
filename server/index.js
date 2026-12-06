@@ -10,6 +10,7 @@ import {db,migrate} from './db.js';
 import {randomToken,passwordHash,passwordMatches,tokenHash,readCookie,safeEqual,sameOrigin,setupTokenState,setupTokenMatches} from './security.js';
 import {iceConfig} from './ice.js';
 import {turnBudget,budgetDecision} from './budget.js';
+import {voiceReceiver} from '../public/voice.js';
 
 const production=process.env.NODE_ENV==='production';
 const origin=new URL(process.env.APP_BASE_URL||process.env.RENDER_EXTERNAL_URL||'http://localhost:3000').origin;
@@ -208,7 +209,8 @@ io.on('connection',socket=>{
     const camera=cameras.get(p.device);
     if(!camera||camera===socket.id||[...streams.values()].filter(s=>s.monitor===socket.id).length>=9||[...streams.values()].filter(s=>s.camera===camera).length>=4)throw new Error();
     const r=await db.query('SELECT * FROM devices WHERE id=$1 AND enabled',[p.device]),d=r.rows[0];
-    if(!d||p.kind==='talk'&&(!d.speaker||!d.primary_audio)||p.kind==='video'&&!d.video||p.kind==='audio'&&!d.microphone)throw new Error();
+    if(!d||p.kind==='video'&&!d.video||p.kind==='audio'&&!d.microphone)throw new Error();
+    if(p.kind==='talk'){const choices=await db.query('SELECT id,enabled,speaker,primary_audio FROM devices WHERE enabled AND speaker');if(voiceReceiver(choices.rows)?.id!==p.device)throw new Error();}
     // Recheck after DB await; reserve the single talk channel synchronously.
     if(!socket.connected||cameras.get(p.device)!==camera||[...streams.values()].filter(s=>s.monitor===socket.id).length>=9||[...streams.values()].filter(s=>s.camera===camera).length>=4)throw new Error();
     if(p.kind==='talk'&&[...streams.values()].some(s=>s.kind==='talk'&&s.device===p.device))throw new Error();

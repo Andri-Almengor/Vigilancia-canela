@@ -57,6 +57,8 @@ test('migración, propietario, origen, credenciales de cámara y revocación',as
  assert.equal((await lease).id,stream.id);
  const stranger=await connect(owner.cookie);t.after(()=>stranger.close());
  assert.equal((await emit(stranger,'stream:stop',{id:stream.id})).ok,false);
+ const singleVoice=await emit(monitor,'stream:request',{device:camera.json.id,kind:'talk',mode:'stun'});assert.equal(singleVoice.ok,true);assert.equal((await emit(monitor,'stream:stop',{id:singleVoice.id})).ok,true);
+ const other=await req('/api/devices',{cookie:owner.cookie,body:{name:'Other',video:false,microphone:false,speaker:true}});assert.equal(other.status,201);
  assert.equal((await emit(monitor,'stream:request',{device:camera.json.id,kind:'talk',mode:'stun'})).ok,false);
  assert.equal((await req('/api/devices/'+camera.json.id+'/primary',{method:'PUT',cookie:owner.cookie,body:{}})).status,200);
  const voice=await emit(monitor,'stream:request',{device:camera.json.id,kind:'talk',mode:'stun'});assert.equal(voice.ok,true);
@@ -89,6 +91,6 @@ test('migración, propietario, origen, credenciales de cámara y revocación',as
  const stopped=new Promise(resolve=>monitor.once('stream:stop',resolve));
  assert.equal((await req('/api/devices/'+camera.json.id+'/disable',{cookie:owner.cookie,body:{}})).status,200);
  assert.equal((await stopped).id,second.id);
- assert.equal((await req('/api/devices',{cookie:owner.cookie})).json[0].online,false);
+ assert.equal((await req('/api/devices',{cookie:owner.cookie})).json.find(d=>d.id===camera.json.id).online,false);
  await assert.rejects(connect(camera.cookie,'camera'));
 });
