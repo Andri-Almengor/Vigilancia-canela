@@ -25,3 +25,6 @@ Referencias oficiales: https://render.com/docs/free ; https://render.com/docs/bl
 
 ## Control de coste TURN
 TURN exige autorización explícita TURN_ALLOW_RELAY=true además de TURN_PROVIDER=cloudflare. TURN_ESTIMATED_LIMIT_GB (100 GB por defecto, 0 bloquea nuevas credenciales) compara el tráfico relay estimado por monitores con un umbral local. Al alcanzarlo el modo auto vuelve a STUN; el modo relay se rechaza. No corta credenciales ya emitidas ni garantiza coste cero; una sesión que cruza el mes se atribuye al mes de última actualización. Revisar el panel de Cloudflare y las cuotas compartidas antes de habilitar. Consulta https://developers.cloudflare.com/realtime/turn/faq/ .
+
+## Diagnóstico de instalación inicial
+Si aparece credencial incorrecta, comprueba Environment > Save, rebuild, and deploy y copia solo el valor de SETUP_TOKEN. Save only y Restart service pueden conservar la configuración anterior. Los logs [SETUP] indican si el token está configurado, si no coincide o si ya existe propietario, sin revelar el secreto. No cambies SESSION_SECRET ni borres la base de datos.

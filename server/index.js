@@ -7,7 +7,7 @@ import {randomUUID} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {z} from 'zod';
 import {db,migrate} from './db.js';
-import {randomToken,passwordHash,passwordMatches,tokenHash,readCookie,safeEqual,sameOrigin} from './security.js';
+import {randomToken,passwordHash,passwordMatches,tokenHash,readCookie,safeEqual,sameOrigin,setupTokenState,setupTokenMatches} from './security.js';
 import {iceConfig} from './ice.js';
 import {turnBudget,budgetDecision} from './budget.js';
 
@@ -56,10 +56,21 @@ async function issue(res){
 const event=(device,type)=>db.query('INSERT INTO activity(device_id,event_type) VALUES($1,$2)',[device,type]).catch(()=>{});
 const refresh=()=>io.emit('devices:changed');
 app.get('/health',(_req,res)=>res.json({ok:true}));
-app.get('/api/auth/status',async(req,res)=>res.json({setup:!(await db.query('SELECT 1 FROM owner')).rowCount,authenticated:await validSession(sessionHash(req.headers.cookie)),camera:await cameraIdentity(cameraHash(req.headers.cookie))}));
+app.get('/api/auth/status',async(req,res)=>{
+  const setup=!(await db.query('SELECT 1 FROM owner')).rowCount;
+  res.json({setup,...(setup?{setupConfigured:setupTokenState(process.env.SETUP_TOKEN)==='ready'}:{}),authenticated:await validSession(sessionHash(req.headers.cookie)),camera:await cameraIdentity(cameraHash(req.headers.cookie))});
+});
 app.post('/api/auth/setup',loginLimit,async(req,res)=>{
-  const p=loginSchema.extend({token:z.string().min(32).max(256)}).parse(req.body);
-  if(!process.env.SETUP_TOKEN||!safeEqual(p.token,process.env.SETUP_TOKEN))return res.status(403).json({error:'Credencial de instalación incorrecta'});
+  const p=loginSchema.extend({token:z.string().trim().min(32).max(256)}).parse(req.body);
+  if((await db.query('SELECT 1 FROM owner')).rowCount)return res.status(409).json({error:'Instalación ya completada. Inicia sesión.'});
+  if(setupTokenState(process.env.SETUP_TOKEN)!=='ready'){
+    console.warn('[SETUP] Token de instalación ausente o inválido en el entorno activo');
+    return res.status(503).json({error:'SETUP_TOKEN no está configurado correctamente en el servidor. Revisa Render y vuelve a desplegar.'});
+  }
+  if(!setupTokenMatches(p.token,process.env.SETUP_TOKEN)){
+    console.warn('[SETUP] Token rechazado: no coincide con el entorno activo');
+    return res.status(403).json({error:'Credencial de instalación incorrecta. Copia solo el valor de SETUP_TOKEN del despliegue activo.'});
+  }
   const r=await db.query('INSERT INTO owner(username,password_hash) VALUES($1,$2) ON CONFLICT DO NOTHING RETURNING username',[p.username,await passwordHash(p.password)]);
   if(!r.rowCount)return res.status(409).json({error:'Instalación ya completada'});
   await issue(res);res.json({ok:true});
@@ -259,5 +270,8 @@ app.use((err,_req,res,_next)=>{
   console.error('Error de solicitud');res.status(500).json({error:'Error del servidor'});
 });
 await migrate();
+if(!(await db.query('SELECT 1 FROM owner')).rowCount){
+  console.info('[SETUP] '+(setupTokenState(process.env.SETUP_TOKEN)==='ready'?'Token de instalación configurado':'Token de instalación ausente o inválido'));
+}else console.info('[SETUP] Propietario ya creado; instalación cerrada');
 server.listen(Number(process.env.PORT||3000),'0.0.0.0',()=>console.log('Vigilancia Canela disponible'));
 process.on('SIGTERM',()=>{clearInterval(timer);clearInterval(authTimer);clearInterval(retention);io.close(()=>{server.close(()=>db.end().finally(()=>process.exit(0)));});setTimeout(()=>process.exit(1),10000).unref();});

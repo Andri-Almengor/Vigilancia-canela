@@ -25,3 +25,12 @@ export function readCookie(header='',name='vc_session') {
   return header.split(';').map(v=>v.trim()).find(v=>v.startsWith(prefix))?.slice(prefix.length)||'';
 }
 export function sameOrigin(origin,expected){return typeof origin==='string' && origin===expected;}
+
+// Accept incidental whitespace around the setup secret, never a prefix or a different secret.
+export function setupTokenState(configured){
+ const value=typeof configured==='string'?configured.trim():'';
+ return !value?'missing':value.length<32||value.length>256?'invalid':'ready';
+}
+export function setupTokenMatches(submitted,configured){
+ return setupTokenState(configured)==='ready'&&typeof submitted==='string'&&safeEqual(submitted.trim(),configured.trim());
+}

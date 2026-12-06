@@ -22,7 +22,9 @@ test('migración, propietario, origen, credenciales de cámara y revocación',as
  assert.equal((await req('/health')).status,200);
  assert.equal((await req('/api/devices')).status,401);
  assert.equal((await req('/api/auth/setup',{body:{username:'owner',password:'password-test-123',token:setup},origin:'https://evil.test'})).status,403);
- const owner=await req('/api/auth/setup',{body:{username:'owner',password:'password-test-123',token:setup}});assert.equal(owner.status,200);
+ assert.equal((await req('/api/auth/status')).json.setupConfigured,true);
+ assert.equal((await req('/api/auth/setup',{body:{username:'owner',password:'password-test-123',token:'b'.repeat(64)}})).status,403);
+ const owner=await req('/api/auth/setup',{body:{username:'owner',password:'password-test-123',token:' '+setup+'\n'}});assert.equal(owner.status,200);
  assert.equal((await req('/api/auth/setup',{body:{username:'owner',password:'password-test-123',token:setup}})).status,409);
  await assert.rejects(connect(''));
  let camera=await req('/api/devices',{cookie:owner.cookie,body:{name:'Test',video:true,microphone:true,speaker:true}});assert.equal(camera.status,201);

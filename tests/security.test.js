@@ -14,3 +14,14 @@ test('credenciales TURN temporales y sin secreto en respuesta',async()=>{
  assert.match(url,/generate-ice-servers$/);assert.equal(opts.headers.Authorization,'Bearer secret');return {ok:true,json:async()=>({iceServers:[{urls:['turn:example.test'],username:'temp',credential:'temp2'}]})};
  });assert.equal(v.iceTransportPolicy,'relay');assert.ok(!JSON.stringify(v).includes('secret'));
 });
+
+import {setupTokenState,setupTokenMatches} from '../server/security.js';
+test('token de instalación: espacios accidentales sin aceptar claves distintas',()=>{
+ const key='a'.repeat(64);
+ assert.equal(setupTokenState(undefined),'missing');
+ assert.equal(setupTokenState('short'),'invalid');
+ assert.equal(setupTokenMatches(' '+key+'\n',key+'\r\n'),true);
+ assert.equal(setupTokenMatches('SETUP_TOKEN='+key,key),false);
+ assert.equal(setupTokenMatches('b'.repeat(64),key),false);
+ assert.equal(setupTokenMatches('',undefined),false);
+});

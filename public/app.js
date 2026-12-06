@@ -29,18 +29,18 @@ async function boot(){
   const s=await api('/auth/status');ownerAuthenticated=s.authenticated;registeredCamera=s.camera;
   if(s.authenticated){connect();render();}
   else if(s.camera){screen='camera';render();}
-  else authForm(s.setup);
+  else authForm(s.setup,s.setupConfigured);
  }
  catch{root.replaceChildren(el('h1','Despertando el servicio…'),el('p','El servidor puede tardar en iniciar. Comprueba tu conexión.'),button('Reintentar',boot,'primary'));status('Sin respuesta');}
 }
-function authForm(setup){
+function authForm(setup,setupConfigured=true){
  nav?.remove();root.replaceChildren();status('Acceso privado');
  const f=el('form',undefined,'panel auth'),u=input('text','Nombre de usuario'),p=input('password','Mínimo 12 caracteres'),t=input('password','Credencial de instalación');
  u.autocomplete='username';p.autocomplete=setup?'new-password':'current-password';u.required=p.required=true;p.minLength=12;
  add(f,el('div','TU HOGAR, EN DIRECTO','eyebrow'),el('h1',setup?'Configura tu hogar':'Bienvenido'),el('p','Accede de forma privada a tus cámaras.'),label('Usuario',u),label('Contraseña',p));
- if(setup){t.required=true;f.append(label('Token de instalación',t));}
+ if(setup){t.required=true;t.autocomplete='off';t.spellcheck=false;f.append(label('Token de instalación',t),el('p','Copia únicamente el valor de SETUP_TOKEN, sin el nombre de la variable ni comillas.','small'));if(!setupConfigured)f.append(el('p','El servidor no tiene un SETUP_TOKEN válido. Configúralo en Render y vuelve a desplegar.','notice'));}
  const submit=el('button',setup?'Crear propietario':'Iniciar sesión','primary');submit.type='submit';f.append(submit);
- f.onsubmit=async e=>{e.preventDefault();submit.disabled=true;try{await api(setup?'/auth/setup':'/auth/login',{username:u.value,password:p.value,...(setup?{token:t.value}:{})});ownerAuthenticated=true;screen='live';connect();render();}catch(err){notify(err.message);}finally{submit.disabled=false;}};
+ f.onsubmit=async e=>{e.preventDefault();submit.disabled=true;try{await api(setup?'/auth/setup':'/auth/login',{username:u.value,password:p.value,...(setup?{token:t.value.trim()}:{})});ownerAuthenticated=true;screen='live';connect();render();}catch(err){notify(err.message);}finally{submit.disabled=false;}};
  root.append(f);
 }
 function connect(mode='monitor'){
