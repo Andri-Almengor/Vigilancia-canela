@@ -9,7 +9,7 @@
 ## Render
 1. Accede a https://dashboard.render.com/ y vincula GitHub al repositorio.
 2. Crea un Web Service de plan Free y selecciona la rama del PR para pruebas. No fusionar sin autorización.
-3. Build: npm install --include=dev && npm run build && npm test. Start: npm run start:prod. Health: /health. Runtime Node 22.
+3. Build: npm ci --include=dev && npm run build && npm test. Start: npm run start:prod. Health: /health. Runtime Node 22.
 4. Configura NODE_ENV=production, DATABASE_URL, SESSION_SECRET, SETUP_TOKEN, APP_BASE_URL (opcional en Render: se utiliza RENDER_EXTERNAL_URL automáticamente; para un dominio propio define su origen HTTPS sin rutas), TURN_PROVIDER=none, TZ=America/Costa_Rica. Genera secretos independientes de 32 bytes; no uses valores de ejemplo. Render proporciona PORT.
 5. Si usas Blueprint, selecciona el render.yaml de la rama y revisa el plan antes de confirmar. Alternativamente configura el servicio manualmente; no crees una segunda base de datos en Render.
 6. Verifica /health, inicia la aplicación, crea el propietario y después elimina SETUP_TOKEN. Prueba en dos dispositivos en la misma red.

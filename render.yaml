@@ -3,7 +3,7 @@ services:
     name: vigilancia-canela
     runtime: node
     plan: free
-    buildCommand: npm install --include=dev && npm run build && npm test
+    buildCommand: npm ci --include=dev && npm run build && npm test
     startCommand: npm run start:prod
     healthCheckPath: /health
     autoDeployTrigger: checksPass

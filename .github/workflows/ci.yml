@@ -25,9 +25,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm install --include=dev
-      - name: Export generated public dependency lock
-        run: node -e 'const fs=require("node:fs");const s=fs.readFileSync("package-lock.json","utf8");for(const line of s.split("\n"))console.log("VC_LOCK:"+line)'
+      - run: npm ci --include=dev
       - run: npm run build
       - run: npm test
       - run: npm run test:integration
@@ -44,10 +42,4 @@ jobs:
         with:
           name: playwright-results
           path: test-results/
-          retention-days: 5
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: dependency-lock
-          path: package-lock.json
           retention-days: 5

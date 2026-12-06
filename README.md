@@ -8,7 +8,7 @@ Un proceso Node 22 + Express, Socket.IO solo para señalización, PostgreSQL ext
 ## Ejecutar local
 1. Instala Node.js 22 y PostgreSQL (local o Neon).
 2. Clona el repositorio y selecciona la rama de desarrollo.
-3. Ejecuta `npm install` (todavía no hay lockfile generado).
+3. Ejecuta `npm ci`.
 4. Copia `.env.example` a `.env`. Genera dos secretos independientes mediante `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`, uno para SESSION_SECRET y otro para SETUP_TOKEN. Rellena DATABASE_URL.
 5. Ejecuta `npm run dev`. Las migraciones se aplican al arrancar. Abre http://localhost:3000.
 6. Configura el propietario con el SETUP_TOKEN. El token queda inutilizable después del primer propietario; quítalo del entorno en producción.
@@ -24,7 +24,7 @@ En computadora: Ajustes de energía sin suspensión, iniciar sesión, Configurar
 `npm run build` comprueba sintaxis. `npm test` ejecuta tests unitarios de seguridad y configuración ICE. CI instala y ejecuta ambas comprobaciones. CI incluye además una prueba de integración con PostgreSQL temporal (npm run test:integration, TEST_DATABASE_URL de una base vacía de pruebas). No sustituye la validación de navegador, redes y hardware. No desplegar para uso sensible hasta validar.
 
 ## Alcance pendiente
-- Lockfile reproducible, TypeScript/React, pruebas de integración y Playwright.
+- TypeScript/React, pruebas de integración y Playwright.
 - QR, gestión avanzada de sesiones y recuperación/cambio de contraseña. La cámara usa una cookie HttpOnly específica de 30 días, con expiración en servidor y canal independiente del propietario. El propietario registra inicialmente la cámara; la reactivación local con credencial válida no exige sesión de propietario. Renovación segura pendiente.
 - Perfiles de calidad y adaptación inicial incorporados; falta validarlos con redes reales, renovación ICE/TURN; reconexión multimedia inicial con reintentos limitados, solo en primer plano y sin reactivar voz, estadísticas por semana/mes/cámara y avisos de presupuesto. La resolución seleccionada es un objetivo, nunca una garantía.
 - Detección local, Web Push, retención configurable, PWA con iconos PNG y validación en iOS.
@@ -37,3 +37,5 @@ El cierre de una transmisión se aplica antes de guardar el acumulado final en P
 PWA: npm run build genera iconos PNG de 180, 192 y 512 píxeles. Ajustes incluye instalación cuando el navegador ofrece el evento y Screen Wake Lock opcional. CI incorpora Playwright Chromium con dispositivos multimedia simulados únicamente en pruebas. No sustituye cámaras físicas ni validación de redes distintas.
 
 TURN requiere autorización doble (proveedor y TURN_ALLOW_RELAY=true). El umbral estimado de nuevas credenciales es configurable (100 GB por defecto), no equivale a un límite duro de facturación. Ver docs/DESPLIEGUE.md.
+
+El lockfile fue generado por npm en CI y validado contra las dependencias declaradas. Utilizar npm ci para instalaciones reproducibles.
