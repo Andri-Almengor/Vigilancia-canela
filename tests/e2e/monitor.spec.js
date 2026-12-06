@@ -18,8 +18,11 @@ test('propietario, cámara local y monitor móvil con video WebRTC real de dispo
   await camera.getByRole('button',{name:'Activar modo cámara'}).click();
   await expect(camera.getByText('Cámara disponible. Esperando conexión')).toBeVisible({timeout:25000});
   await monitor.goto('/');await monitor.getByPlaceholder('Nombre de usuario').fill('owner-e2e');await monitor.getByPlaceholder('Mínimo 12 caracteres').fill('password-e2e-123');await monitor.getByRole('button',{name:'Iniciar sesión'}).click();
+  await expect(monitor.getByText('Todo tranquilo por aquí')).toBeVisible();
   await monitor.getByRole('button',{name:'Ver',exact:true}).click();
   await expect.poll(async()=>monitor.locator('video').evaluate(v=>v.videoWidth),{timeout:35000}).toBeGreaterThan(0);
+  await expect(monitor.getByText('Todo tranquilo por aquí')).toBeHidden();
+  await expect.poll(()=>monitor.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await monitor.getByRole('button',{name:'Escuchar',exact:true}).click();
   await expect.poll(()=>monitor.locator('video').evaluate(v=>v.muted)).toBe(false);
   await monitor.getByRole('button',{name:'Detener',exact:true}).click();

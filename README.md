@@ -41,3 +41,5 @@ TURN requiere autorización doble (proveedor y TURN_ALLOW_RELAY=true). El umbral
 El lockfile fue generado por npm en CI y validado contra las dependencias declaradas. Utilizar npm ci para instalaciones reproducibles.
 
 Renovación de cámara: antes de vencer, detener modo cámara, iniciar sesión como propietario en esa computadora y renovar con la contraseña actual. Se rota la cookie, invalida la anterior y se desconectan sus sockets. Si ya caducó y se perdió la cookie, deshabilitar el registro anterior y registrar de nuevo. Voz: una transmisión por receptor, límite de 20 s para conectar y liberación al soltar; el audio físico aún requiere prueba manual.
+
+Interfaz: resumen de cámaras disponibles/activas/registradas, estado de conexión, receptor de voz visible, estado vacío de monitoreo, navegación táctil y controles adaptables. Revisión visual en equipos físicos pendiente.

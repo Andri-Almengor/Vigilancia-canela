@@ -13,7 +13,7 @@ const label=(text,input)=>{const l=el('label',text);l.append(input);return l;};
 const input=(type,placeholder)=>{const e=el('input');e.type=type;e.placeholder=placeholder||'';return e;};
 const add=(p,...children)=>{p.append(...children);return p;};
 function notify(message){const m=el('p',message,'notice');root.prepend(m);setTimeout(()=>m.remove(),9000);}
-function status(s){connection.textContent=s;}
+function status(s){connection.textContent=s;connection.dataset.state=s==='Servidor conectado'?'online':s==='Acceso privado'?'idle':'offline';}
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;if(screen==='settings')render();});
 window.addEventListener('appinstalled',()=>{installPrompt=null;if(screen==='settings')render();});
 async function updateWakeLock(){
@@ -78,7 +78,11 @@ async function refresh(){
 function navbar(){
  nav?.remove();if(!ownerAuthenticated||cameraActive)return;nav=el('nav',undefined,'nav');
  for(const [key,text] of [['live','En vivo'],['devices','Cámaras'],['activity','Actividad'],['settings','Ajustes']]){
-  const b=button(text,()=>setPage(key));if(screen===key)b.setAttribute('aria-current','page');nav.append(b);
+  const b=button(text,()=>setPage(key));const glyph=el('span',undefined,'nav-symbol');
+  const paths={live:'M3 6h18v12H3z M9 21h6 M12 18v3',devices:'M3 6h13v12H3z M16 10l5-3v10l-5-3',activity:'M3 12h4l3-7 4 14 3-7h4',settings:'M4 7h16 M4 12h16 M4 17h16 M8 5v4 M16 10v4 M10 15v4'};
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
+  const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',paths[key]);svg.append(path);glyph.append(svg);b.prepend(glyph);
+  if(screen===key)b.setAttribute('aria-current','page');nav.append(b);
  }
  document.body.append(nav);
 }
@@ -91,26 +95,38 @@ function render(){
  heading('MI HOGAR','En vivo','Observa, escucha y habla desde donde estés.');
  const tools=el('div',undefined,'toolbar'),list=el('span',undefined,'small');list.id='availability';tools.append(list,button('Configurar esta cámara',()=>setPage('camera')));
  root.append(tools);
- const warning=el('div','Las conexiones usan WebRTC. Si no hay TURN configurado, algunas redes móviles podrían no conectar.','notice');root.append(warning);
+ const summary=el('section',undefined,'overview');summary.setAttribute('aria-label','Resumen de monitoreo');
+ for(const [id,title] of [['count-online','Disponibles'],['count-active','En transmisión'],['count-total','Registradas']]){
+  const stat=el('div',undefined,'overview-stat'),value=el('strong','—');value.id=id;stat.append(value,el('span',title));summary.append(stat);
+ }
+ root.append(summary);
  const grid=el('div',undefined,'grid');grid.id='streams';root.append(grid);
+ const empty=el('div',undefined,'live-empty');empty.id='live-empty';empty.append(el('div','◉','empty-symbol'),el('h2','Todo tranquilo por aquí'),el('p','Selecciona Ver o Solo audio en una cámara disponible para iniciar el monitoreo.'));root.append(empty);
  for(const p of peers.values())if(p.tile)grid.append(p.tile);
- const voice=panel('Hablar con Canela'),description=el('p','La voz se enviará únicamente al receptor principal.');
- const talk=el('button','Mantener pulsado para hablar','talk');talk.type='button';
+ const voice=panel('Hablar con Canela'),description=el('p','La voz se enviará únicamente al receptor principal.');voice.classList.add('voice-panel');description.id='voice-target';
+ const talk=el('button','Mantener pulsado para hablar','talk');talk.type='button';talk.id='talk-button';
  talk.onpointerdown=e=>{e.preventDefault();if(ptt)return;try{talk.setPointerCapture(e.pointerId);}catch{}startTalk(talk);};
  talk.onpointerup=talk.onpointercancel=talk.onlostpointercapture=()=>stopTalk();
  talk.onkeydown=e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();startTalk(talk);}};
  talk.onkeyup=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();stopTalk();}};
- add(voice,description,talk);root.append(voice);
+ add(voice,description,talk,el('span','Suelta el botón para silenciar tu micrófono.','small'));root.append(voice);
  const cams=panel('Mis cámaras');const ls=el('div');ls.id='live-list';cams.append(ls);root.append(cams);renderLiveList();
 }
 function renderLiveList(){
  const list=document.querySelector('#live-list'),availability=document.querySelector('#availability');if(!list)return;
- availability.textContent=devices.filter(d=>d.online).length+' cámaras disponibles · '+devices.length+' registradas';
+ const online=devices.filter(d=>d.online).length;
+ availability.textContent=online+' cámaras disponibles · '+devices.length+' registradas';
+ for(const [id,value] of [['count-online',online],['count-active',[...peers.values()].filter(p=>p.tile&&p.pc.connectionState==='connected').length],['count-total',devices.length]]){const n=document.getElementById(id);if(n)n.textContent=String(value);}
+ const empty=document.querySelector('#live-empty');if(empty)empty.hidden=[...peers.values()].some(p=>p.tile);
+ const target=devices.find(d=>d.primary_audio&&d.speaker&&d.online),voiceTarget=document.querySelector('#voice-target'),talk=document.querySelector('#talk-button');
+ if(voiceTarget)voiceTarget.textContent=target?'Receptor principal: '+target.name:'No hay receptor principal disponible. Configúralo en Cámaras.';
+ if(talk)talk.disabled=!target||!socket?.connected;
  list.replaceChildren();
  if(!devices.length){list.append(el('p','Todavía no tienes cámaras. Registra un dispositivo y activa su modo cámara.'));return;}
  for(const d of devices){
   const row=el('div',undefined,'device'),title=el('div'),actions=el('div',undefined,'actions');
-  add(title,el('h3',d.name+(d.primary_audio?' · Receptor principal':'')),el('span',d.online?'Disponible':d.enabled?'Sin conexión':'Deshabilitada',d.online?'online':'offline'));
+  title.classList.add('device-title');const presence=el('span',d.online?'Disponible':d.enabled?'Sin conexión':'Deshabilitada',d.online?'online presence':'offline presence');
+  add(title,el('h3',d.name+(d.primary_audio?' · Receptor principal':'')),presence);
   for(const [kind,caption,enabled] of [['video','Ver',d.video],['audio','Solo audio',d.microphone]]){
    if(!enabled)continue;
    const intent=intents.get(intentKey(d.id,kind));
@@ -277,13 +293,15 @@ async function watch(d,kind,retry){
    if(s==='connected'){clearTimeout(p.disconnectTimer);clearTimeout(p.connectTimer);p.disconnectTimer=null;p.connectTimer=null;p.connectedAt=Date.now();}
    if(s==='disconnected'&&!p.disconnectTimer)p.disconnectTimer=setTimeout(()=>closePeer(id,true,true),12000);
    if(s==='failed'||s==='closed')closePeer(id,true,true);
+   else renderLiveList();
   });
   p.intent=intent;p.kind=kind;p.device=d.id;p.tile=tile;p.media=media;p.stats=stats;p.state=state;p.profile=intent.profile;p.adaptive={level:p.profile==='auto'?'480':p.profile,bad:0,good:0,changedAt:performance.now()};
   const listen=button('Escuchar',async()=>{
    if(!media.muted){media.muted=true;listen.textContent='Escuchar';listenId=null;return;}
-   for(const other of peers.values())if(other.media)other.media.muted=true;
-   media.muted=false;listenId=id;await media.play();listen.textContent='Silenciar';
-  });
+   for(const other of peers.values())if(other.media){other.media.muted=true;if(other.listenButton)other.listenButton.textContent='Escuchar';}
+   media.muted=false;listenId=id;
+   try{await media.play();listen.textContent='Silenciar';}catch(e){media.muted=true;listenId=null;throw e;}
+  });p.listenButton=listen;listen.disabled=!d.microphone;
   const controls=el('div',undefined,'actions');controls.append(listen,button('Detener',()=>forgetIntent(intent),'danger'));
   if(kind==='video'){
    controls.append(button('Pantalla completa',async()=>{if(media.requestFullscreen)await media.requestFullscreen();else if(media.webkitEnterFullscreen)media.webkitEnterFullscreen();else throw new Error('Pantalla completa no disponible');}));
@@ -292,7 +310,7 @@ async function watch(d,kind,retry){
    select.onchange=async()=>{p.profile=select.value;intent.profile=select.value;p.adaptive={level:select.value==='auto'?'480':select.value,bad:0,good:0,changedAt:performance.now()};try{await emit(socket,'stream:quality',{id,level:p.adaptive.level});}catch(e){notify(e.message);}};
    controls.append(label('Calidad objetivo',select));
   }
-  add(body,el('h3',d.name),state,stats,controls);add(tile,media,body);document.querySelector('#streams')?.append(tile);
+  const streamHeading=el('div',undefined,'stream-heading');streamHeading.append(el('h3',d.name),state);add(body,streamHeading,stats,controls);add(tile,media,body);document.querySelector('#streams')?.append(tile);
   peers.set(id,p);p.connectTimer=setTimeout(()=>closePeer(id,true,true),25000);drain(id,p);await p.offer(kind);
   if(p.closed)throw new Error('Sesión cerrada');
   if(kind==='video'&&p.profile!=='auto')emit(socket,'stream:quality',{id,level:p.adaptive.level}).catch(()=>{});
