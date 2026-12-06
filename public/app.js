@@ -18,6 +18,7 @@ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installProm
 window.addEventListener('appinstalled',()=>{installPrompt=null;if(screen==='settings')render();});
 async function updateWakeLock(){
  if(!wakeRequested||document.hidden){await wakeLock?.release().catch(()=>{});wakeLock=null;return;}
+ if(wakeLock&&!wakeLock.released)return;
  if(!navigator.wakeLock)return;
  try{wakeLock=await navigator.wakeLock.request('screen');wakeLock.addEventListener('release',()=>{wakeLock=null;},{once:true});}catch{notify('El dispositivo no permitió mantener la pantalla activa');}
 }
@@ -366,7 +367,7 @@ async function renderSettings(){
  const diagnostic=panel('Diagnóstico técnico');
  diagnostic.append(el('p','Contexto seguro: '+(window.isSecureContext?'Sí':'No')+' · WebRTC: '+(typeof RTCPeerConnection==='function'?'Disponible':'No disponible')+' · Cámara/micrófono: '+(navigator.mediaDevices?.getUserMedia?'API disponible':'No disponible')+' · Canal de control: '+(socket?.connected?'Conectado':'Sin conexión')));
  diagnostic.append(button('Copiar diagnóstico sin credenciales',async()=>{const result={secure:window.isSecureContext,webrtc:typeof RTCPeerConnection==='function',media:!!navigator.mediaDevices?.getUserMedia,control:!!socket?.connected,iceMode:currentMode,online:devices.filter(d=>d.online).length};await navigator.clipboard.writeText(JSON.stringify(result,null,2));notify('Diagnóstico copiado');}));
- root.append(p,usage,install,diagnostic,button('Cerrar sesión',async()=>{stopMonitors();await api('/auth/logout',{});cameraActive=false;socket.disconnect();authForm(false);},'danger'));
+ root.append(p,usage,install,diagnostic,button('Cerrar sesión',async()=>{stopMonitors();await api('/auth/logout',{});wakeRequested=false;updateWakeLock();cameraActive=false;socket.disconnect();authForm(false);},'danger'));
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!cameraActive)stopMonitors();updateWakeLock();});
 window.addEventListener('blur',()=>stopTalk());
