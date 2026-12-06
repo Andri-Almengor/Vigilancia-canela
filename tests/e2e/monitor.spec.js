@@ -67,6 +67,12 @@ test('propietario, cámara local y monitor móvil con video WebRTC real de dispo
   await camera.reload();
   await expect(camera.getByRole('button',{name:'Detener modo cámara'})).toBeVisible({timeout:25000});
   await expect(camera.getByText('Cámara disponible. Esperando conexión')).toBeVisible({timeout:25000});
+  await expect.poll(()=>camera.evaluate(()=>!!navigator.serviceWorker.controller),{timeout:20000}).toBe(true);
+  await camContext.setOffline(true);
+  await camera.reload({waitUntil:'domcontentloaded'});
+  await expect(camera.getByRole('heading',{name:'Modo cámara guardado'})).toBeVisible({timeout:20000});
+  await camContext.setOffline(false);
+  await expect(camera.getByText('Cámara disponible. Esperando conexión')).toBeVisible({timeout:35000});
   await monitor.getByRole('button',{name:'Ver',exact:true}).click();
   await expect.poll(()=>monitor.locator('video').evaluate(v=>v.videoWidth),{timeout:35000}).toBeGreaterThan(0);
   await camera.getByRole('button',{name:'Detener modo cámara'}).click();
