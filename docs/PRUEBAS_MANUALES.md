@@ -24,3 +24,7 @@ No se han realizado pruebas reales. Marcar solo después de observar resultados.
 - [ ] Interrumpir Wi-Fi de una cámara o monitor durante 10 segundos: recuperar la transmisión si vuelve la presencia.
 - [ ] Cerrar o minimizar durante la reconexión: cancelar intentos; no reactivar voz ni video en segundo plano.
 - [ ] Perder el control del servidor: la cámara cierra los medios por vencimiento de autorización local.
+
+- [ ] Instalar en Edge/Chrome Windows y Android, comprobar iconos y modo standalone.
+- [ ] Activar mantener pantalla activa, ocultar aplicación y comprobar liberación.
+- [ ] Verificar pantalla sin conexión y diagnóstico sin credenciales.

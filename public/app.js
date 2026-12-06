@@ -5,7 +5,7 @@ const root=document.querySelector('#app'),connection=document.querySelector('#co
 let socket,devices=[],screen='live',cameraId=null,cameraActive=false,cameraHardware=null,voiceContext=null,ptt=null,listenId=null,nav;
 const peers=new Map(),pending=new Map(),cancelled=new Set(),intents=new Map();
 const intentKey=(device,kind)=>device+':'+kind;
-let currentMode='auto',ownerAuthenticated=false,registeredCamera=null,connectionMode='monitor';
+let currentMode='auto',ownerAuthenticated=false,registeredCamera=null,connectionMode='monitor',installPrompt=null,wakeLock=null,wakeRequested=false;
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
 const button=(text,fn,cls)=>{const b=el('button',text,cls);b.type='button';b.onclick=async()=>{try{await fn();}catch(e){notify(e.message);}};return b;};
 const panel=(title)=>{const s=el('section',undefined,'panel');s.append(el('h2',title));return s;};
@@ -14,6 +14,13 @@ const input=(type,placeholder)=>{const e=el('input');e.type=type;e.placeholder=p
 const add=(p,...children)=>{p.append(...children);return p;};
 function notify(message){const m=el('p',message,'notice');root.prepend(m);setTimeout(()=>m.remove(),9000);}
 function status(s){connection.textContent=s;}
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;if(screen==='settings')render();});
+window.addEventListener('appinstalled',()=>{installPrompt=null;if(screen==='settings')render();});
+async function updateWakeLock(){
+ if(!wakeRequested||document.hidden){await wakeLock?.release().catch(()=>{});wakeLock=null;return;}
+ if(!navigator.wakeLock)return;
+ try{wakeLock=await navigator.wakeLock.request('screen');wakeLock.addEventListener('release',()=>{wakeLock=null;},{once:true});}catch{notify('El dispositivo no permitió mantener la pantalla activa');}
+}
 function heading(kicker,title,sub){root.append(el('div',kicker,'eyebrow'),el('h1',title),el('p',sub));}
 function setPage(page){if(cameraActive&&page!=='camera')return notify('Detén el modo cámara antes de cambiar de sección');if(page!=='live')stopMonitors();screen=page;render();}
 async function boot(){
@@ -351,10 +358,18 @@ async function renderSettings(){
  p.append(label('Modo para próximas conexiones',sel),el('p','TURN requiere configuración y revisión de cuotas del proveedor. La opción automática prefiere conexión directa.'),button('Probar configuración',async()=>{const v=await api('/webrtc/ice-servers',{mode:currentMode});notify(v.iceServers.length+' configuración(es) ICE recibida(s). Falta probar una conexión real.');}));
  const usage=panel('Consumo aproximado de hoy');usage.append(el('p','Se mide el tráfico en el monitor. No equivale exactamente a los datos facturados.'));
  try{const v=await api('/usage');usage.append(el('h2',((Number(v.received)+Number(v.sent))/1e6).toFixed(2)+' MB'));}catch(e){usage.append(el('p',e.message));}
- root.append(p,usage,button('Cerrar sesión',async()=>{stopMonitors();await api('/auth/logout',{});cameraActive=false;socket.disconnect();authForm(false);},'danger'));
+ const install=panel('Instalación y pantalla');
+ const wake=input('checkbox');wake.checked=wakeRequested;wake.disabled=!navigator.wakeLock;wake.onchange=()=>{wakeRequested=wake.checked;updateWakeLock();};
+ install.append(label(' Mantener pantalla activa ',wake),el('p',navigator.wakeLock?'El sistema operativo puede cancelar esta función.':'Este navegador no ofrece Screen Wake Lock.'));
+ if(installPrompt)install.append(button('Instalar Vigilancia Canela',async()=>{const prompt=installPrompt;installPrompt=null;await prompt.prompt();render();},'primary'));
+ else install.append(el('p','En Chrome o Edge utiliza Instalar aplicación si está disponible. En iPhone, Safari > Compartir > Añadir a pantalla de inicio.'));
+ const diagnostic=panel('Diagnóstico técnico');
+ diagnostic.append(el('p','Contexto seguro: '+(window.isSecureContext?'Sí':'No')+' · WebRTC: '+(typeof RTCPeerConnection==='function'?'Disponible':'No disponible')+' · Cámara/micrófono: '+(navigator.mediaDevices?.getUserMedia?'API disponible':'No disponible')+' · Canal de control: '+(socket?.connected?'Conectado':'Sin conexión')));
+ diagnostic.append(button('Copiar diagnóstico sin credenciales',async()=>{const result={secure:window.isSecureContext,webrtc:typeof RTCPeerConnection==='function',media:!!navigator.mediaDevices?.getUserMedia,control:!!socket?.connected,iceMode:currentMode,online:devices.filter(d=>d.online).length};await navigator.clipboard.writeText(JSON.stringify(result,null,2));notify('Diagnóstico copiado');}));
+ root.append(p,usage,install,diagnostic,button('Cerrar sesión',async()=>{stopMonitors();await api('/auth/logout',{});cameraActive=false;socket.disconnect();authForm(false);},'danger'));
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&!cameraActive)stopMonitors();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!cameraActive)stopMonitors();updateWakeLock();});
 window.addEventListener('blur',()=>stopTalk());
-window.addEventListener('pagehide',()=>{stopMonitors();for(const id of [...peers.keys()])closePeer(id,true);socket?.disconnect();});
+window.addEventListener('pagehide',()=>{wakeRequested=false;updateWakeLock();stopMonitors();for(const id of [...peers.keys()])closePeer(id,true);socket?.disconnect();});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
 boot();

@@ -1,5 +1,5 @@
-const CACHE='canela-static-v1';
-const assets=['/offline.html','/style.css','/icon.svg','/manifest.webmanifest'];
+const CACHE='canela-static-v2';
+const assets=['/offline.html','/style.css','/icon.svg','/manifest.webmanifest','/icons/icon-192.png','/icons/icon-512.png','/icons/icon-180.png'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(c=>c.addAll(assets))));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('canela-static-')&&k!==CACHE).map(k=>caches.delete(k))))));
 self.addEventListener('fetch',event=>{

@@ -33,3 +33,5 @@ En computadora: Ajustes de energía sin suspensión, iniciar sesión, Configurar
 El servicio Free puede dormir/reiniciarse; el navegador puede suspender captura y reproducción. No se garantiza monitoreo continuo. No activar TURN facturable sin revisar precios y cuotas.
 
 El cierre de una transmisión se aplica antes de guardar el acumulado final en PostgreSQL. La recuperación automática nunca vuelve a activar la voz del monitor y se cancela al ocultar la aplicación o detener la transmisión.
+
+PWA: npm run build genera iconos PNG de 180, 192 y 512 píxeles. Ajustes incluye instalación cuando el navegador ofrece el evento y Screen Wake Lock opcional. CI incorpora Playwright Chromium con dispositivos multimedia simulados únicamente en pruebas. No sustituye cámaras físicas ni validación de redes distintas.
