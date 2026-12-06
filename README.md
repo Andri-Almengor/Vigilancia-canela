@@ -39,3 +39,5 @@ PWA: npm run build genera iconos PNG de 180, 192 y 512 píxeles. Ajustes incluye
 TURN requiere autorización doble (proveedor y TURN_ALLOW_RELAY=true). El umbral estimado de nuevas credenciales es configurable (100 GB por defecto), no equivale a un límite duro de facturación. Ver docs/DESPLIEGUE.md.
 
 El lockfile fue generado por npm en CI y validado contra las dependencias declaradas. Utilizar npm ci para instalaciones reproducibles.
+
+Renovación de cámara: antes de vencer, detener modo cámara, iniciar sesión como propietario en esa computadora y renovar con la contraseña actual. Se rota la cookie, invalida la anterior y se desconectan sus sockets. Si ya caducó y se perdió la cookie, deshabilitar el registro anterior y registrar de nuevo. Voz: una transmisión por receptor, límite de 20 s para conectar y liberación al soltar; el audio físico aún requiere prueba manual.

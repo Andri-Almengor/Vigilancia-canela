@@ -28,3 +28,7 @@ No se han realizado pruebas reales. Marcar solo después de observar resultados.
 - [ ] Instalar en Edge/Chrome Windows y Android, comprobar iconos y modo standalone.
 - [ ] Activar mantener pantalla activa, ocultar aplicación y comprobar liberación.
 - [ ] Verificar pantalla sin conexión y diagnóstico sin credenciales.
+
+- [ ] Renovar autorización desde estación detenida, comprobar nueva fecha y reactivar. La credencial antigua debe ser rechazada.
+- [ ] Pulsar voz desde teléfono, observar indicador de autorización en cámara y comprobar que sale por las bocinas. Soltar y comprobar silencio.
+- [ ] Dos monitores intentando hablar: solo uno adquiere el canal; el otro no transmite.

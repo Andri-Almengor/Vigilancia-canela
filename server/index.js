@@ -40,7 +40,7 @@ async function validSession(hash){return !!hash&&!!(await db.query('SELECT 1 FRO
 const cameraHash=header=>{const t=readCookie(header,'vc_camera');return /^[a-f0-9]{64}$/.test(t)?tokenHash(t,secret):null;};
 async function cameraIdentity(hash){
  if(!hash)return null;
- const r=await db.query('SELECT d.id,d.name,d.video,d.microphone,d.speaker FROM devices d JOIN device_credentials c ON c.device_id=d.id WHERE d.enabled AND c.revoked_at IS NULL AND c.expires_at>now() AND c.token_hash=$1',[hash]);
+ const r=await db.query('SELECT d.id,d.name,d.video,d.microphone,d.speaker,c.expires_at FROM devices d JOIN device_credentials c ON c.device_id=d.id WHERE d.enabled AND c.revoked_at IS NULL AND c.expires_at>now() AND c.token_hash=$1',[hash]);
  return r.rows[0]||null;
 }
 async function auth(req,res,next){
@@ -90,6 +90,19 @@ app.post('/api/devices',auth,async(req,res)=>{
   }catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}
   res.cookie('vc_camera',token,{httpOnly:true,secure:production,sameSite:'strict',path:'/',maxAge:30*86400000});
   refresh();res.status(201).json({id});
+});
+app.post('/api/devices/:id/renew-credential',auth,loginLimit,async(req,res)=>{
+  const id=uuid.parse(req.params.id),password=z.string().min(12).max(128).parse(req.body.password);
+  const hash=cameraHash(req.headers.cookie),camera=await cameraIdentity(hash);
+  if(camera?.id!==id)return res.status(403).json({error:'Renueva desde la computadora registrada antes del vencimiento'});
+  const owner=await db.query('SELECT password_hash FROM owner');
+  if(!owner.rowCount||!await passwordMatches(password,owner.rows[0].password_hash))return res.status(403).json({error:'Contraseña incorrecta'});
+  const token=randomToken();
+  const updated=await db.query("UPDATE device_credentials SET token_hash=$3,created_at=now(),expires_at=now()+interval '30 days' WHERE device_id=$1 AND token_hash=$2 AND revoked_at IS NULL AND expires_at>now() AND EXISTS(SELECT 1 FROM devices WHERE id=$1 AND enabled) RETURNING expires_at",[id,hash,tokenHash(token,secret)]);
+  if(!updated.rowCount)return res.status(409).json({error:'Credencial no disponible'});
+  for(const sock of io.sockets.sockets.values())if(sock.data.cameraHash===hash)sock.disconnect(true);
+  res.cookie('vc_camera',token,{httpOnly:true,secure:production,sameSite:'strict',path:'/',maxAge:30*86400000});
+  event(id,'credencial_renovada');refresh();res.json({expires_at:updated.rows[0].expires_at});
 });
 app.put('/api/devices/:id/primary',auth,async(req,res)=>{
   const id=uuid.parse(req.params.id),c=await db.connect();
@@ -183,6 +196,9 @@ io.on('connection',socket=>{
     if(!camera||camera===socket.id||[...streams.values()].filter(s=>s.monitor===socket.id).length>=9||[...streams.values()].filter(s=>s.camera===camera).length>=4)throw new Error();
     const r=await db.query('SELECT * FROM devices WHERE id=$1 AND enabled',[p.device]),d=r.rows[0];
     if(!d||p.kind==='talk'&&(!d.speaker||!d.primary_audio)||p.kind==='video'&&!d.video||p.kind==='audio'&&!d.microphone)throw new Error();
+    // Recheck after DB await; reserve the single talk channel synchronously.
+    if(!socket.connected||cameras.get(p.device)!==camera||[...streams.values()].filter(s=>s.monitor===socket.id).length>=9||[...streams.values()].filter(s=>s.camera===camera).length>=4)throw new Error();
+    if(p.kind==='talk'&&[...streams.values()].some(s=>s.kind==='talk'&&s.device===p.device))throw new Error();
     const id=randomUUID();
     streams.set(id,{...p,monitor:socket.id,camera,lease:Date.now()+45000,talkUntil:0});
     try{await db.query('INSERT INTO usage_sessions(id,device_id) VALUES($1,$2)',[id,p.device]);}
