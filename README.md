@@ -21,11 +21,11 @@ Ver [guía de despliegue](docs/DESPLIEGUE.md). Nunca publiques .env o secretos. 
 En computadora: Ajustes de energía sin suspensión, iniciar sesión, Configurar esta cámara, probar cámara/micrófono y bocinas, registrar y activar. En teléfono: entrar con el propietario y seleccionar Ver. En Cámaras designa un único receptor principal. Para hablar, mantén pulsado el botón hasta conectar y suelta para detener. Al abandonar el monitor se cierran las conexiones. El mismo equipo no debe utilizarse a la vez como monitor y cámara en la misma pestaña.
  
 ## Pruebas
-`npm run build` comprueba sintaxis. `npm test` ejecuta tests unitarios de seguridad y configuración ICE. CI instala y ejecuta ambas comprobaciones. No se han ejecutado aquí las pruebas con dependencias ni las de navegador, redes, PostgreSQL real o hardware. No desplegar para uso sensible hasta validar.
+`npm run build` comprueba sintaxis. `npm test` ejecuta tests unitarios de seguridad y configuración ICE. CI instala y ejecuta ambas comprobaciones. CI incluye además una prueba de integración con PostgreSQL temporal (npm run test:integration, TEST_DATABASE_URL de una base vacía de pruebas). No sustituye la validación de navegador, redes y hardware. No desplegar para uso sensible hasta validar.
 
 ## Alcance pendiente
 - Lockfile reproducible, TypeScript/React, pruebas de integración y Playwright.
-- Credencial por dispositivo, QR, gestión avanzada de sesiones y recuperación/cambio de contraseña.
+- QR, gestión avanzada de sesiones y recuperación/cambio de contraseña. La cámara requiere una cookie HttpOnly específica y una sesión válida del propietario; falta permitir estaciones independientes de la sesión de propietario.
 - Selección de perfiles, adaptación, reconexión multimedia, estadísticas por semana/mes/cámara, avisos de presupuesto.
 - Detección local, Web Push, retención configurable, PWA con iconos PNG y validación en iOS.
 - Administración completa de dispositivos, accesibilidad, revisión de seguridad, pruebas prolongadas, comprobación real de NAT/TURN y todas las funciones restantes de la especificación.

@@ -18,8 +18,6 @@ services:
         generateValue: true
       - key: SETUP_TOKEN
         sync: false
-      - key: APP_BASE_URL
-        sync: false
       - key: STUN_URLS
         value: stun:stun.cloudflare.com:3478
       - key: TURN_PROVIDER

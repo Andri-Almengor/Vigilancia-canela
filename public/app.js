@@ -47,7 +47,7 @@ function connect(){
  socket.on('stream:stop',({id})=>closePeer(id,false));
  socket.on('audio:lease',({id,active})=>{
   const p=peers.get(id);if(!p||!p.gain)return;
-  clearTimeout(p.voiceExpiry);p.gain.gain.value=active?.6:0;
+  clearTimeout(p.voiceExpiry);p.gain.gain.value=active ? 0.6 : 0;
   if(active)p.voiceExpiry=setTimeout(()=>{p.gain.gain.value=0;},3300);
  });
 }
@@ -140,8 +140,16 @@ function renderCamera(){
   if(video.checked||mic.checked){const media=await navigator.mediaDevices.getUserMedia({video:cameraHardware.video,audio:cameraHardware.audio});media.getTracks().forEach(t=>t.stop());}
   let id=localStorage.getItem('vc_camera_id'),saved=devices.find(d=>d.id===id&&d.enabled);
   if(saved&&(saved.name!==name.value.trim()||saved.video!==video.checked||saved.microphone!==mic.checked||saved.speaker!==speaker.checked))throw new Error('La configuración no coincide con el dispositivo registrado. Deshabilítalo antes de volver a registrarlo.');
-  if(!saved){const result=await api('/devices',{name:name.value,video:video.checked,microphone:mic.checked,speaker:speaker.checked});id=result.id;localStorage.setItem('vc_camera_id',id);localStorage.setItem('vc_camera_name',name.value);}
-  cameraId=id;await emit(socket,'camera:activate',{id});cameraActive=true;render();
+  if(!saved){
+   const result=await api('/devices',{name:name.value,video:video.checked,microphone:mic.checked,speaker:speaker.checked});id=result.id;localStorage.setItem('vc_camera_id',id);localStorage.setItem('vc_camera_name',name.value);
+   // Reabrir el canal para que el handshake incluya la nueva cookie HttpOnly.
+   socket.disconnect();
+   await new Promise((resolve,reject)=>{
+    const timer=setTimeout(()=>{socket.off('connect',ready);reject(new Error('No se pudo restablecer la conexión'));},12000);
+    const ready=()=>{clearTimeout(timer);resolve();};socket.once('connect',ready);socket.connect();
+   });
+  }
+  cameraId=id;try{await emit(socket,'camera:activate',{id});}catch{throw new Error('No se pudo autorizar esta estación. Si perdió su credencial, deshabilita el registro anterior y vuelve a registrar la cámara.');}cameraActive=true;render();
  },'primary');
  if(cameraActive){
   const state=panel('Estación activa');const indicator=el('h3','Cámara disponible. Esperando conexión','online');indicator.id='camera-state';state.append(indicator,el('p','La estación está autorizada localmente. Las transmisiones se indican aquí y mediante los indicadores del navegador.'),button('Detener modo cámara',async()=>{cameraActive=false;for(const id of [...peers.keys()])closePeer(id,true);await emit(socket,'camera:deactivate');cameraId=null;render();},'danger'));root.append(state);renderCameraState();
@@ -166,7 +174,7 @@ async function incoming({id,kind,mode}){
   p.prepareAnswer=async()=>{
    if(kind==='talk'){for(const t of p.pc.getTransceivers())t.direction='recvonly';return;}
    const stream=await navigator.mediaDevices.getUserMedia({video:kind==='video'&&cameraHardware.video,audio:cameraHardware.audio});
-   if(p.closed){stream.getTracks().forEach(t=>t.stop());return;}
+   if(p.closed||!cameraActive||!socket.connected){stream.getTracks().forEach(t=>t.stop());throw new Error('Sesión finalizada');}
    p.local.push(...stream.getTracks());
    for(const t of p.pc.getTransceivers()){
     const track=stream.getTracks().find(v=>v.kind===t.receiver.track.kind);
@@ -182,7 +190,7 @@ async function watch(d,kind){
  const {id}=await emit(socket,'stream:request',{device:d.id,kind,mode:currentMode});
  try{
   const config=await api('/webrtc/ice-servers',{mode:currentMode});
-  if(screen!=='live'||cancelled.has(id))throw new Error('Sesión cancelada');
+  if(screen!=='live'||document.hidden||!socket.connected||cancelled.has(id))throw new Error('Sesión cancelada');
   const media=el(kind==='video'?'video':'audio');media.autoplay=true;media.muted=true;media.playsInline=true;media.controls=kind==='audio';
   const stream=new MediaStream(),tile=el('article',undefined,'tile'),body=el('div',undefined,'body'),state=el('span','Conectando…','small'),stats=el('div','Esperando datos reales…','stats');
   const p=new Peer(id,socket,config,t=>{stream.addTrack(t);media.srcObject=stream;media.play().catch(()=>{state.textContent='Pulsa Escuchar o reproducir';});},s=>{

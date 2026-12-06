@@ -20,7 +20,8 @@ export async function passwordMatches(password,stored) {
 export function tokenHash(token,secret) {
   return createHmac('sha256',secret).update(token).digest('hex');
 }
-export function readCookie(header='') {
-  return header.split(';').map(v=>v.trim()).find(v=>v.startsWith('vc_session='))?.slice(11)||'';
+export function readCookie(header='',name='vc_session') {
+  const prefix=name+'=';
+  return header.split(';').map(v=>v.trim()).find(v=>v.startsWith(prefix))?.slice(prefix.length)||'';
 }
 export function sameOrigin(origin,expected){return typeof origin==='string' && origin===expected;}

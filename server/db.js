@@ -9,10 +9,12 @@ export async function migrate(){
     await c.query('BEGIN');
     await c.query('SELECT pg_advisory_xact_lock(728140)');
     await c.query('CREATE TABLE IF NOT EXISTS schema_migrations (version text PRIMARY KEY, applied_at timestamptz DEFAULT now())');
-    const applied=await c.query("SELECT version FROM schema_migrations WHERE version='001'");
-    if(!applied.rowCount){
-      await c.query(await readFile(new URL('../database/001.sql',import.meta.url),'utf8'));
-      await c.query("INSERT INTO schema_migrations(version) VALUES ('001')");
+    for(const version of ['001','002']){
+      const applied=await c.query('SELECT version FROM schema_migrations WHERE version=$1',[version]);
+      if(!applied.rowCount){
+        await c.query(await readFile(new URL('../database/'+version+'.sql',import.meta.url),'utf8'));
+        await c.query('INSERT INTO schema_migrations(version) VALUES ($1)',[version]);
+      }
     }
     await c.query('COMMIT');
   }catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}

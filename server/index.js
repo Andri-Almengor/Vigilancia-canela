@@ -11,7 +11,7 @@ import {randomToken,passwordHash,passwordMatches,tokenHash,readCookie,safeEqual,
 import {iceConfig} from './ice.js';
 
 const production=process.env.NODE_ENV==='production';
-const origin=new URL(process.env.APP_BASE_URL||'http://localhost:3000').origin;
+const origin=new URL(process.env.APP_BASE_URL||process.env.RENDER_EXTERNAL_URL||'http://localhost:3000').origin;
 const secret=process.env.SESSION_SECRET||'';
 if(secret.length<32||production&&!origin.startsWith('https://'))throw new Error('SESSION_SECRET (32+ caracteres) y APP_BASE_URL válidos obligatorios');
 const app=express(),server=createServer(app);
@@ -26,7 +26,7 @@ app.use('/api',(req,res,next)=>{
 });
 app.use('/api',rateLimit({windowMs:60000,limit:240,standardHeaders:'draft-7',legacyHeaders:false}));
 const loginLimit=rateLimit({windowMs:600000,limit:10,standardHeaders:'draft-7',legacyHeaders:false});
-const io=new Server(server,{maxHttpBufferSize:65536,allowRequest:(req,cb)=>cb(null,sameOrigin(req.headers.origin,origin)||(!req.headers.origin&&req.headers.host===new URL(origin).host)),transports:['websocket']});
+const io=new Server(server,{maxHttpBufferSize:65536,allowRequest:(req,cb)=>cb(null,sameOrigin(req.headers.origin,origin)),transports:['websocket']});
 const cameras=new Map(),streams=new Map();
 const uuid=z.string().uuid();
 const loginSchema=z.object({username:z.string().trim().min(3).max(80),password:z.string().min(12).max(128)});
@@ -71,7 +71,14 @@ app.get('/api/devices',auth,async(_req,res)=>{
 });
 app.post('/api/devices',auth,async(req,res)=>{
   const p=deviceSchema.parse(req.body),id=randomUUID();
-  await db.query('INSERT INTO devices(id,name,video,microphone,speaker) VALUES($1,$2,$3,$4,$5)',[id,p.name,p.video,p.microphone,p.speaker]);
+  const token=randomToken(),c=await db.connect();
+  try {
+    await c.query('BEGIN');
+    await c.query('INSERT INTO devices(id,name,video,microphone,speaker) VALUES($1,$2,$3,$4,$5)',[id,p.name,p.video,p.microphone,p.speaker]);
+    await c.query('INSERT INTO device_credentials(device_id,token_hash) VALUES($1,$2)',[id,tokenHash(token,secret)]);
+    await c.query('COMMIT');
+  }catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}
+  res.cookie('vc_camera',token,{httpOnly:true,secure:production,sameSite:'strict',path:'/',maxAge:30*86400000});
   refresh();res.status(201).json({id});
 });
 app.put('/api/devices/:id/primary',auth,async(req,res)=>{
@@ -88,6 +95,7 @@ app.put('/api/devices/:id/primary',auth,async(req,res)=>{
 app.post('/api/devices/:id/disable',auth,async(req,res)=>{
   const id=uuid.parse(req.params.id);
   await db.query('UPDATE devices SET enabled=false,primary_audio=false WHERE id=$1',[id]);
+  await db.query('UPDATE device_credentials SET revoked_at=now() WHERE device_id=$1',[id]);
   const sock=io.sockets.sockets.get(cameras.get(id));sock?.disconnect(true);refresh();res.json({ok:true});
 });
 app.get('/api/activity',auth,async(_req,res)=>res.json((await db.query("SELECT a.created_at,a.event_type,d.name FROM activity a LEFT JOIN devices d ON d.id=a.device_id WHERE a.created_at>now()-interval '30 days' ORDER BY a.created_at DESC LIMIT 100")).rows));
@@ -128,8 +136,10 @@ io.on('connection',socket=>{
   });
   handle('camera:activate',async(data)=>{
     const id=uuid.parse(data?.id);
-    const r=await db.query('SELECT id FROM devices WHERE id=$1 AND enabled',[id]);
-    if(!r.rowCount||!await validSession(socket.data.hash)||socket.data.device)throw new Error();
+    const token=readCookie(socket.handshake.headers.cookie,'vc_camera');
+    if(!/^[a-f0-9]{64}$/.test(token))throw new Error();
+    const r=await db.query('SELECT d.id FROM devices d JOIN device_credentials c ON c.device_id=d.id WHERE d.id=$1 AND d.enabled AND c.revoked_at IS NULL AND c.token_hash=$2',[id,tokenHash(token,secret)]);
+    if(!r.rowCount||!await validSession(socket.data.hash)||socket.data.device||!socket.connected)throw new Error();
     const existing=cameras.get(id);if(existing&&existing!==socket.id)throw new Error();
     for(const [sid,s] of streams)if(s.monitor===socket.id)closeStream(sid);
     socket.data.role='camera';socket.data.device=id;cameras.set(id,socket.id);
@@ -148,6 +158,7 @@ io.on('connection',socket=>{
     streams.set(id,{...p,monitor:socket.id,camera,lease:Date.now()+45000,talkUntil:0});
     try{await db.query('INSERT INTO usage_sessions(id,device_id) VALUES($1,$2)',[id,p.device]);}
     catch(e){streams.delete(id);throw e;}
+    if(!socket.connected||!io.sockets.sockets.has(camera)||cameras.get(p.device)!==camera||!streams.has(id)){closeStream(id);throw new Error();}
     io.to(camera).emit('stream:incoming',{id,kind:p.kind,mode:p.mode});event(p.device,'monitor_conectado');return {id};
   });
   const member=(id)=>{const s=streams.get(id);if(!s||![s.camera,s.monitor].includes(socket.id))throw new Error();return s;};
