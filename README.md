@@ -47,3 +47,5 @@ Interfaz: resumen de cámaras disponibles/activas/registradas, estado de conexi�
 Voz: el monitor espera confirmación de preparación de salida de audio de la estación antes de habilitar la pista. Preparar micrófono solicita permisos y detiene la captura inmediatamente. En estación activa se puede habilitar/probar las bocinas. La prueba física sigue siendo necesaria.
 
 Zoom digital local de 1×–4× por cámara, controles +/- y restablecer, arrastre y gesto de dos dedos cuando el navegador entrega los eventos al visor ampliado. No cambia resolución ni caudal de video; la pantalla completa nativa de iOS puede no mostrar controles propios.
+
+UI adaptada del diseño Stitch entregado por el usuario (paleta, escritorio con barra lateral, móvil con barra inferior, cámara protagonista, ajustes en cuadrícula, estación centrada). No se incorporan fotos ficticias, datos simulados, CDN de Tailwind ni Material Symbols. Tipografía usa Inter/Plus Jakarta Sans si están instaladas y fallback de sistema, sin descargas externas. Skeleton inicial, carga de cámaras, actividad, consumo y primer cuadro de video. La lógica multimedia sigue intacta.
