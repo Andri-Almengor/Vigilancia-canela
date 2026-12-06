@@ -9,7 +9,7 @@ export async function migrate(){
     await c.query('BEGIN');
     await c.query('SELECT pg_advisory_xact_lock(728140)');
     await c.query('CREATE TABLE IF NOT EXISTS schema_migrations (version text PRIMARY KEY, applied_at timestamptz DEFAULT now())');
-    for(const version of ['001','002']){
+    for(const version of ['001','002','003']){
       const applied=await c.query('SELECT version FROM schema_migrations WHERE version=$1',[version]);
       if(!applied.rowCount){
         await c.query(await readFile(new URL('../database/'+version+'.sql',import.meta.url),'utf8'));

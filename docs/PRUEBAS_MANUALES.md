@@ -16,3 +16,7 @@ No se han realizado pruebas reales. Marcar solo después de observar resultados.
 - [ ] Pruebas 15 min, 30 min, 1 h, 4 h, 8 h: MB, batería, CPU, reconexiones, congelamientos, temperatura.
 - [ ] Confirmar ausencia de archivos de medios y datos sensibles en logs.
 - [ ] Verificar PWA en Android/Windows/iOS y permisos de autoplay.
+
+- [ ] Cerrar sesión del propietario en otra pestaña: la estación independiente sigue disponible.
+- [ ] La cámara sin sesión de propietario no puede listar otros dispositivos ni obtener ICE sin una transmisión autorizada.
+- [ ] Revocar estación: no puede volver a conectar ni obtener ICE.
