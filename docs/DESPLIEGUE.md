@@ -22,3 +22,6 @@
 5. Revisa consumo en el panel Cloudflare; las estadísticas de la aplicación no impiden cargos. No hay garantía de cero coste con TURN activado. Para desactivarlo cambia TURN_PROVIDER=none y cierra sesiones.
  
 Referencias oficiales: https://render.com/docs/free ; https://render.com/docs/blueprint-spec ; https://neon.com/docs/connect/connect-from-any-app ; https://developers.cloudflare.com/realtime/turn/generate-credentials/
+
+## Control de coste TURN
+TURN exige autorización explícita TURN_ALLOW_RELAY=true además de TURN_PROVIDER=cloudflare. TURN_ESTIMATED_LIMIT_GB (100 GB por defecto, 0 bloquea nuevas credenciales) compara el tráfico relay estimado por monitores con un umbral local. Al alcanzarlo el modo auto vuelve a STUN; el modo relay se rechaza. No corta credenciales ya emitidas ni garantiza coste cero; una sesión que cruza el mes se atribuye al mes de última actualización. Revisar el panel de Cloudflare y las cuotas compartidas antes de habilitar. Consulta https://developers.cloudflare.com/realtime/turn/faq/ .

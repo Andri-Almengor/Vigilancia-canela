@@ -46,6 +46,8 @@ test('migración, propietario, origen, credenciales de cámara y revocación',as
  assert.equal((await emit(monitor,'stream:stop',{id:stream.id,usage:{received:20000,sent:1000}})).ok,true);
  assert.equal((await closed).id,stream.id);
  assert.equal((await req('/api/usage',{cookie:owner.cookie})).json.received,'20000');
+ assert.equal((await req('/api/usage/relay',{cookie:owner.cookie})).json.enabled,false);
+ assert.equal((await req('/api/webrtc/ice-servers',{cookie:owner.cookie,body:{mode:'relay'}})).status,403);
  const second=await emit(monitor,'stream:request',{device:camera.json.id,kind:'video',mode:'stun'});assert.equal(second.ok,true);
  const stopped=new Promise(resolve=>monitor.once('stream:stop',resolve));
  assert.equal((await req('/api/devices/'+camera.json.id+'/disable',{cookie:owner.cookie,body:{}})).status,200);

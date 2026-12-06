@@ -35,3 +35,5 @@ El servicio Free puede dormir/reiniciarse; el navegador puede suspender captura 
 El cierre de una transmisión se aplica antes de guardar el acumulado final en PostgreSQL. La recuperación automática nunca vuelve a activar la voz del monitor y se cancela al ocultar la aplicación o detener la transmisión.
 
 PWA: npm run build genera iconos PNG de 180, 192 y 512 píxeles. Ajustes incluye instalación cuando el navegador ofrece el evento y Screen Wake Lock opcional. CI incorpora Playwright Chromium con dispositivos multimedia simulados únicamente en pruebas. No sustituye cámaras físicas ni validación de redes distintas.
+
+TURN requiere autorización doble (proveedor y TURN_ALLOW_RELAY=true). El umbral estimado de nuevas credenciales es configurable (100 GB por defecto), no equivale a un límite duro de facturación. Ver docs/DESPLIEGUE.md.

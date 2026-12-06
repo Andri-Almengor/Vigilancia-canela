@@ -285,7 +285,7 @@ async function watch(d,kind,retry){
  finally{intent.busy=false;if(intents.get(key)===intent&&!intent.id)scheduleRecovery(intent);}
 }
 function startStats(p){
- let previous=null,totalR=0,totalS=0,tick=0,reading=false;
+ let previous=null,totalR=0,totalS=0,totalRelay=0,tick=0,reading=false;
  p.heartbeat=setInterval(()=>emit(socket,'stream:heartbeat',{id:p.id}).catch(()=>closePeer(p.id,true,true)),12000);
  p.statsTimer=setInterval(async()=>{
   if(reading||p.closed)return;reading=true;
@@ -294,7 +294,7 @@ function startStats(p){
    if(p.intent&&p.connectedAt&&Date.now()-p.connectedAt>60000)p.intent.attempt=0;
    const changed=previous&&previous.source!==v.source;
    const dr=changed?0:previous?delta(previous.received,v.received):v.received,ds=changed?0:previous?delta(previous.sent,v.sent):v.sent;
-   totalR+=dr;totalS+=ds;
+   totalR+=dr;totalS+=ds;if(v.relay)totalRelay+=dr+ds;
    const kbps=previous?Math.round((dr+ds)*8/(now-previous.time)):0;
    if(p.stats)p.stats.textContent=(v.selected?(v.relay?'TURN':'Directa'):'ICE pendiente')+' · '+(v.height?v.height+'p · ':'')+(v.fps?v.fps+' fps · ':'')+kbps+' kbps · '+((totalR+totalS)/1e6).toFixed(2)+' MB';
    const frozen=p.kind==='video'&&previous&&v.frames===previous.frames;
@@ -305,8 +305,8 @@ function startStats(p){
     if(next.level!==p.adaptive.level)emit(socket,'stream:quality',{id:p.id,level:next.level}).catch(()=>{});
     p.adaptive=next;
    }
-   p.usage={id:p.id,received:Math.round(totalR),sent:Math.round(totalS)};
-   previous={...v,time:now};if(++tick%5===0)emit(socket,'usage:sync',{id:p.id,received:Math.round(totalR),sent:Math.round(totalS)}).catch(()=>{});
+   p.usage={id:p.id,received:Math.round(totalR),sent:Math.round(totalS),relay:Math.round(totalRelay)};
+   previous={...v,time:now};if(++tick%5===0)emit(socket,'usage:sync',p.usage).catch(()=>{});
   }catch{}finally{reading=false;}
  },3000);
 }
@@ -344,7 +344,7 @@ function closePeer(id,send,recover=false){
  pending.delete(id);cancelled.add(id);setTimeout(()=>cancelled.delete(id),60000);
  if(p){clearInterval(p.heartbeat);clearInterval(p.statsTimer);clearTimeout(p.voiceExpiry);clearTimeout(p.controlLease);clearTimeout(p.disconnectTimer);clearTimeout(p.connectTimer);if(p.gain)p.gain.gain.value=0;p.source?.disconnect();p.gain?.disconnect();p.close();p.tile?.remove();}
  if(ptt?.id===id){const a=ptt;ptt=null;a.track?.stop();clearInterval(a.timer);a.button.classList.remove('active');a.button.textContent='Mantener pulsado para hablar';}
- if(send&&socket?.connected)emit(socket,'stream:stop',{id,...(p?.usage?{usage:{received:p.usage.received,sent:p.usage.sent}}:{})}).catch(()=>{});
+ if(send&&socket?.connected)emit(socket,'stream:stop',{id,...(p?.usage?{usage:{received:p.usage.received,sent:p.usage.sent,relay:p.usage.relay}}:{})}).catch(()=>{});
  renderCameraState();renderLiveList();
 }
 function stopMonitors(){stopTalk();for(const intent of [...intents.values()])forgetIntent(intent);for(const [id,p] of peers)if(!p.camera)closePeer(id,true);}
@@ -367,7 +367,9 @@ async function renderSettings(){
  const diagnostic=panel('Diagnóstico técnico');
  diagnostic.append(el('p','Contexto seguro: '+(window.isSecureContext?'Sí':'No')+' · WebRTC: '+(typeof RTCPeerConnection==='function'?'Disponible':'No disponible')+' · Cámara/micrófono: '+(navigator.mediaDevices?.getUserMedia?'API disponible':'No disponible')+' · Canal de control: '+(socket?.connected?'Conectado':'Sin conexión')));
  diagnostic.append(button('Copiar diagnóstico sin credenciales',async()=>{const result={secure:window.isSecureContext,webrtc:typeof RTCPeerConnection==='function',media:!!navigator.mediaDevices?.getUserMedia,control:!!socket?.connected,iceMode:currentMode,online:devices.filter(d=>d.online).length};await navigator.clipboard.writeText(JSON.stringify(result,null,2));notify('Diagnóstico copiado');}));
- root.append(p,usage,install,diagnostic,button('Cerrar sesión',async()=>{stopMonitors();await api('/auth/logout',{});wakeRequested=false;updateWakeLock();cameraActive=false;socket.disconnect();authForm(false);},'danger'));
+ const relay=panel('Presupuesto estimado TURN');
+ try{const v=await api('/usage/relay');relay.append(el('h2',(v.estimated/1e9).toFixed(3)+' / '+(v.limit/1e9).toFixed(0)+' GB'),el('p',v.enabled?'TURN autorizado. Al alcanzar el umbral se bloquean nuevas credenciales.':'TURN deshabilitado: conexión directa únicamente.'),el('p','Estimación local, no cuota de Cloudflare. Las sesiones activas y otros consumos pueden generar cargos.'));}catch(e){relay.append(el('p',e.message));}
+ root.append(p,usage,relay,install,diagnostic,button('Cerrar sesión',async()=>{stopMonitors();await api('/auth/logout',{});wakeRequested=false;updateWakeLock();cameraActive=false;socket.disconnect();authForm(false);},'danger'));
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!cameraActive)stopMonitors();updateWakeLock();});
 window.addEventListener('blur',()=>stopTalk());

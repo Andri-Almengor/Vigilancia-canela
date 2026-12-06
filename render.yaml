@@ -22,6 +22,10 @@ services:
         value: stun:stun.cloudflare.com:3478
       - key: TURN_PROVIDER
         value: none
+      - key: TURN_ALLOW_RELAY
+        value: "false"
+      - key: TURN_ESTIMATED_LIMIT_GB
+        value: "100"
       - key: TURN_CREDENTIAL_TTL_SECONDS
         value: "43200"
       - key: TZ

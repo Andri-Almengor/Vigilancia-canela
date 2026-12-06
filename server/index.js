@@ -9,6 +9,7 @@ import {z} from 'zod';
 import {db,migrate} from './db.js';
 import {randomToken,passwordHash,passwordMatches,tokenHash,readCookie,safeEqual,sameOrigin} from './security.js';
 import {iceConfig} from './ice.js';
+import {turnBudget,budgetDecision} from './budget.js';
 
 const production=process.env.NODE_ENV==='production';
 const origin=new URL(process.env.APP_BASE_URL||process.env.RENDER_EXTERNAL_URL||'http://localhost:3000').origin;
@@ -28,6 +29,9 @@ app.use('/api',rateLimit({windowMs:60000,limit:240,standardHeaders:'draft-7',leg
 const loginLimit=rateLimit({windowMs:600000,limit:10,standardHeaders:'draft-7',legacyHeaders:false});
 const io=new Server(server,{maxHttpBufferSize:65536,allowRequest:(req,cb)=>cb(null,sameOrigin(req.headers.origin,origin)),transports:['websocket']});
 const cameras=new Map(),streams=new Map();
+const relayEnabled=process.env.TURN_PROVIDER==='cloudflare'&&process.env.TURN_ALLOW_RELAY==='true';
+const relayLimit=turnBudget();
+async function relayUsage(){const r=await db.query("SELECT coalesce(sum(relay_bytes),0)::text AS total FROM usage_sessions WHERE updated_at>=date_trunc('month',now() AT TIME ZONE 'America/Costa_Rica') AT TIME ZONE 'America/Costa_Rica'");return Number(r.rows[0].total);}
 const uuid=z.string().uuid();
 const loginSchema=z.object({username:z.string().trim().min(3).max(80),password:z.string().min(12).max(128)});
 const deviceSchema=z.object({name:z.string().trim().min(1).max(80),video:z.boolean(),microphone:z.boolean(),speaker:z.boolean()}).refine(x=>x.video||x.microphone||x.speaker);
@@ -107,6 +111,7 @@ app.post('/api/devices/:id/disable',auth,async(req,res)=>{
 });
 app.get('/api/activity',auth,async(_req,res)=>res.json((await db.query("SELECT a.created_at,a.event_type,d.name FROM activity a LEFT JOIN devices d ON d.id=a.device_id WHERE a.created_at>now()-interval '30 days' ORDER BY a.created_at DESC LIMIT 100")).rows));
 app.get('/api/usage',auth,async(_req,res)=>res.json((await db.query("SELECT coalesce(sum(bytes_received),0)::text AS received,coalesce(sum(bytes_sent),0)::text AS sent FROM usage_sessions WHERE started_at>=date_trunc('day',now() AT TIME ZONE 'America/Costa_Rica') AT TIME ZONE 'America/Costa_Rica'")).rows[0]));
+app.get('/api/usage/relay',auth,async(_req,res)=>res.json({enabled:relayEnabled,limit:relayLimit,estimated:await relayUsage()}));
 app.post('/api/webrtc/ice-servers',rateLimit({windowMs:60000,limit:24}),async(req,res)=>{
   const mode=z.enum(['auto','stun','relay']).parse(req.body.mode||'auto');
   if(!await validSession(sessionHash(req.headers.cookie))){
@@ -114,7 +119,9 @@ app.post('/api/webrtc/ice-servers',rateLimit({windowMs:60000,limit:24}),async(re
     const id=uuid.safeParse(req.body.id),stream=id.success?streams.get(id.data):null;
     if(!camera||!stream||stream.device!==camera.id||stream.camera!==cameras.get(camera.id)||stream.mode!==mode)return res.status(403).json({error:'Sesión de cámara no autorizada'});
   }
-  try{res.json(await iceConfig(mode));}catch{res.status(503).json({error:'TURN no disponible; revisa la configuración'});}
+  const effective=budgetDecision(mode,relayEnabled,relayEnabled?await relayUsage():0,relayLimit);
+  if(effective==='blocked')return res.status(403).json({error:'TURN deshabilitado o presupuesto estimado alcanzado'});
+  try{res.json(await iceConfig(effective));}catch{res.status(503).json({error:'TURN no disponible; revisa la configuración'});}
 });
 function closeStream(id,reason='closed'){
   const s=streams.get(id);if(!s)return;
@@ -190,8 +197,8 @@ io.on('connection',socket=>{
     if(p.description&&((socket.id===s.monitor)!==(p.description.type==='offer')))throw new Error();
     io.to(s.monitor===socket.id?s.camera:s.monitor).emit('rtc:signal',p);return {};
   });
-  const usageSchema=z.object({received:z.number().int().min(0).max(1e13),sent:z.number().int().min(0).max(1e13)});
-  const saveUsage=(id,p)=>db.query('UPDATE usage_sessions SET bytes_received=greatest(bytes_received,$2),bytes_sent=greatest(bytes_sent,$3),updated_at=now() WHERE id=$1',[id,p.received,p.sent]);
+  const usageSchema=z.object({received:z.number().int().min(0).max(1e13),sent:z.number().int().min(0).max(1e13),relay:z.number().int().min(0).max(1e13).default(0)});
+  const saveUsage=(id,p)=>db.query('UPDATE usage_sessions SET bytes_received=greatest(bytes_received,$2),bytes_sent=greatest(bytes_sent,$3),relay_bytes=greatest(relay_bytes,$4),updated_at=now() WHERE id=$1',[id,p.received,p.sent,p.relay]);
   handle('stream:stop',async(data)=>{
     const p=z.object({id:uuid,usage:usageSchema.optional()}).parse(data),s=member(p.id);
     if(p.usage&&s.monitor!==socket.id)throw new Error();
