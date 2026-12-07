@@ -10,6 +10,7 @@ let socket,devices=[],screen='live',cameraId=null,cameraActive=false,cameraHardw
 const peers=new Map(),pending=new Map(),cancelled=new Set(),intents=new Map();
 const intentKey=(device,kind)=>device+':'+kind;
 let devicesReady=false,devicesError='',renderVersion=0,previousPage='',refreshGeneration=0;
+let liveAlerts=false,alertTimes=new Map();try{liveAlerts=localStorage.getItem('vc_live_alerts')==='true';}catch{}
 let detector=null,detectionStatus='Desactivada',detectionConfig={motion:false,sound:false,sensitivity:60,resume:false};
 let stationBlocked='',stationBootRetry=null,stationBootAttempt=0,bootGeneration=0,stationPreference=null;
 let stationReady=false,stationRetry=null,handshakeRetry=null,handshakeSince=0,handshakeAttempts=0,stationSince=0,stationAttempt=0,stationLastReady=null,stationReconnects=0,monitorRecoveries=0;
@@ -23,6 +24,17 @@ const label=(text,input)=>{const l=el('label',text);l.append(input);return l;};
 const input=(type,placeholder)=>{const e=el('input');e.type=type;e.placeholder=placeholder||'';return e;};
 const add=(p,...children)=>{p.append(...children);return p;};
 function notify(message){const m=el('p',message,'notice');root.prepend(m);setTimeout(()=>m.remove(),9000);}
+function activityAlert({device,type}={}){
+ if(!ownerAuthenticated||cameraActive||!liveAlerts||document.hidden||typeof device!=='string')return;
+ const labels={movimiento_detectado:'Movimiento detectado',sonido_detectado:'Sonido fuerte detectado',camara_disponible:'Cámara conectada',camara_desconectada:'Cámara desconectada'};
+ if(!Object.hasOwn(labels,type))return;
+ const now=Date.now(),key=device+':'+type;if(now-(alertTimes.get(key)||0)<60000)return;
+ for(const [id,time] of alertTimes)if(now-time>60000)alertTimes.delete(id);
+ if(alertTimes.size>=100)alertTimes.clear();alertTimes.set(key,now);
+ const d=devices.find(x=>x.id===device),message=labels[type]+(d?' · '+d.name:'');
+ let region=document.querySelector('#live-alerts');if(!region){region=el('div',undefined,'live-alerts');region.id='live-alerts';region.setAttribute('role','status');region.setAttribute('aria-live','polite');document.body.append(region);}
+ const toast=el('div',undefined,'live-alert');toast.append(el('strong',message),button('Cerrar',()=>toast.remove()));region.append(toast);while(region.children.length>3)region.firstChild.remove();setTimeout(()=>toast.remove(),8000);
+}
 function status(s){connection.textContent=s;connection.dataset.state=s==='Servidor conectado'?'online':s==='Acceso privado'?'idle':'offline';}
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;if(screen==='settings')render();});
 window.addEventListener('appinstalled',()=>{installPrompt=null;if(screen==='settings')render();});
@@ -90,6 +102,7 @@ async function stopStation({external=false}={}){
  if(storageError)notify('Se detuvo esta sesión, pero el navegador no permitió borrar la preferencia. Elimina los datos del sitio antes de volver a abrirlo.');
 }
 function authForm(setup,setupConfigured=true){
+ document.querySelector('#live-alerts')?.remove();alertTimes.clear();
  nav?.remove();previousPage='auth';refreshGeneration++;document.body.dataset.page='auth';document.body.classList.remove('has-nav');root.replaceChildren();root.setAttribute('aria-busy','false');status('Acceso privado');
  const f=el('form',undefined,'panel auth'),u=input('text','Nombre de usuario'),p=input('password','Mínimo 12 caracteres'),t=input('password','Credencial de instalación');
  u.autocomplete='username';p.autocomplete=setup?'new-password':'current-password';u.required=p.required=true;p.minLength=12;
@@ -128,6 +141,7 @@ function connect(mode='monitor'){
   renderCameraState();
  });
  socket.on('devices:changed',()=>{if(connectionMode==='monitor')refresh();});
+ socket.on('activity:new',activityAlert);
  socket.on('stream:incoming',incoming);
  socket.on('stream:quality',({id,level})=>{const p=peers.get(id);if(p?.camera&&p.kind==='video'){p.level=level;applyQuality(p.pc,level).catch(()=>{});}});
  socket.on('rtc:signal',d=>{
@@ -296,7 +310,7 @@ function renderCamera(){
   if(registeredCamera.video!==video.checked||registeredCamera.microphone!==mic.checked||registeredCamera.speaker!==speaker.checked)throw new Error('La configuración no coincide con el dispositivo registrado');
   // Persist only after a deliberate local activation and valid registration.
   stationPreference=saveStation(localStorage,registeredCamera.id,videoSelect.value,micSelect.value);
-  cameraId=registeredCamera.id;cameraActive=true;stationReady=false;stationBlocked='';screen='camera';
+  cameraId=registeredCamera.id;cameraActive=true;document.querySelector('#live-alerts')?.remove();stationReady=false;stationBlocked='';screen='camera';
   connect('camera');render();
   }finally{activate.disabled=false;}
  },'primary');
@@ -644,7 +658,8 @@ async function renderSettings(){
  diagnostic.append(button('Copiar diagnóstico sin credenciales',async()=>{const result={secure:window.isSecureContext,webrtc:typeof RTCPeerConnection==='function',media:!!navigator.mediaDevices?.getUserMedia,control:!!socket?.connected,iceMode:currentMode,online:devices.filter(d=>d.online).length,stationReconnects,monitorRecoveries,connections:[...peers.values()].filter(p=>!p.camera).map(p=>({kind:p.kind,state:p.pc.connectionState,path:p.path||'pendiente'}))};await navigator.clipboard.writeText(JSON.stringify(result,null,2));notify('Diagnóstico copiado');}));
  const relay=panel('Presupuesto estimado TURN');
  const relayLoading=skeletonRows(1);relay.append(relayLoading);
- const layout=el('div',undefined,'settings-layout');layout.append(install,p,usage,relay,diagnostic);const privacy=panel('Seguridad y privacidad');privacy.append(el('p','Monitoreo privado con credenciales de dispositivo. No se guardan grabaciones.'),button('Administrar cámaras',()=>setPage('devices')));layout.append(privacy);root.append(layout,button('Cerrar sesión',async()=>{stopMonitors();await api('/auth/logout',{});wakeRequested=false;updateWakeLock();cameraActive=false;socket.disconnect();authForm(false);},'danger'));
+ const alerts=panel('Avisos en tiempo real'),alertToggle=input('checkbox');alertToggle.checked=liveAlerts;alertToggle.onchange=()=>{liveAlerts=alertToggle.checked;try{localStorage.setItem('vc_live_alerts',String(liveAlerts));}catch{notify('No se pudo guardar la preferencia en este navegador.');}if(!liveAlerts)document.querySelector('#live-alerts')?.remove();};alerts.append(label(' Mostrar avisos dentro de la aplicación ',alertToggle),el('p','Recibe avisos mientras estás utilizando el monitor. Las notificaciones con la aplicación cerrada todavía no están habilitadas. Los eventos se conservan en Actividad.'));
+ const layout=el('div',undefined,'settings-layout');layout.append(install,alerts,p,usage,relay,diagnostic);const privacy=panel('Seguridad y privacidad');privacy.append(el('p','Monitoreo privado con credenciales de dispositivo. No se guardan grabaciones.'),button('Administrar cámaras',()=>setPage('devices')));layout.append(privacy);root.append(layout,button('Cerrar sesión',async()=>{stopMonitors();await api('/auth/logout',{});wakeRequested=false;updateWakeLock();cameraActive=false;socket.disconnect();authForm(false);},'danger'));
  await Promise.all([api('/usage').then(v=>{if(version===renderVersion)usage.append(el('h2',((Number(v.received)+Number(v.sent))/1e6).toFixed(2)+' MB'));}).catch(e=>usage.append(el('p',e.message))).finally(()=>usageLoading.remove()),api('/usage/relay').then(v=>{if(version===renderVersion)relay.append(el('h2',(v.estimated/1e9).toFixed(3)+' / '+(v.limit/1e9).toFixed(0)+' GB'),el('p',v.enabled?'TURN autorizado. Al alcanzar el umbral se bloquean nuevas credenciales.':'TURN deshabilitado: conexión directa únicamente.'),el('p','Estimación local, no cuota de Cloudflare. Las sesiones activas y otros consumos pueden generar cargos.'));}).catch(e=>relay.append(el('p',e.message))).finally(()=>relayLoading.remove())]);
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!cameraActive)stopMonitors();updateWakeLock();});

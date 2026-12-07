@@ -38,7 +38,9 @@ test('migración, propietario, origen, credenciales de cámara y revocación',as
  assert.equal((await emit(monitor,'detection:event',{kind:'motion'})).ok,false);
  assert.equal((await emit(cam,'detection:event',{kind:'invalid'})).ok,false);
  assert.equal((await emit(cam,'detection:event',{kind:'motion',image:'not-allowed'})).ok,false);
+ const liveAlert=new Promise(resolve=>monitor.once('activity:new',resolve));
  assert.equal((await emit(cam,'detection:event',{kind:'motion'})).recorded,true);
+ assert.deepEqual(await liveAlert,{device:camera.json.id,type:'movimiento_detectado'});
  assert.equal((await emit(cam,'detection:event',{kind:'motion'})).recorded,false);
  assert.equal((await emit(cam,'detection:event',{kind:'sound'})).recorded,true);
  const events=(await req('/api/activity',{cookie:owner.cookie})).json;

@@ -55,3 +55,5 @@ No se han realizado pruebas reales. Marcar solo después de observar resultados.
 - [ ] Estación activa: seleccionar detección de movimiento/sonido y ajustar sensibilidad. Verificar eventos en Actividad y límite de un minuto, ausencia de archivos o transmisión de muestras, pausa de sonido durante voz, video simultáneo y liberación de pistas al detener. Tras desconexión o recarga debe permanecer desactivada hasta autorización local; la estación sí sigue en modo cámara. Validar sensibilidad con Canela y luz ambiental real.
 
 - [ ] Marcar Restaurar detección automáticamente, activar, cortar conexión y verificar pausa de captura y recuperación autorizada. Recargar y probar offline. Detener detección y recargar: no debe reactivarse; detener modo cámara borra consentimiento. Comprobar rechazo de permisos, micrófono suspendido, cámara revocada y ausencia de eventos offline.
+
+- [ ] Activar avisos internos en Ajustes, verificar movimiento/sonido/conexión, desactivar y verificar que no se muestran más. Revisar que no se emiten a estaciones ni sustituyen el historial. Web Push cerrado pendiente.

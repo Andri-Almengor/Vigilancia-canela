@@ -54,7 +54,15 @@ async function issue(res){
   await db.query("INSERT INTO sessions(token_hash,expires_at) VALUES ($1,now()+interval '7 days')",[tokenHash(token,secret)]);
   res.cookie('vc_session',token,{httpOnly:true,secure:production,sameSite:'strict',path:'/',maxAge:604800000});
 }
-const event=(device,type)=>db.query('INSERT INTO activity(device_id,event_type) VALUES($1,$2)',[device,type]).catch(()=>{});
+const alertTypes=new Set(['movimiento_detectado','sonido_detectado','camara_disponible','camara_desconectada']);
+async function publishActivity(device,type){
+ if(!alertTypes.has(type))return;
+ for(const monitor of io.sockets.sockets.values()){
+  if(monitor.data.role!=='monitor'||!monitor.connected)continue;
+  try{if(await validSession(monitor.data.hash)&&monitor.connected&&monitor.data.role==='monitor')monitor.emit('activity:new',{device,type});}catch{}
+ }
+}
+const event=(device,type)=>db.query('INSERT INTO activity(device_id,event_type) VALUES($1,$2)',[device,type]).then(()=>publishActivity(device,type)).catch(()=>{});
 const refresh=()=>io.emit('devices:changed');
 app.get('/health',(_req,res)=>res.json({ok:true}));
 app.get('/api/auth/status',async(req,res)=>{
@@ -212,6 +220,7 @@ io.on('connection',socket=>{
     socket.data.detectionBusy??=new Set();if(socket.data.detectionBusy.has(type))return {recorded:false};socket.data.detectionBusy.add(type);
     try{
      const result=await db.query("INSERT INTO activity(device_id,event_type) SELECT $1,$2 WHERE EXISTS(SELECT 1 FROM devices WHERE id=$1 AND enabled AND CASE WHEN $2='movimiento_detectado' THEN video ELSE microphone END) AND NOT EXISTS(SELECT 1 FROM activity WHERE device_id=$1 AND event_type=$2 AND created_at>now()-interval '60 seconds')",[id,type]);
+     if(result.rowCount===1)publishActivity(id,type).catch(()=>{});
      return {recorded:result.rowCount===1};
     }finally{socket.data.detectionBusy.delete(type);}
   });
