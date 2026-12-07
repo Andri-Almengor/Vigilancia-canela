@@ -43,3 +43,30 @@ jobs:
           name: playwright-results
           path: test-results/
           retention-days: 5
+  windows-desktop:
+    runs-on: windows-2025
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Generate original icon
+        run: node scripts/icons.js
+      - name: Publish portable Windows x64
+        run: dotnet publish desktop/windows/Canela.Desktop.csproj -c Release -r win-x64 --self-contained true -o desktop/windows/publish
+      - name: Test desktop origin and power policy
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "$PWD/desktop/windows/publish/VigilanciaCanela.exe" -ArgumentList '--self-test' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Desktop policy test failed: $($p.ExitCode)" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vigilancia-canela-windows-x64
+          path: desktop/windows/publish/
+          if-no-files-found: error
+          retention-days: 14

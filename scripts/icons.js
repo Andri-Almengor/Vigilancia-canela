@@ -19,3 +19,6 @@ function png(size){
 }
 await mkdir(new URL('../public/icons/',import.meta.url),{recursive:true});
 for(const size of [180,192,512])await writeFile(new URL('../public/icons/icon-'+size+'.png',import.meta.url),png(size));
+
+// Windows ICO wraps the original generated PNG; no new artwork or downloaded assets.
+const icoPng=png(192),icoHeader=Buffer.alloc(22);icoHeader.writeUInt16LE(1,2);icoHeader.writeUInt16LE(1,4);icoHeader[6]=192;icoHeader[7]=192;icoHeader.writeUInt16LE(1,10);icoHeader.writeUInt16LE(32,12);icoHeader.writeUInt32LE(icoPng.length,14);icoHeader.writeUInt32LE(22,18);await writeFile(new URL('../public/icons/canela.ico',import.meta.url),Buffer.concat([icoHeader,icoPng]));

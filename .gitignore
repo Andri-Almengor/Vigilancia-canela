@@ -7,3 +7,7 @@ coverage/
 public/icons/
 playwright-report/
 test-results/
+
+desktop/**/bin/
+desktop/**/obj/
+desktop/**/publish/
