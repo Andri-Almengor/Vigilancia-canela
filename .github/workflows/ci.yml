@@ -168,3 +168,21 @@ jobs:
           name: npm-production-audit
           path: npm-audit.json
           retention-days: 14
+  prepare-stitch-lock:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Resolve local Stitch build and font dependencies
+        run: |
+          npm install --package-lock-only --ignore-scripts --save-dev --save-exact tailwindcss@3.4.17 @tailwindcss/forms@0.5.10 @tailwindcss/container-queries@0.1.1 cheerio@1.1.2 json5@2.2.3 @fontsource/inter @fontsource/plus-jakarta-sans material-symbols
+          node -e "const p=require('./package-lock.json');const old=JSON.parse(require('child_process').execFileSync('git',['show','HEAD:package-lock.json'],{encoding:'utf8'}));const changed=Object.entries(p.packages).filter(([k,v])=>k!==''&&JSON.stringify(v)!==JSON.stringify(old.packages[k]));console.log('STITCH_ROOT '+JSON.stringify(p.packages['']));for(const entry of changed)console.log('STITCH_PACKAGE '+JSON.stringify(entry));console.log('STITCH_REMOVED '+JSON.stringify(Object.keys(old.packages).filter(k=>!(k in p.packages))));"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stitch-candidate-lock
+          path: package-lock.json
+          retention-days: 3
