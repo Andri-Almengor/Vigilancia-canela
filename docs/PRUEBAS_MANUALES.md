@@ -57,3 +57,5 @@ No se han realizado pruebas reales. Marcar solo después de observar resultados.
 - [ ] Marcar Restaurar detección automáticamente, activar, cortar conexión y verificar pausa de captura y recuperación autorizada. Recargar y probar offline. Detener detección y recargar: no debe reactivarse; detener modo cámara borra consentimiento. Comprobar rechazo de permisos, micrófono suspendido, cámara revocada y ausencia de eventos offline.
 
 - [ ] Activar avisos internos en Ajustes, verificar movimiento/sonido/conexión, desactivar y verificar que no se muestran más. Revisar que no se emiten a estaciones ni sustituyen el historial. Web Push cerrado pendiente.
+
+- [ ] Configurar claves VAPID en Render, permitir Web Push en Android y PWA instalada en iPhone; enviar prueba, cerrar monitor y generar movimiento. Verificar preferencias, aviso genérico, apertura de app, baja y caducidad de sesión; probar servidor deshabilitado. No prometer aviso mientras Render no responde.

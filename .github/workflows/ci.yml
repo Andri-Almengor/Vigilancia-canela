@@ -43,21 +43,3 @@ jobs:
           name: playwright-results
           path: test-results/
           retention-days: 5
-  prepare-web-push-lock:
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - name: Resolve exact candidate dependency without changing production manifest
-        run: |
-          npm install --package-lock-only --ignore-scripts --save-exact web-push@3.6.7
-          node -e "const p=require('./package-lock.json'); const original=require('child_process').execFileSync('git',['show','HEAD:package-lock.json'],{encoding:'utf8'}); const old=JSON.parse(original); const changed=Object.fromEntries(Object.entries(p.packages).filter(([k,v])=>k!==''&&JSON.stringify(v)!==JSON.stringify(old.packages[k]))); console.log('WEB_PUSH_LOCK_START'); console.log(JSON.stringify({root:p.packages[''],changed,removed:Object.keys(old.packages).filter(k=>!(k in p.packages))})); console.log('WEB_PUSH_LOCK_END');"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: web-push-candidate-lock
-          path: package-lock.json
-          retention-days: 3

@@ -22,10 +22,15 @@ test('migración, propietario, origen, credenciales de cámara y revocación',as
  for(let i=0;i<80;i++){try{if((await req('/health')).status===200)break;}catch{}await new Promise(r=>setTimeout(r,250));}
  assert.equal((await req('/health')).status,200);
  assert.equal((await req('/api/devices')).status,401);
+ assert.equal((await req('/api/push/config')).status,401);
  assert.equal((await req('/api/auth/setup',{body:{username:'owner',password:'password-test-123',token:setup},origin:'https://evil.test'})).status,403);
  assert.equal((await req('/api/auth/status')).json.setupConfigured,true);
  assert.equal((await req('/api/auth/setup',{body:{username:'owner',password:'password-test-123',token:'b'.repeat(64)}})).status,403);
  const owner=await req('/api/auth/setup',{body:{username:'owner',password:'password-test-123',token:' '+setup+'\n'}});assert.equal(owner.status,200);
+ assert.deepEqual((await req('/api/push/config',{cookie:owner.cookie})).json,{enabled:false,publicKey:null});
+ assert.equal((await req('/api/push/subscribe',{cookie:owner.cookie,body:{}})).status,503);
+ assert.equal((await req('/api/push/status',{cookie:owner.cookie,body:{endpoint:'https://127.0.0.1/internal'}})).status,400);
+ assert.equal((await req('/api/push/unsubscribe',{cookie:owner.cookie,body:{endpoint:'https://fcm.googleapis.com/fcm/send/test-only'}})).status,200);
  assert.equal((await req('/api/auth/setup',{body:{username:'owner',password:'password-test-123',token:setup}})).status,409);
  await assert.rejects(connect(''));
  let camera=await req('/api/devices',{cookie:owner.cookie,body:{name:'Test',video:true,microphone:true,speaker:true}});assert.equal(camera.status,201);
@@ -38,7 +43,7 @@ test('migración, propietario, origen, credenciales de cámara y revocación',as
  assert.equal((await emit(monitor,'detection:event',{kind:'motion'})).ok,false);
  assert.equal((await emit(cam,'detection:event',{kind:'invalid'})).ok,false);
  assert.equal((await emit(cam,'detection:event',{kind:'motion',image:'not-allowed'})).ok,false);
- const liveAlert=new Promise(resolve=>monitor.once('activity:new',resolve));
+ const liveAlert=new Promise(resolve=>{const receive=payload=>{if(payload.type==='movimiento_detectado'){monitor.off('activity:new',receive);resolve(payload);}};monitor.on('activity:new',receive);});
  assert.equal((await emit(cam,'detection:event',{kind:'motion'})).recorded,true);
  assert.deepEqual(await liveAlert,{device:camera.json.id,type:'movimiento_detectado'});
  assert.equal((await emit(cam,'detection:event',{kind:'motion'})).recorded,false);

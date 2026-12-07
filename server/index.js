@@ -11,6 +11,7 @@ import {randomToken,passwordHash,passwordMatches,tokenHash,readCookie,safeEqual,
 import {iceConfig} from './ice.js';
 import {turnBudget,budgetDecision} from './budget.js';
 import {voiceReceiver} from '../public/voice.js';
+import {createPushService,pushConfiguration,endpointSchema,subscriptionSchema} from './push.js';
 
 const production=process.env.NODE_ENV==='production';
 const origin=new URL(process.env.APP_BASE_URL||process.env.RENDER_EXTERNAL_URL||'http://localhost:3000').origin;
@@ -30,6 +31,8 @@ app.use('/api',rateLimit({windowMs:60000,limit:240,standardHeaders:'draft-7',leg
 const loginLimit=rateLimit({windowMs:600000,limit:10,standardHeaders:'draft-7',legacyHeaders:false});
 const io=new Server(server,{maxHttpBufferSize:65536,allowRequest:(req,cb)=>cb(null,sameOrigin(req.headers.origin,origin)),transports:['websocket']});
 const cameras=new Map(),streams=new Map();
+const pushService=createPushService(db,pushConfiguration(process.env,origin));
+if(process.env.PUSH_ENABLED==='true'&&!pushService.enabled)console.warn('[PUSH] Configuración VAPID inválida; notificaciones deshabilitadas');
 const relayEnabled=process.env.TURN_PROVIDER==='cloudflare'&&process.env.TURN_ALLOW_RELAY==='true';
 const relayLimit=turnBudget();
 async function relayUsage(){const r=await db.query("SELECT coalesce(sum(relay_bytes),0)::text AS total FROM usage_sessions WHERE updated_at>=date_trunc('month',now() AT TIME ZONE 'America/Costa_Rica') AT TIME ZONE 'America/Costa_Rica'");return Number(r.rows[0].total);}
@@ -57,6 +60,7 @@ async function issue(res){
 const alertTypes=new Set(['movimiento_detectado','sonido_detectado','camara_disponible','camara_desconectada']);
 async function publishActivity(device,type){
  if(!alertTypes.has(type))return;
+ pushService.notify(device,type).catch(()=>{});
  for(const monitor of io.sockets.sockets.values()){
   if(monitor.data.role!=='monitor'||!monitor.connected)continue;
   try{if(await validSession(monitor.data.hash)&&monitor.connected&&monitor.data.role==='monitor')monitor.emit('activity:new',{device,type});}catch{}
@@ -141,6 +145,32 @@ app.post('/api/devices/:id/disable',auth,async(req,res)=>{
   await db.query('UPDATE device_credentials SET revoked_at=now() WHERE device_id=$1',[id]);
   for(const sock of io.sockets.sockets.values())if(sock.data.cameraIdentity===id)sock.disconnect(true);
   refresh();res.json({ok:true});
+});
+app.get('/api/push/config',auth,(_req,res)=>res.json({enabled:pushService.enabled,publicKey:pushService.publicKey}));
+app.post('/api/push/status',auth,async(req,res)=>{
+ const endpoint=endpointSchema.parse(req.body.endpoint);
+ const row=(await db.query('SELECT motion,sound,presence FROM push_subscriptions WHERE endpoint=$1 AND session_hash=$2',[endpoint,req.sessionHash])).rows[0];
+ res.json({registered:!!row,preferences:row||null});
+});
+app.post('/api/push/subscribe',auth,async(req,res)=>{
+ if(!pushService.enabled)return res.status(503).json({error:'Web Push no está habilitado en el servidor'});
+ const p=subscriptionSchema.parse(req.body),c=await db.connect();
+ try{
+  await c.query('BEGIN');await c.query('SELECT pg_advisory_xact_lock(728142)');
+  await c.query('DELETE FROM sessions WHERE expires_at<now()');
+  const existing=await c.query('SELECT 1 FROM push_subscriptions WHERE endpoint=$1',[p.endpoint]);
+  if(!existing.rowCount&&Number((await c.query('SELECT count(*) AS n FROM push_subscriptions')).rows[0].n)>=8){await c.query('ROLLBACK');return res.status(409).json({error:'Límite de ocho dispositivos con notificaciones. Cierra una sesión antigua.'});}
+  await c.query('INSERT INTO push_subscriptions(endpoint,session_hash,p256dh,auth_secret,motion,sound,presence) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT(endpoint) DO UPDATE SET session_hash=excluded.session_hash,p256dh=excluded.p256dh,auth_secret=excluded.auth_secret,motion=excluded.motion,sound=excluded.sound,presence=excluded.presence,updated_at=now()',[p.endpoint,req.sessionHash,p.keys.p256dh,p.keys.auth,p.preferences.motion,p.preferences.sound,p.preferences.presence]);
+  await c.query('COMMIT');res.json({ok:true});
+ }catch(error){await c.query('ROLLBACK');throw error;}finally{c.release();}
+});
+app.post('/api/push/unsubscribe',auth,async(req,res)=>{
+ const endpoint=endpointSchema.parse(req.body.endpoint);await db.query('DELETE FROM push_subscriptions WHERE endpoint=$1 AND session_hash=$2',[endpoint,req.sessionHash]);res.json({ok:true});
+});
+app.post('/api/push/test',auth,rateLimit({windowMs:60000,limit:3}),async(req,res)=>{
+ const endpoint=endpointSchema.parse(req.body.endpoint);const row=(await db.query('SELECT * FROM push_subscriptions WHERE endpoint=$1 AND session_hash=$2',[endpoint,req.sessionHash])).rows[0];
+ if(!row||!pushService.enabled)return res.status(409).json({error:'Activa primero las notificaciones en este dispositivo'});
+ if(!await pushService.sendOne(row,'test'))return res.status(503).json({error:'No se pudo enviar la prueba. Revisa permisos y suscripción.'});res.json({ok:true});
 });
 app.get('/api/activity',auth,async(_req,res)=>res.json((await db.query("SELECT a.created_at,a.event_type,d.name FROM activity a LEFT JOIN devices d ON d.id=a.device_id WHERE a.created_at>now()-interval '30 days' ORDER BY a.created_at DESC LIMIT 100")).rows));
 app.get('/api/usage',auth,async(_req,res)=>res.json((await db.query("SELECT coalesce(sum(bytes_received),0)::text AS received,coalesce(sum(bytes_sent),0)::text AS sent FROM usage_sessions WHERE started_at>=date_trunc('day',now() AT TIME ZONE 'America/Costa_Rica') AT TIME ZONE 'America/Costa_Rica'")).rows[0]));
