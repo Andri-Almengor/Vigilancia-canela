@@ -37,6 +37,19 @@ jobs:
       - run: npm run test:e2e
         env:
           E2E_DATABASE_URL: postgres://canela:canela_test@127.0.0.1:5432/canela_e2e
+      - name: Create isolated soak database
+        run: PGPASSWORD=canela_test psql -h 127.0.0.1 -U canela -d canela_test -c 'CREATE DATABASE canela_soak'
+      - name: Short resilience smoke test
+        run: npm run test:soak
+        env:
+          SOAK_DATABASE_URL: postgres://canela:canela_test@127.0.0.1:5432/canela_soak
+          SOAK_SECONDS: '90'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: soak-smoke-report
+          path: soak-results/**/soak-report.json
+          retention-days: 14
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

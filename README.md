@@ -85,3 +85,5 @@ Instalador de Windows: CI compila Inno Setup por usuario y produce `vigilancia-c
 Auditoría interna inicial: ciclo de vida WebRTC, límites de colas, cierre de pistas, revalidación de autorización, leases y revisión de dependencias. Ver [AUDITORIA.md](docs/AUDITORIA.md). No equivale a auditoría externa completa.
 
 Seguridad de dependencias: actualizaciones exactas y lockfile npm reproducible para express-rate-limit 8.7.5, ip-address transitivo y zod 4.6.7. CI bloquea hallazgos npm de producción altos/críticos; consulta docs/AUDITORIA.md. Validar CI completa antes de desplegar.
+
+Pruebas de resistencia: CI corta con medios sintéticos y base local aislada; ensayo largo manual 1/4 h y local hasta 24 h. Ver [guía de resistencia](docs/RESISTENCIA.md). Reporta muestras de recursos y recuperación, no mediciones de hardware de producción.

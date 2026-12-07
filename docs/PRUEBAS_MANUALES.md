@@ -77,3 +77,5 @@ No se han realizado pruebas reales. Marcar solo después de observar resultados.
 - [ ] Auditoría de recursos: abrir/cerrar repetidamente video y voz, cambiar de sección, desconectar durante preparación ICE o permisos; comprobar liberación de pistas y que no se reactiven mensajes de voz obsoletos. Medir memoria y CPU en sesiones prolongadas con dispositivo físico.
 
 - [ ] Confirmar que una sesión revocada no puede registrar/renovar/deshabilitar cámaras ni cerrar sesiones ajenas. Windows: activar prevención de suspensión, detener cámara y comprobar liberación; ante fallo prolongado del motor, verificar que no se conserva indefinidamente una solicitud de energía obsoleta. Revisar informes npm/NuGet y versión real del runtime WebView2.
+
+- [ ] Ejecutar ensayo de resistencia aislado según RESISTENCIA.md (1/4/8/24 h). Revisar reporte y tendencia de recursos. En Windows físico medir CPU/RAM de aplicación y WebView2, cámara y voz en redes diferentes, pantalla apagada/bandeja, reinicio Render y reconexión; no equiparar resultados sintéticos a hardware real.

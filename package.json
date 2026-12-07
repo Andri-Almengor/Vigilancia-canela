@@ -16,7 +16,8 @@
     "db:migrate": "node --env-file-if-exists=.env server/migrate.js",
     "test:integration": "node --test tests/integration/*.test.js",
     "test:e2e": "playwright test",
-    "icons:generate": "node scripts/icons.js"
+    "icons:generate": "node scripts/icons.js",
+    "test:soak": "playwright test --config=playwright.soak.config.js"
   },
   "dependencies": {
     "express": "5.1.0",
