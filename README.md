@@ -83,3 +83,5 @@ Recuperación de cuenta (migración 009): desde Ajustes genera voluntariamente u
 Instalador de Windows: CI compila Inno Setup por usuario y produce `vigilancia-canela-installer-windows-x64` además del paquete portable. Instalación/actualización conservan perfil local y no habilitan inicio automáticamente. Desinstalación limpia entrada de inicio propia; conserva datos de usuario intencionalmente. Sin firma ni runtime WebView2 incluido. Ver guía de escritorio.
 
 Auditoría interna inicial: ciclo de vida WebRTC, límites de colas, cierre de pistas, revalidación de autorización, leases y revisión de dependencias. Ver [AUDITORIA.md](docs/AUDITORIA.md). No equivale a auditoría externa completa.
+
+Seguridad de dependencias: actualizaciones exactas y lockfile npm reproducible para express-rate-limit 8.7.5, ip-address transitivo y zod 4.6.7. CI bloquea hallazgos npm de producción altos/críticos; consulta docs/AUDITORIA.md. Validar CI completa antes de desplegar.
