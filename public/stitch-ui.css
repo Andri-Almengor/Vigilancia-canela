@@ -49,3 +49,43 @@ body:has(#stitch-view[data-kind=auth])>header,body:has(#stitch-view[data-kind=au
 #stitch-view[data-kind=activity] .stitch-workspace select{min-width:0;max-width:100%}
 #stitch-view[data-kind=activity] .stitch-workspace article{min-width:0}
 @media(max-width:767px){#stitch-view .stitch-workspace{padding-inline:0}#stitch-view[data-kind=activity] .stitch-workspace article time{max-width:90px;white-space:normal}#stitch-view[data-kind=activity] .stitch-workspace article>div{min-width:0}#stitch-view[data-kind=activity] .stitch-workspace select{width:50%;font-size:12px}#stitch-view[data-kind=settings] .stitch-real-settings button{max-width:100%;overflow-wrap:anywhere}}
+
+#stitch-view .stitch-workspace .player-column,#stitch-view .stitch-camera-host,#stitch-view .stitch-player-host{min-width:0;width:100%}
+#stitch-view .stitch-workspace .overview{margin:0}
+#stitch-view .stitch-workspace .toolbar{margin:0 0 12px}
+#stitch-view .stitch-streams{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+#stitch-view .stitch-streams:empty{display:none}
+#stitch-view .stitch-streams .tile{min-width:0;width:100%}
+#stitch-view .stitch-video-frame{aspect-ratio:16/9;position:relative;overflow:hidden!important}
+#stitch-view .stitch-video-frame video{width:100%;height:100%;object-fit:contain}
+#stitch-view .video-overlay{flex-wrap:wrap;pointer-events:none}
+#stitch-view .video-overlay-meta{max-width:100%;overflow-wrap:anywhere}
+#stitch-view .stitch-streams .tile .body{padding:12px}
+#stitch-view .stitch-streams .tile .actions{display:flex;flex-wrap:wrap;gap:8px}
+#stitch-view .stitch-streams .tile .actions button{min-height:44px;padding:8px 14px;border-radius:999px;border:1px solid #29363f;background:#1a252d}
+#stitch-view .stitch-streams .tile .actions .danger{color:#f87171}
+#stitch-view .stitch-streams .quality-control{flex:1 0 100%;min-width:0}
+#stitch-view .stitch-quality-details{margin-top:8px;color:#94a3b8}
+#stitch-view .stitch-quality-details summary{cursor:pointer;padding:8px 0}
+#stitch-view .stitch-quality-details button{min-height:44px;width:100%;border-radius:10px!important;text-align:left}
+#stitch-view .stitch-quality-details .stitch-quality-selected{outline:1px solid #7be3b3;color:#7be3b3}
+#stitch-view .stitch-zoom-controls{min-width:0}
+#stitch-view .stitch-zoom-controls button{border:1px solid #29363f;border-radius:999px;padding:6px;background:#1a252d;min-height:40px}
+#stitch-view .voice-panel{padding:16px;min-width:0}
+#stitch-view .voice-panel button{padding:8px 12px;min-height:44px;border:1px solid #29363f;border-radius:12px;background:#1a252d}
+#stitch-view .voice-panel .talk{background:#7be3b3;color:#10291e}
+#stitch-view .voice-panel .talk.active{outline:3px solid #7be3b3;outline-offset:4px}
+#stitch-view .voice-panel .talk:disabled{opacity:.45}
+#stitch-view .stitch-voice-host{padding:0}
+#stitch-view .stitch-voice-host .talk{width:96px;height:96px;min-width:96px;border-radius:50%;display:grid;place-items:center;margin:0;padding:0}
+#stitch-view .stitch-voice-host .talk-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#stitch-view .stitch-voice-host .talk-icon{display:grid;place-items:center;width:40px;height:40px;background:transparent;margin:0}
+#stitch-view .stitch-voice-host .talk-icon svg{width:36px;height:36px}
+#stitch-view .camera-list{min-width:0;padding:0;background:transparent;border:0}
+#stitch-view .camera-list .device{min-width:0;padding:12px;border:1px solid #29363f;border-radius:14px;margin:0 0 10px;background:#121a21}
+#stitch-view .camera-list .device button{border:1px solid #29363f;border-radius:999px;padding:8px 14px;background:#1a252d}
+#stitch-view .camera-list .device .primary{background:#7be3b3;color:#10291e}
+#stitch-view .camera-list .device .danger{color:#f87171}
+#stitch-view .stitch-original-loading{height:auto;min-height:140px;animation:none;background:none}
+#stitch-view .stitch-original-loading section{width:100%;min-height:140px}
+@media(max-width:767px){#stitch-view .stitch-streams{grid-template-columns:minmax(0,1fr)}#stitch-view .stitch-voice-host section{padding:0}#stitch-view .stitch-camera-host{padding:0}#stitch-view .stitch-camera-pill{min-width:180px}#stitch-view .stitch-workspace .toolbar button{min-width:0;white-space:normal}#stitch-view .stitch-streams .tile .actions{display:grid;grid-template-columns:1fr 1fr}#stitch-view .stitch-streams .quality-control{grid-column:1/-1}#stitch-view .stitch-streams .tile .actions button{padding:6px 9px}#stitch-view .stitch-voice-host .talk{max-width:96px}}

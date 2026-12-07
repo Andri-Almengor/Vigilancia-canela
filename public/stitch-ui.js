@@ -184,3 +184,102 @@ export function renderStitchSettings(root,groups,logout){
  if(originalLogout)labeledButton(logout,originalLogout);else main.append(logout);
  root.replaceChildren(wrapper);
 }
+
+function originalSection(name){
+ const {body}=mount(name,'fragment');return body.querySelector('main');
+}
+function liveSource(multi=false){return (multi?'multic_mara_y_calidad':'en_vivo')+(narrow()?'_m_vil':'_escritorio');}
+export function renderStitchLive(root,{multi,toggle}){
+ const mobile=narrow(),name=liveSource(multi),{wrapper,main}=workspace(name,multi?'multi':'live');
+ const player=root.querySelector('.player-column'),voice=root.querySelector('.voice-panel'),cams=root.querySelector('.camera-list'),tools=root.querySelector('.toolbar'),summary=root.querySelector('.overview');
+ const talk=voice.querySelector('#talk-button'),prepare=voice.querySelector('.prepare-mic'),target=voice.querySelector('#voice-target'),tap=voice.querySelector('.tap-talk'),progress=voice.querySelector('#voice-progress');
+ const liveMain=multi?originalSection(liveSource()):main;
+ const originalSections=[...liveMain.querySelectorAll(':scope > section')];
+ // Exact mobile voice card, with all interactive elements retained from the live application.
+ if(mobile){
+  const voiceSection=originalSections[2],slot=voiceSection.querySelector('#btn-ptt'),prepSlot=voiceSection.querySelector('#btn-prep-mic');
+  const card=slot.closest('.bg-surface-secondary'),targetSlot=voiceSection.querySelector('#voice-receptor').parentElement;
+  target.className=targetSlot.className;targetSlot.replaceWith(target);
+  const caption=voiceSection.querySelector('#ptt-title');caption.removeAttribute('id');caption.textContent='Mantén pulsado para hablar';
+  talk.className+=' '+slot.className;talk.setAttribute('aria-label','Mantener pulsado para hablar');slot.replaceWith(talk);
+  labeledButton(prepare,prepSlot);card.append(tap,progress);
+  voice.replaceChildren(voiceSection);voice.classList.remove('panel');voice.classList.add('stitch-voice-host');
+ }
+ const display=player.querySelector('#streams');display.classList.add('stitch-streams');
+ const title=main.querySelector('h1')||document.createElement('h1');title.textContent=multi?'Multicámara':'En vivo';
+ if(!title.className)title.className='font-headline-sm text-headline-sm text-text-primary';
+ const heading=title.parentElement&&title.parentElement.querySelector('p')?title.parentElement:document.createElement('div');
+ if(!heading.contains(title))heading.append(title);
+ for(const p of heading.querySelectorAll('p'))p.textContent='Monitoreo privado en tiempo real.';
+ const layout=mobile?main:main.querySelector('section.lg\\:col-span-9')?.parentElement||main.querySelector(':scope > section');
+ // Keep only original structural containers, never the prototype video, captions or actions.
+ if(!mobile&&!multi&&layout&&layout!==main){
+  const primary=layout.querySelector('section'),secondary=layout.querySelector('aside');
+  if(primary&&secondary){primary.replaceChildren(player,voice);secondary.replaceChildren(cams);main.replaceChildren(heading,tools,summary,layout);}
+  else main.replaceChildren(heading,tools,summary,player,cams,voice);
+ }else if(!mobile&&multi&&layout&&layout!==main){
+  const first=layout.firstElementChild,second=first.nextElementSibling;
+  if(first&&second){first.replaceChildren(player);second.replaceChildren(cams);main.replaceChildren(heading,tools,summary,layout,voice);}
+  else main.replaceChildren(heading,tools,summary,player,cams,voice);
+ }else{
+  const primary=multi?main.querySelector('section'):originalSections[0];
+  const secondary=multi?primary.nextElementSibling:originalSections[1];
+  primary.replaceChildren(player);primary.classList.remove('aspect-video','overflow-hidden','group','relative');primary.classList.add('stitch-player-host');
+  secondary.replaceChildren(cams);secondary.classList.remove('flex','items-center','justify-between');secondary.classList.add('stitch-camera-host');
+  main.replaceChildren(heading,tools,summary,primary,secondary,voice);
+ }
+ tools.append(toggle);root.replaceChildren(wrapper);
+}
+export function styleStitchTile(tile,multi=false){
+ const viewport=tile.querySelector('.video-viewport'),body=tile.querySelector('.body'),viewer=tile.querySelector('.video-viewer');
+ if(!viewport||!viewer||!body)return;
+ const mobile=narrow(),live=originalSection(liveSource()),prototype=mobile?live.querySelector('section'):live.querySelector('#player-container');
+ const frameClasses=prototype.className;viewport.classList.add(...frameClasses.split(/\s+/).filter(Boolean));
+ viewport.classList.remove('overflow-hidden');viewport.classList.add('stitch-video-frame');
+ const actualOverlay=viewport.querySelector('.video-overlay'),realBadge=actualOverlay.querySelector('.video-live-badge'),realMeta=actualOverlay.querySelector('.video-overlay-meta');
+ const badgeSample=[...prototype.querySelectorAll('span')].find(n=>n.textContent.trim()==='EN VIVO');
+ const metaSample=mobile?prototype.querySelector('#active-camera-label'):[...prototype.querySelectorAll('span')].find(n=>n.textContent.trim()==='Habitación de Canela');
+ if(badgeSample&&metaSample){
+  const badgeFrame=badgeSample.parentElement.cloneNode(true);badgeFrame.querySelectorAll('span').forEach(n=>{if(n.textContent.trim()==='EN VIVO'){realBadge.className+=' '+n.className;n.replaceWith(realBadge);}else n.remove();});
+  const metaFrame=metaSample.parentElement.cloneNode(false);realMeta.className+=' '+metaSample.className;metaFrame.append(realMeta);
+  actualOverlay.replaceChildren(badgeFrame,metaFrame);
+ }
+ const controls=body.querySelector('.actions'),listen=[...controls.querySelectorAll('button')].find(b=>b.textContent==='Escuchar'),stop=[...controls.querySelectorAll('button')].find(b=>b.textContent==='Detener'),voice=viewer.querySelector('.video-voice-shortcut'),zoom=viewer.querySelector('.zoom-controls');
+ const listenSlot=prototype.querySelector(mobile?'#btn-audio':'#listen-btn'),stopSlot=prototype.querySelector(mobile?'#btn-stop':'#stop-stream-btn'),talkSlot=prototype.querySelector('#talk-btn');
+ if(listen&&listenSlot)listen.classList.add(...listenSlot.className.split(/\s+/).filter(Boolean));
+ if(stop&&stopSlot)stop.classList.add(...stopSlot.className.split(/\s+/).filter(Boolean));
+ if(voice&&talkSlot)voice.classList.add(...talkSlot.className.split(/\s+/).filter(Boolean));
+ const quality=controls.querySelector('.quality-control');
+ if(quality){const select=quality.querySelector('select');const panel=makeQualityPanel(select);quality.append(panel);}
+ if(zoom)zoom.classList.add('stitch-zoom-controls');
+}
+function makeQualityPanel(select){
+ const mobile=narrow(),name=liveSource(true),{body}=mount(name,'quality'),sample=mobile?body.querySelector('.quality-option')?.closest('[role="radiogroup"]')||body.querySelector('.quality-option')?.parentElement:body.querySelector('#quality-panel [role="radiogroup"]');
+ const sourceOptions=[...body.querySelectorAll('.quality-option')];
+ const details=document.createElement('details');details.className='stitch-quality-details';
+ const summary=document.createElement('summary');summary.textContent='Calidad de transmisión';details.append(summary);
+ const list=sample?.cloneNode(false)||document.createElement('div');list.removeAttribute('id');list.setAttribute('role','group');list.setAttribute('aria-label','Perfiles de calidad');
+ const entries=[...select.options];
+ for(const opt of entries){
+  const match=sourceOptions.find(n=>opt.value==='auto'?n.textContent.includes('Automática'):n.textContent.includes(opt.value+'p'));
+  const node=(match||sourceOptions[0]).cloneNode(true);node.removeAttribute('id');node.removeAttribute('data-quality');node.removeAttribute('data-pill');node.type='button';
+  if(!match)node.textContent=opt.textContent;node.dataset.profile=opt.value;
+  node.onclick=()=>{select.value=opt.value;select.dispatchEvent(new Event('change'));details.open=false;paint();};list.append(node);
+ }
+ function paint(){for(const node of list.querySelectorAll('button')){const selected=node.dataset.profile===select.value;node.setAttribute('aria-pressed',String(selected));node.classList.toggle('stitch-quality-selected',selected);const icon=node.querySelector('.check-icon');if(icon)icon.textContent=selected?'check_circle':'radio_button_unchecked';}}
+ select.addEventListener('change',paint);paint();details.append(list);return details;
+}
+export function styleStitchLiveCamera(row,multi=false){
+ const mobile=narrow(),main=originalSection(liveSource(multi)),sample=multi?(mobile?main.querySelectorAll('section')[1]:main.querySelector('section').children[1]):(mobile?main.querySelector('.cam-pill'):main.querySelector('aside').firstElementChild);
+ if(!sample)return;
+ if(!mobile||multi)row.classList.add(...sample.className.split(/\s+/).filter(Boolean));
+ else row.classList.add('stitch-camera-pill');
+}
+export function styleStitchLoading(node){
+ const {body}=mount(narrow()?'estados_especiales_y_carga_m_vil':'estados_especiales_y_carga_escritorio','special');
+ const sample=body.querySelector('main section');if(!sample)return;
+ node.classList.add('stitch-original-loading');
+ const clone=sample.cloneNode(true);clone.querySelectorAll('h2,h3,p').forEach(n=>n.remove());clone.querySelectorAll('button,a,img').forEach(n=>n.remove());
+ for(const span of clone.querySelectorAll('span'))if(span.textContent.trim()&&!/cargando/i.test(span.textContent))span.remove();
+ node.replaceChildren(clone);
+}

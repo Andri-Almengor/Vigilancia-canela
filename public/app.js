@@ -1,5 +1,5 @@
 import {api,emit,Peer,readStats,delta} from './rtc.js';
-import {renderStitchAuth,renderStitchStation,renderStitchDevices,renderStitchActivity,renderStitchSettings} from './stitch-ui.js';
+import {renderStitchAuth,renderStitchStation,renderStitchDevices,renderStitchActivity,renderStitchSettings,renderStitchLive,styleStitchTile,styleStitchLiveCamera,styleStitchLoading} from './stitch-ui.js';
 import {adapt,applyQuality} from './quality.js';
 import {retryDelay,recoveryAction,mediaStall} from './recovery.js';
 import {attachZoom} from './zoom.js';
@@ -21,6 +21,7 @@ let liveAlerts=false,alertTimes=new Map();try{liveAlerts=localStorage.getItem('v
 let detector=null,detectionStatus='Desactivada',detectionConfig={motion:false,sound:false,sensitivity:60,resume:false};
 let stationBlocked='',stationBootRetry=null,stationBootAttempt=0,bootGeneration=0,stationPreference=null;
 let stationReady=false,stationRetry=null,handshakeRetry=null,handshakeSince=0,handshakeAttempts=0,stationSince=0,stationAttempt=0,stationLastReady=null,stationReconnects=0,monitorRecoveries=0;
+let multiView=false;
 let currentMode='auto',ownerAuthenticated=false,registeredCamera=null,connectionMode='monitor',installPrompt=null,wakeLock=null,wakeRequested=false;
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
 const button=(text,fn,cls)=>{const b=el('button',text,cls);b.type='button';b.onclick=async()=>{try{await fn();}catch(e){notify(e.message);}};return b;};
@@ -244,7 +245,7 @@ function render(){
  });prepare.classList.add('prepare-mic');
  const tap=makeTapTalk('Tocar para hablar'),progress=el('p','Micrófono apagado','small voice-progress');progress.id='voice-progress';progress.setAttribute('aria-live','polite');
  add(voice,description,talk,tap,prepare,progress,el('span','Mantén pulsado o toca para hablar y vuelve a tocar para detener. La voz por toque termina automáticamente a los 60 segundos.','small'));layout.append(voice);
- const cams=panel('Mis cámaras');const ls=el('div');ls.id='live-list';cams.append(ls);cams.classList.add('camera-list');layout.append(cams);renderLiveList();
+ const cams=panel('Mis cámaras');const ls=el('div');ls.id='live-list';cams.append(ls);cams.classList.add('camera-list');layout.append(cams);renderStitchLive(root,{multi:multiView,toggle:button(multiView?'Vista en vivo':'Multicámara y calidad',()=>{if(ptt)stopTalk();multiView=!multiView;render();})});renderLiveList();
 }
 function renderLiveList(){
  const list=document.querySelector('#live-list'),availability=document.querySelector('#availability');if(!list)return;
@@ -257,7 +258,7 @@ function renderLiveList(){
  if(ptt&&(!target?.online||target.id!==ptt.targetId||!socket?.connected))stopTalk();
  syncVoiceControls();
  const scrollPosition=list.scrollLeft;list.replaceChildren();
- if(!devicesReady){availability.textContent='Cargando cámaras…';for(const id of ['count-online','count-active','count-total']){const n=document.getElementById(id);if(n)n.textContent='—';}if(empty){empty.hidden=true;}list.append(skeletonRows(3));const player=document.querySelector('.player-column');if(player&&!player.querySelector('.player-loading')&&!peers.size){const placeholder=el('div',undefined,'player-loading skeleton sk-video');placeholder.setAttribute('aria-label','Cargando cámaras');player.append(placeholder);}return;}
+ if(!devicesReady){availability.textContent='Cargando cámaras…';for(const id of ['count-online','count-active','count-total']){const n=document.getElementById(id);if(n)n.textContent='—';}if(empty){empty.hidden=true;}list.append(skeletonRows(3));const player=document.querySelector('.player-column');if(player&&!player.querySelector('.player-loading')&&!peers.size){const placeholder=el('div',undefined,'player-loading skeleton sk-video');placeholder.setAttribute('aria-label','Cargando cámaras');styleStitchLoading(placeholder);player.append(placeholder);}return;}
  document.querySelector('.player-loading')?.remove();if(devicesError){if(empty)empty.hidden=true;list.append(el('p',devicesError,'error'),button('Reintentar',refresh));return;}
  if(!devices.length){list.append(el('p','Todavía no tienes cámaras. Registra un dispositivo y activa su modo cámara.'));return;}
  for(const d of devices){
@@ -271,7 +272,7 @@ function renderLiveList(){
    if(intent){if(!intent.id&&!intent.busy)actions.append(el('span','Recuperando conexión · '+intent.attempt+'/6','small'));actions.append(button(intent.id?'Detener '+(kind==='video'?'video':'audio'):'Cancelar reconexión',()=>forgetIntent(intent),'danger'));}
    else{const b=button(caption,()=>watch(d,kind),kind==='video'?'primary':undefined);b.disabled=!d.online;actions.append(b);}
   }
-  add(row,title,actions);list.append(row);
+  add(row,title,actions);styleStitchLiveCamera(row,multiView);list.append(row);
  }
  list.scrollLeft=scrollPosition;
 }
@@ -533,7 +534,7 @@ async function watch(d,kind,retry){
    select.onchange=async()=>{p.profile=select.value;intent.profile=select.value;p.adaptive={level:select.value==='auto'?'480':select.value,bad:0,good:0,changedAt:performance.now()};try{await emit(socket,'stream:quality',{id,level:p.adaptive.level});}catch(e){notify(e.message);}};
    const quality=label('Calidad objetivo',select);quality.classList.add('quality-control');controls.append(quality);
   }
-  const streamHeading=el('div',undefined,'stream-heading');streamHeading.append(el('h3',d.name),state);if(kind==='video'){tile.classList.add('video-tile');const detail=el('details',undefined,'stream-diagnostics');detail.append(el('summary','Detalles de transmisión'),stats);add(body,streamHeading,controls,detail);}else add(body,streamHeading,stats,controls);add(tile,visual,body);document.querySelector('#streams')?.append(tile);
+  const streamHeading=el('div',undefined,'stream-heading');streamHeading.append(el('h3',d.name),state);if(kind==='video'){tile.classList.add('video-tile');const detail=el('details',undefined,'stream-diagnostics');detail.append(el('summary','Detalles de transmisión'),stats);add(body,streamHeading,controls,detail);}else add(body,streamHeading,stats,controls);add(tile,visual,body);styleStitchTile(tile,multiView);document.querySelector('#streams')?.append(tile);
   peers.set(id,p);p.connectTimer=setTimeout(()=>closePeer(id,true,true),25000);drain(id,p);await p.offer(kind);
   if(p.closed)throw new Error('Sesión cerrada');
   if(kind==='video'&&p.profile!=='auto')emit(socket,'stream:quality',{id,level:p.adaptive.level}).catch(()=>{});
