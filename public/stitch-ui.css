@@ -89,3 +89,14 @@ body:has(#stitch-view[data-kind=auth])>header,body:has(#stitch-view[data-kind=au
 #stitch-view .stitch-original-loading{height:auto;min-height:140px;animation:none;background:none}
 #stitch-view .stitch-original-loading section{width:100%;min-height:140px}
 @media(max-width:767px){#stitch-view .stitch-streams{grid-template-columns:minmax(0,1fr)}#stitch-view .stitch-voice-host section{padding:0}#stitch-view .stitch-camera-host{padding:0}#stitch-view .stitch-camera-pill{min-width:180px}#stitch-view .stitch-workspace .toolbar button{min-width:0;white-space:normal}#stitch-view .stitch-streams .tile .actions{display:grid;grid-template-columns:1fr 1fr}#stitch-view .stitch-streams .quality-control{grid-column:1/-1}#stitch-view .stitch-streams .tile .actions button{padding:6px 9px}#stitch-view .stitch-voice-host .talk{max-width:96px}}
+
+#stitch-nav .material-symbols-outlined,.stitch-state-scope .material-symbols-outlined{font-family:"Material Symbols Outlined";font-weight:400;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;display:inline-block;white-space:nowrap;font-feature-settings:"liga"}
+#stitch-nav button{white-space:nowrap;min-width:0}
+#stitch-nav button[aria-current=page]{background:#1a252d;color:#7be3b3}
+#stitch-view .stitch-state-card{margin:10px 0;min-width:0;overflow-wrap:anywhere}
+#stitch-view .stitch-state-card button,.stitch-state-card button{min-height:44px;padding:8px 12px;border-radius:10px}
+#stitch-view .stitch-state-card p{margin:4px 0}
+#stitch-view .stitch-state-card h2,#stitch-view .stitch-state-card h3{font-weight:600}
+.stitch-unscoped-state{border:1px solid #dfba62;padding:12px;border-radius:12px;margin:12px 0}
+.stitch-unscoped-state h2,.stitch-unscoped-state h3{font-size:16px}
+@media(max-width:1024px){#stitch-nav button{flex-direction:column;gap:2px;flex:1;min-width:0;font-size:12px}}

@@ -28,7 +28,7 @@ for(const entry of manifest.files){
  raw.push({raw:body.toString(),extension:'html'});
 }
 if(Object.keys(templates).length!==18)throw Error('Expected 18 original screens');
-const config={darkMode:'class',important:'#stitch-view',content:[...raw,'./public/stitch-ui.js'],theme:{extend},corePlugins:{preflight:false},plugins:[forms({strategy:'class'}),containers]};
+const config={darkMode:'class',important:':is(#stitch-view,#stitch-nav,.stitch-state-scope)',content:[...raw,'./public/stitch-ui.js'],theme:{extend},corePlugins:{preflight:false},plugins:[forms({strategy:'class'}),containers]};
 const css=await postcss([tailwind(config)]).process('@tailwind components;\n@tailwind utilities;',{from:undefined});
 const fonts=[];
 for(const [pkg,family,weights] of [['inter','Inter',[400,500,600]],['plus-jakarta-sans','Plus Jakarta Sans',[500,600,700]]]){

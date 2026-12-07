@@ -1,5 +1,5 @@
 import {api,emit,Peer,readStats,delta} from './rtc.js';
-import {renderStitchAuth,renderStitchStation,renderStitchDevices,renderStitchActivity,renderStitchSettings,renderStitchLive,styleStitchTile,styleStitchLiveCamera,styleStitchLoading} from './stitch-ui.js';
+import {renderStitchAuth,renderStitchStation,renderStitchDevices,renderStitchActivity,renderStitchSettings,renderStitchLive,styleStitchTile,styleStitchLiveCamera,styleStitchLoading,stitchState,showStitchMicPermission,applyStitchNavigation} from './stitch-ui.js';
 import {adapt,applyQuality} from './quality.js';
 import {retryDelay,recoveryAction,mediaStall} from './recovery.js';
 import {attachZoom} from './zoom.js';
@@ -209,7 +209,7 @@ function navbar(){
   const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',paths[key]);svg.append(path);glyph.append(svg);b.prepend(glyph);
   if(screen===key)b.setAttribute('aria-current','page');nav.append(b);
  }
- const privacy=el('div',undefined,'sidebar-footer');privacy.append(el('strong','Monitoreo privado'),el('small','Sin grabaciones'));nav.append(privacy);document.body.append(nav);
+ const privacy=el('div',undefined,'sidebar-footer');privacy.append(el('strong','Monitoreo privado'),el('small','Sin grabaciones'));nav.append(privacy);applyStitchNavigation(nav,screen);document.body.append(nav);
 }
 function render(){
  renderVersion++;const changed=previousPage!==screen;previousPage=screen;document.body.dataset.page=screen;root.classList.toggle('page-enter',changed);root.replaceChildren();navbar();
@@ -240,8 +240,10 @@ function render(){
  talk.onkeyup=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();stopTalk();}};
  const prepare=button(micPrepared?'Micrófono preparado · volver a probar':'Preparar micrófono',async()=>{
   if(ptt)return;
-  const media=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
-  media.getTracks().forEach(t=>t.stop());micPrepared=true;prepare.textContent='Micrófono preparado · volver a probar';notify('Permiso de micrófono concedido. Ahora mantén pulsado para hablar.');
+  try{
+   const media=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
+   media.getTracks().forEach(t=>t.stop());micPrepared=true;prepare.textContent='Micrófono preparado · volver a probar';root.querySelector('[data-stitch-state="mic"]')?.remove();notify('Permiso de micrófono concedido. Ahora mantén pulsado para hablar.');
+  }catch(e){if(e.name==='NotAllowedError')showStitchMicPermission(root,button('Volver a solicitar permiso',()=>prepare.click()));else throw e;}
  });prepare.classList.add('prepare-mic');
  const tap=makeTapTalk('Tocar para hablar'),progress=el('p','Micrófono apagado','small voice-progress');progress.id='voice-progress';progress.setAttribute('aria-live','polite');
  add(voice,description,talk,tap,prepare,progress,el('span','Mantén pulsado o toca para hablar y vuelve a tocar para detener. La voz por toque termina automáticamente a los 60 segundos.','small'));layout.append(voice);
@@ -260,7 +262,7 @@ function renderLiveList(){
  const scrollPosition=list.scrollLeft;list.replaceChildren();
  if(!devicesReady){availability.textContent='Cargando cámaras…';for(const id of ['count-online','count-active','count-total']){const n=document.getElementById(id);if(n)n.textContent='—';}if(empty){empty.hidden=true;}list.append(skeletonRows(3));const player=document.querySelector('.player-column');if(player&&!player.querySelector('.player-loading')&&!peers.size){const placeholder=el('div',undefined,'player-loading skeleton sk-video');placeholder.setAttribute('aria-label','Cargando cámaras');styleStitchLoading(placeholder);player.append(placeholder);}return;}
  document.querySelector('.player-loading')?.remove();if(devicesError){if(empty)empty.hidden=true;list.append(el('p',devicesError,'error'),button('Reintentar',refresh));return;}
- if(!devices.length){list.append(el('p','Todavía no tienes cámaras. Registra un dispositivo y activa su modo cámara.'));return;}
+ if(!devices.length){list.append(stitchState('empty',{action:button('Registrar esta computadora',()=>setPage('camera'))}));return;}
  for(const d of devices){
   const row=el('div',undefined,'device live-camera-card'),title=el('div'),actions=el('div',undefined,'actions');row.classList.toggle('is-available',d.online);
   title.classList.add('device-title');const presence=el('span',d.online?'Disponible':d.enabled?'Sin conexión':'Deshabilitada',d.online?'online presence':'offline presence');
@@ -273,6 +275,9 @@ function renderLiveList(){
    else{const b=button(caption,()=>watch(d,kind),kind==='video'?'primary':undefined);b.disabled=!d.online;actions.append(b);}
   }
   add(row,title,actions);styleStitchLiveCamera(row,multiView);list.append(row);
+  const recovering=[...intents.values()].find(i=>i.device===d.id&&!i.id&&!i.busy&&i.recoverySince);
+  if(recovering)list.append(stitchState('reconnect',{name:d.name,message:'Restableciendo el enlace privado. Intento '+recovering.attempt+' de 6; puedes cancelar la reconexión.'}));
+  else if(!d.online&&d.enabled)list.append(stitchState('offline',{name:d.name,message:d.last_seen_at?'Última conexión: '+new Date(d.last_seen_at).toLocaleString('es-CR',{timeZone:'America/Costa_Rica'}):'Comprueba que la computadora esté encendida y conectada a Internet.',action:button('Actualizar estado',refresh)}));
  }
  list.scrollLeft=scrollPosition;
 }
@@ -333,10 +338,16 @@ function renderCamera(){
  }else{
   add(p,label('Nombre',name),label(' Cámara habilitada ',video),label(' Micrófono habilitado ',mic),label(' Bocinas habilitadas ',speaker),test,label('Cámara física',videoSelect),label('Micrófono físico',micSelect),sound,box,el('p','La vista previa se cierra a los seis segundos. Después, la cámara se utiliza bajo demanda.'),activate);root.append(p);
   if(registeredCamera?.expires_at){
+   const expires=new Date(registeredCamera.expires_at);
+   if(expires.getTime()>Date.now()&&expires.getTime()-Date.now()<86400000){
+    const expiry=stitchState('expiry',{message:'La autorización local vence el '+expires.toLocaleString('es-CR',{timeZone:'America/Costa_Rica'})+'. Renueva con la contraseña del propietario.',action:button(ownerAuthenticated?'Ir a renovación':'Iniciar sesión como propietario',()=>{if(ownerAuthenticated)root.querySelector('.renewal-panel input')?.focus();else authForm(false);})});
+    // This fragment is mounted in the scoped template wrapper below.
+    expiry.classList.add('stitch-unscoped-state');p.append(expiry);
+   }
    p.append(el('p','Credencial vigente hasta '+new Date(registeredCamera.expires_at).toLocaleString('es-CR',{timeZone:'America/Costa_Rica'})));
    if(ownerAuthenticated){
     const renewal=panel('Renovar autorización local'),password=input('password','Contraseña actual del propietario');
-    password.autocomplete='current-password';
+    renewal.classList.add('renewal-panel');password.autocomplete='current-password';
     const renew=button('Renovar por 30 días',async()=>{
      renew.disabled=true;
      try{const result=await api('/devices/'+registeredCamera.id+'/renew-credential',{password:password.value});registeredCamera.expires_at=result.expires_at;password.value='';render();notify('Credencial renovada. La anterior ya no es válida.');}
@@ -629,7 +640,7 @@ async function startTalk(b,mode='hold'){
    }else if(state==='failed'||state==='disconnected'||state==='closed')stopTalk();
   });
   p.kind='talk';peers.set(id,p);drain(id,p);await p.offer('talk',track);if(!p.closed&&ptt===attempt)startStats(p);
- }catch(e){if(ptt===attempt){stopTalk();notify(e.name==='NotAllowedError'?'Permite el micrófono del teléfono y pulsa Preparar micrófono.':e.message);}}
+ }catch(e){if(ptt===attempt){stopTalk();if(e.name==='NotAllowedError'){showStitchMicPermission(root,button('Volver a solicitar permiso',()=>root.querySelector('.prepare-mic')?.click()));}else notify(e.message);}}
 }
 function resetTalk(a){
  ptt=null;if(a.track){a.track.enabled=false;a.track.stop();}clearInterval(a.timer);clearTimeout(a.connectTimeout);clearTimeout(a.maxTimer);a.button.classList.remove('active');

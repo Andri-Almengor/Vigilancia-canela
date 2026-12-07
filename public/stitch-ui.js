@@ -169,7 +169,7 @@ function specialCard(kind,action,callback){
  const name=narrow()?'estados_especiales_y_carga_m_vil':'estados_especiales_y_carga_escritorio';
  const {body}=mount(name,'special'),sections=body.querySelectorAll('main section'),index={loading:0,reconnect:1,mic:2,offline:3,expiry:4,empty:5}[kind];
  const card=sections[index].cloneNode(true);
- if(action){const slot=card.querySelector('button');if(slot){action.onclick=callback;labeledButton(action,slot);}}
+ if(action){const slot=card.querySelector('button');if(slot){if(callback)action.onclick=callback;labeledButton(action,slot);}}
  return card;
 }
 export function renderStitchSettings(root,groups,logout){
@@ -201,7 +201,7 @@ export function renderStitchLive(root,{multi,toggle}){
   const card=slot.closest('.bg-surface-secondary'),targetSlot=voiceSection.querySelector('#voice-receptor').parentElement;
   target.className=targetSlot.className;targetSlot.replaceWith(target);
   const caption=voiceSection.querySelector('#ptt-title');caption.removeAttribute('id');caption.textContent='Mantén pulsado para hablar';
-  talk.className+=' '+slot.className;talk.setAttribute('aria-label','Mantener pulsado para hablar');slot.replaceWith(talk);
+  talk.className+=' '+slot.className;slot.replaceWith(talk);
   labeledButton(prepare,prepSlot);card.append(tap,progress);
   voice.replaceChildren(voiceSection);voice.classList.remove('panel');voice.classList.add('stitch-voice-host');
  }
@@ -282,4 +282,33 @@ export function styleStitchLoading(node){
  const clone=sample.cloneNode(true);clone.querySelectorAll('h2,h3,p').forEach(n=>n.remove());clone.querySelectorAll('button,a,img').forEach(n=>n.remove());
  for(const span of clone.querySelectorAll('span'))if(span.textContent.trim()&&!/cargando/i.test(span.textContent))span.remove();
  node.replaceChildren(clone);
+}
+
+export function stitchState(kind,{name='',message='',action}={}){
+ const card=specialCard(kind,action);
+ card.classList.add('stitch-state-card');card.dataset.stitchState=kind;
+ if(kind==='offline'){const h=card.querySelector('h3')||card.querySelector('h2');h.textContent=name+' · Sin conexión';}
+ if(kind==='reconnect'){const h=narrow()?card.querySelector('h2'):card.querySelector('p');h.textContent='Reconectando con '+name+'…';}
+ if(message){const ps=card.querySelectorAll('p');if(ps.length)ps[ps.length-1].textContent=message;}
+ return card;
+}
+export function showStitchMicPermission(root,retry){
+ const host=root.querySelector('.voice-panel')||root;
+ host.querySelector('[data-stitch-state="mic"]')?.remove();
+ const card=stitchState('mic',{action:retry});card.setAttribute('role','alert');host.append(card);
+}
+export function applyStitchNavigation(nav,screen){
+ const {body}=mount(liveSource(),'navigation'),original=body.querySelector('nav');
+ if(!original)return;
+ const links=[...original.querySelectorAll('a')],buttons=[...nav.querySelectorAll('button')];
+ if(links.length!==buttons.length)return;
+ nav.id='stitch-nav';nav.classList.add('dark');
+ const keys=['live','devices','activity','settings'];
+ for(let i=0;i<buttons.length;i++){
+  const b=buttons[i],link=links[i],isActive=screen===keys[i];
+  b.className=(isActive?links[0]:links[1]).className;
+  b.replaceChildren(...[...link.childNodes].map(n=>n.cloneNode(true)));
+  for(const icon of b.querySelectorAll('.material-symbols-outlined'))icon.setAttribute('aria-hidden','true');
+  if(isActive)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
+ }
 }

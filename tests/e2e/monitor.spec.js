@@ -36,6 +36,13 @@ test('propietario, cámara local y monitor móvil con video WebRTC real de dispo
   await monitor.getByRole('button',{name:'Ver',exact:true}).click();
   await expect.poll(async()=>monitor.locator('video').evaluate(v=>v.videoWidth),{timeout:35000}).toBeGreaterThan(0);
   await expect(monitor.locator('.video-loading')).toHaveCount(0);
+  await expect(monitor.locator('#stitch-view')).toHaveAttribute('data-stitch-source',/en_vivo_/);
+  await monitor.getByRole('button',{name:'Multicámara y calidad',exact:true}).click();
+  await expect(monitor.locator('#stitch-view')).toHaveAttribute('data-stitch-source',/multic_mara_y_calidad_/);
+  await expect.poll(()=>monitor.locator('video').evaluate(v=>v.videoWidth)).toBeGreaterThan(0);
+  await monitor.getByRole('button',{name:'Vista en vivo',exact:true}).click();
+  await expect(monitor.locator('#stitch-view')).toHaveAttribute('data-stitch-source',/en_vivo_/);
+  await expect.poll(()=>monitor.locator('video').evaluate(v=>v.videoWidth)).toBeGreaterThan(0);
   const initialVideo=await monitor.locator('video').elementHandle();
   await camera.evaluate(()=>{for(const s of window.__testSockets)if(s.readyState===WebSocket.OPEN)s.close(4000,'prueba de reconexión');});
   await expect(camera.locator('#station-recovery')).toContainText('Reconexiones de esta sesión: 1',{timeout:30000});
