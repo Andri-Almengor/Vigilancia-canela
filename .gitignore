@@ -13,3 +13,5 @@ desktop/**/obj/
 desktop/**/publish/
 
 desktop/windows/installer/
+
+/public/stitch-generated/
