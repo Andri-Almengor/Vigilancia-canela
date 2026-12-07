@@ -64,6 +64,42 @@ jobs:
         run: |
           $p = Start-Process -FilePath "$PWD/desktop/windows/publish/VigilanciaCanela.exe" -ArgumentList '--self-test' -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "Desktop policy test failed: $($p.ExitCode)" }
+      - name: Compile installer with runner Inno Setup
+        shell: pwsh
+        run: |
+          $compiler = Get-Command ISCC.exe -ErrorAction SilentlyContinue
+          $iscc = if ($compiler) { $compiler.Source } else { Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe' }
+          if (!(Test-Path $iscc)) { throw 'Inno Setup compiler not available on runner' }
+          & $iscc desktop/windows/installer.iss
+          if ($LASTEXITCODE -ne 0) { throw "Installer compilation failed: $LASTEXITCODE" }
+      - name: Verify installation, upgrade and uninstall
+        shell: pwsh
+        run: |
+          $setup = (Resolve-Path desktop/windows/installer/VigilanciaCanela-Setup-x64.exe).Path
+          $target = Join-Path $env:RUNNER_TEMP 'CanelaInstallerTest'
+          $args = "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=""$target"" /TASKS="""""
+          foreach ($iteration in 1..2) {
+            $p = Start-Process -FilePath $setup -ArgumentList $args -Wait -PassThru
+            if ($p.ExitCode -ne 0) { throw "Installation $iteration failed: $($p.ExitCode)" }
+            $exe = Join-Path $target 'VigilanciaCanela.exe'
+            if (!(Test-Path $exe)) { throw 'Installed executable missing' }
+            $p = Start-Process -FilePath $exe -ArgumentList '--self-test' -Wait -PassThru
+            if ($p.ExitCode -ne 0) { throw 'Installed desktop policy test failed' }
+          }
+          $runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+          New-Item -Path $runKey -Force | Out-Null
+          Set-ItemProperty -Path $runKey -Name VigilanciaCanela -Value ('"' + $exe + '"')
+          $uninstaller = Get-ChildItem $target -Filter 'unins*.exe' | Select-Object -First 1
+          if (!$uninstaller) { throw 'Uninstaller missing' }
+          $p = Start-Process -FilePath $uninstaller.FullName -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait -PassThru
+          if ($p.ExitCode -ne 0 -or (Test-Path $exe)) { throw 'Uninstall failed' }
+          if ((Get-ItemProperty -Path $runKey -Name VigilanciaCanela -ErrorAction SilentlyContinue).VigilanciaCanela) { throw 'Startup entry remained after uninstall' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vigilancia-canela-installer-windows-x64
+          path: desktop/windows/installer/VigilanciaCanela-Setup-x64.exe
+          if-no-files-found: error
+          retention-days: 14
       - uses: actions/upload-artifact@v4
         with:
           name: vigilancia-canela-windows-x64

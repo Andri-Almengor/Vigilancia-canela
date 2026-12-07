@@ -34,3 +34,5 @@ No requiere un servicio de pago adicional. En la computadora con Node 22, clona/
 
 ## Estación Windows
 No se requiere otro servicio ni configuración de Render. Consulta [guía de escritorio](../desktop/windows/README.md) para descargar el artefacto Windows x64 de CI, instalar WebView2 Runtime, vincular el perfil local y configurar el inicio automático voluntario.
+
+Para instalación tradicional de Windows, descargar el artefacto `vigilancia-canela-installer-windows-x64` de una CI aprobada. Ejecutar el Setup y vincular la estación si no tiene perfil previo; WebView2 Runtime debe estar instalado. No requiere permisos de administrador ni cambios de servidor.

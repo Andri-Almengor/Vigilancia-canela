@@ -11,3 +11,5 @@ test-results/
 desktop/**/bin/
 desktop/**/obj/
 desktop/**/publish/
+
+desktop/windows/installer/
