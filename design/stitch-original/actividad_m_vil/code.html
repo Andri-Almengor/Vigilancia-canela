@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="es"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Actividad — Vigilancia Canela</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface": "#0f1419",
+            "on-secondary-fixed": "#042018",
+            "on-primary-container": "#006545",
+            "on-tertiary-fixed": "#2d1600",
+            "warning": "#F4BE65",
+            "on-primary-fixed": "#002114",
+            "outline-variant": "#3e4942",
+            "on-secondary": "#1a352d",
+            "on-surface-variant": "#bdcac0",
+            "tertiary-fixed-dim": "#f6bb86",
+            "tertiary-container": "#ffc38e",
+            "surface-container-low": "#171c21",
+            "surface-tint": "#72daab",
+            "on-primary": "#003825",
+            "on-background": "#dee3ea",
+            "surface-container-high": "#252a30",
+            "error": "#F87171",
+            "surface-container-lowest": "#0a0f14",
+            "secondary-container": "#334e45",
+            "tertiary": "#ffe7d5",
+            "primary": "#9dffd0",
+            "on-error": "#690005",
+            "outline": "#87948b",
+            "secondary-fixed": "#cbe9dc",
+            "on-tertiary": "#4b2801",
+            "on-secondary-container": "#a1bfb3",
+            "error-container": "#93000a",
+            "text-primary": "#F4F6F8",
+            "border-subtle": "#29363F",
+            "text-secondary": "#94A3B8",
+            "secondary": "#afcdc0",
+            "inverse-primary": "#006c4a",
+            "primary-fixed": "#8ff7c6",
+            "surface-variant": "#30353b",
+            "tertiary-fixed": "#ffdcc0",
+            "on-tertiary-container": "#7a4e24",
+            "primary-fixed-dim": "#72daab",
+            "surface-secondary": "#121A21",
+            "primary-container": "#7be3b3",
+            "surface-container": "#1b2025",
+            "on-secondary-fixed-variant": "#314c43",
+            "surface-container-highest": "#30353b",
+            "inverse-surface": "#dee3ea",
+            "background": "#0f1419",
+            "on-surface": "#dee3ea",
+            "surface-dim": "#0f1419",
+            "on-error-container": "#ffdad6",
+            "secondary-fixed-dim": "#afcdc0",
+            "on-tertiary-fixed-variant": "#663d14",
+            "inverse-on-surface": "#2c3136",
+            "surface-bright": "#353a3f",
+            "on-primary-fixed-variant": "#005237",
+            "surface-elevated": "#1A252D",
+            "logo-surface": "#171D24"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "gutter": "1rem",
+            "space-lg": "1.5rem",
+            "space-xs": "0.25rem",
+            "space-md": "1rem",
+            "margin": "1.5rem",
+            "space-sm": "0.5rem",
+            "space-xl": "2rem"
+          },
+          "fontFamily": {
+            "headline-lg": ["Plus Jakarta Sans"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "body-lg": ["Inter"],
+            "label-lg": ["Inter"],
+            "label-md": ["Inter"],
+            "title-lg": ["Plus Jakarta Sans"],
+            "headline-lg-mobile": ["Plus Jakarta Sans"],
+            "title-md": ["Inter"],
+            "body-sm": ["Inter"],
+            "body-md": ["Inter"],
+            "headline-md": ["Plus Jakarta Sans"],
+            "label-sm": ["Inter"]
+          },
+          "fontSize": {
+            "headline-lg": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "headline-sm": ["20px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.01em", "fontWeight": "500" }],
+            "title-lg": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "headline-lg-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "title-md": ["16px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "headline-md": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "500" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-surface text-text-primary antialiased selection:bg-secondary-container selection:text-primary min-h-screen pb-24">
+<!-- TopAppBar -->
+<header class="sticky top-0 z-40 bg-surface dark:bg-surface w-full">
+<div class="flex justify-between items-center w-full px-4 py-3 max-w-md mx-auto">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-xl bg-logo-surface border border-primary-container/30 flex items-center justify-center">
+<div class="w-6 h-6 rounded-full bg-secondary-container flex items-center justify-center">
+<span class="material-symbols-outlined text-primary text-[16px]" data-icon="pets">pets</span>
+</div>
+</div>
+<span class="text-title-lg font-title-lg text-text-primary dark:text-text-primary tracking-tight font-bold">Vigilancia Canela</span>
+</div>
+<div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-secondary-container/60">
+<span class="w-1.5 h-1.5 rounded-full bg-primary-container"></span>
+<span class="text-label-sm font-label-sm text-primary dark:text-primary">En línea</span>
+</div>
+</div>
+</header>
+<!-- Main Content -->
+<main class="max-w-md mx-auto px-4 pt-2 space-y-6">
+<!-- Page Title & Subtitle -->
+<section class="space-y-1">
+<h1 class="font-headline-lg-mobile text-headline-lg-mobile text-text-primary">Actividad</h1>
+<p class="font-body-md text-body-md text-text-secondary">Registro de eventos en tiempo real</p>
+</section>
+<!-- Horizontal Scrollable Device Filters -->
+<section class="space-y-3">
+<div class="flex items-center gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 py-0.5" id="device-filters">
+<button class="filter-chip shrink-0 px-3.5 py-1.5 rounded-full font-label-md text-label-md bg-secondary-container border border-primary text-primary transition-all duration-200 active:scale-95" data-filter="all" type="button">
+          Todas
+        </button>
+<button class="filter-chip shrink-0 px-3.5 py-1.5 rounded-full font-label-md text-label-md bg-surface-secondary border border-border-subtle text-text-secondary hover:bg-surface-elevated hover:text-text-primary transition-all duration-200 active:scale-95" data-filter="Habitación de Canela" type="button">
+          Habitación de Canela
+        </button>
+<button class="filter-chip shrink-0 px-3.5 py-1.5 rounded-full font-label-md text-label-md bg-surface-secondary border border-border-subtle text-text-secondary hover:bg-surface-elevated hover:text-text-primary transition-all duration-200 active:scale-95" data-filter="Sala de estar" type="button">
+          Sala de estar
+        </button>
+<button class="filter-chip shrink-0 px-3.5 py-1.5 rounded-full font-label-md text-label-md bg-surface-secondary border border-border-subtle text-text-secondary hover:bg-surface-elevated hover:text-text-primary transition-all duration-200 active:scale-95" data-filter="Estudio" type="button">
+          Estudio
+        </button>
+</div>
+<!-- Compact Event Type & Date Selectors -->
+<div class="flex items-center gap-2.5">
+<button class="flex-1 flex items-center justify-between px-3 py-2 rounded-xl bg-surface-secondary border border-border-subtle text-text-primary hover:bg-surface-elevated transition-colors" type="button">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-text-secondary text-[18px]" data-icon="filter_list">filter_list</span>
+<span class="font-label-md text-label-md">Todos los eventos</span>
+</div>
+<span class="material-symbols-outlined text-text-secondary text-[18px]" data-icon="expand_more">expand_more</span>
+</button>
+<button class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-surface-secondary border border-border-subtle text-text-primary hover:bg-surface-elevated transition-colors" type="button">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-text-secondary text-[18px]" data-icon="calendar_today">calendar_today</span>
+<span class="font-label-md text-label-md">Últimas 48 h</span>
+</div>
+<span class="material-symbols-outlined text-text-secondary text-[18px]" data-icon="expand_more">expand_more</span>
+</button>
+</div>
+</section>
+<!-- Elegant Timeline -->
+<section aria-label="Línea temporal de eventos" class="relative pl-5 space-y-3">
+<!-- Vertical Timeline Line -->
+<div class="absolute left-[11px] top-3 bottom-3 w-px bg-border-subtle"></div>
+<!-- Event 1: Comunicación de voz -->
+<article class="timeline-item relative" data-device="Habitación de Canela">
+<span class="absolute -left-[19px] top-4 w-2.5 h-2.5 rounded-full bg-primary-container ring-4 ring-surface"></span>
+<div class="p-3.5 rounded-xl bg-surface-secondary border border-border-subtle flex items-start justify-between gap-3">
+<div class="flex items-start gap-3">
+<div class="w-9 h-9 rounded-lg bg-surface-elevated flex items-center justify-center shrink-0 text-primary">
+<span class="material-symbols-outlined text-[20px]" data-icon="mic">mic</span>
+</div>
+<div class="space-y-0.5">
+<h2 class="font-title-md text-title-md text-text-primary">Comunicación de voz</h2>
+<p class="font-body-sm text-body-sm text-text-secondary">Habitación de Canela</p>
+</div>
+</div>
+<time class="font-label-md text-label-md text-text-secondary tabular-nums shrink-0 pt-0.5">18:42</time>
+</div>
+</article>
+<!-- Event 2: Monitoreo iniciado -->
+<article class="timeline-item relative" data-device="all-only">
+<span class="absolute -left-[19px] top-4 w-2.5 h-2.5 rounded-full bg-border-subtle ring-4 ring-surface"></span>
+<div class="p-3.5 rounded-xl bg-surface-secondary border border-border-subtle flex items-start justify-between gap-3">
+<div class="flex items-start gap-3">
+<div class="w-9 h-9 rounded-lg bg-surface-elevated flex items-center justify-center shrink-0 text-text-secondary">
+<span class="material-symbols-outlined text-[20px]" data-icon="play_circle">play_circle</span>
+</div>
+<div class="space-y-0.5">
+<h2 class="font-title-md text-title-md text-text-primary">Monitoreo iniciado</h2>
+<p class="font-body-sm text-body-sm text-text-secondary">Sistema activo</p>
+</div>
+</div>
+<time class="font-label-md text-label-md text-text-secondary tabular-nums shrink-0 pt-0.5">18:36</time>
+</div>
+</article>
+<!-- Event 3: Reconexión exitosa -->
+<article class="timeline-item relative" data-device="Sala de estar">
+<span class="absolute -left-[19px] top-4 w-2.5 h-2.5 rounded-full bg-border-subtle ring-4 ring-surface"></span>
+<div class="p-3.5 rounded-xl bg-surface-secondary border border-border-subtle flex items-start justify-between gap-3">
+<div class="flex items-start gap-3">
+<div class="w-9 h-9 rounded-lg bg-surface-elevated flex items-center justify-center shrink-0 text-primary">
+<span class="material-symbols-outlined text-[20px]" data-icon="wifi">wifi</span>
+</div>
+<div class="space-y-0.5">
+<h2 class="font-title-md text-title-md text-text-primary">Reconexión exitosa</h2>
+<p class="font-body-sm text-body-sm text-text-secondary">Sala de estar</p>
+</div>
+</div>
+<time class="font-label-md text-label-md text-text-secondary tabular-nums shrink-0 pt-0.5">17:54</time>
+</div>
+</article>
+<!-- Event 4: Credencial renovada -->
+<article class="timeline-item relative" data-device="Estudio">
+<span class="absolute -left-[19px] top-4 w-2.5 h-2.5 rounded-full bg-border-subtle ring-4 ring-surface"></span>
+<div class="p-3.5 rounded-xl bg-surface-secondary border border-border-subtle flex items-start justify-between gap-3">
+<div class="flex items-start gap-3">
+<div class="w-9 h-9 rounded-lg bg-surface-elevated flex items-center justify-center shrink-0 text-text-secondary">
+<span class="material-symbols-outlined text-[20px]" data-icon="verified_user">verified_user</span>
+</div>
+<div class="space-y-0.5">
+<h2 class="font-title-md text-title-md text-text-primary">Credencial renovada</h2>
+<p class="font-body-sm text-body-sm text-text-secondary">Estudio</p>
+</div>
+</div>
+<time class="font-label-md text-label-md text-text-secondary tabular-nums shrink-0 pt-0.5">Ayer, 21:15</time>
+</div>
+</article>
+<!-- Event 5: Cámara conectada -->
+<article class="timeline-item relative" data-device="all-only">
+<span class="absolute -left-[19px] top-4 w-2.5 h-2.5 rounded-full bg-border-subtle ring-4 ring-surface"></span>
+<div class="p-3.5 rounded-xl bg-surface-secondary border border-border-subtle flex items-start justify-between gap-3">
+<div class="flex items-start gap-3">
+<div class="w-9 h-9 rounded-lg bg-surface-elevated flex items-center justify-center shrink-0 text-text-secondary">
+<span class="material-symbols-outlined text-[20px]" data-icon="videocam">videocam</span>
+</div>
+<div class="space-y-0.5">
+<h2 class="font-title-md text-title-md text-text-primary">Cámara conectada</h2>
+<p class="font-body-sm text-body-sm text-text-secondary">Dispositivo en línea</p>
+</div>
+</div>
+<time class="font-label-md text-label-md text-text-secondary tabular-nums shrink-0 pt-0.5">Ayer, 09:04</time>
+</div>
+</article>
+</section>
+<!-- Discreet Future Features Section -->
+<section class="pt-2 space-y-2.5">
+<h2 class="font-label-md text-label-md text-text-secondary px-1">Funciones futuras</h2>
+<div class="rounded-xl bg-surface-secondary/60 border border-border-subtle/60 divide-y divide-border-subtle/50">
+<div class="flex items-center justify-between px-3.5 py-2.5 opacity-75">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-text-secondary text-[18px]" data-icon="directions_run">directions_run</span>
+<span class="font-body-sm text-body-sm text-text-secondary">Movimiento detectado</span>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-surface-elevated border border-border-subtle font-label-sm text-label-sm text-text-secondary">No disponible</span>
+</div>
+<div class="flex items-center justify-between px-3.5 py-2.5 opacity-75">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-text-secondary text-[18px]" data-icon="graphic_eq">graphic_eq</span>
+<span class="font-body-sm text-body-sm text-text-secondary">Sonido detectado</span>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-surface-elevated border border-border-subtle font-label-sm text-label-sm text-text-secondary">No disponible</span>
+</div>
+<div class="flex items-center justify-between px-3.5 py-2.5 opacity-75">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-text-secondary text-[18px]" data-icon="notifications">notifications</span>
+<span class="font-body-sm text-body-sm text-text-secondary">Notificaciones</span>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-surface-elevated border border-border-subtle font-label-sm text-label-sm text-text-secondary">No disponible</span>
+</div>
+</div>
+</section>
+</main>
+<!-- BottomNavBar -->
+<nav aria-label="Navegación principal" class="fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-2 py-2 bg-surface-secondary dark:bg-surface-secondary">
+<a class="flex flex-col items-center justify-center text-text-secondary dark:text-text-secondary px-3 py-1.5 hover:bg-surface-elevated dark:hover:bg-surface-elevated hover:text-text-primary dark:hover:text-text-primary rounded-xl transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="videocam">videocam</span>
+<span class="font-label-sm text-label-sm mt-0.5">En vivo</span>
+</a>
+<a class="flex flex-col items-center justify-center text-text-secondary dark:text-text-secondary px-3 py-1.5 hover:bg-surface-elevated dark:hover:bg-surface-elevated hover:text-text-primary dark:hover:text-text-primary rounded-xl transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="camera_indoor">camera_indoor</span>
+<span class="font-label-sm text-label-sm mt-0.5">Cámaras</span>
+</a>
+<a aria-current="page" class="flex flex-col items-center justify-center bg-secondary-container dark:bg-secondary-container text-primary dark:text-primary rounded-xl px-3 py-1.5 transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="notifications_active" data-weight="fill" style="font-variation-settings: 'FILL' 1;">notifications_active</span>
+<span class="font-label-sm text-label-sm mt-0.5">Actividad</span>
+</a>
+<a class="flex flex-col items-center justify-center text-text-secondary dark:text-text-secondary px-3 py-1.5 hover:bg-surface-elevated dark:hover:bg-surface-elevated hover:text-text-primary dark:hover:text-text-primary rounded-xl transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="settings">settings</span>
+<span class="font-label-sm text-label-sm mt-0.5">Ajustes</span>
+</a>
+</nav>
+<script>
+    const filterChips = document.querySelectorAll('.filter-chip');
+    const timelineItems = document.querySelectorAll('.timeline-item');
+
+    filterChips.forEach(chip => {
+      chip.addEventListener('click', () => {
+        const selected = chip.getAttribute('data-filter');
+
+        filterChips.forEach(c => {
+          c.classList.remove('bg-secondary-container', 'border-primary', 'text-primary');
+          c.classList.add('bg-surface-secondary', 'border-border-subtle', 'text-text-secondary');
+        });
+        chip.classList.remove('bg-surface-secondary', 'border-border-subtle', 'text-text-secondary');
+        chip.classList.add('bg-secondary-container', 'border-primary', 'text-primary');
+
+        timelineItems.forEach(item => {
+          const device = item.getAttribute('data-device');
+          if (selected === 'all' || device === selected) {
+            item.classList.remove('hidden');
+          } else {
+            item.classList.add('hidden');
+          }
+        });
+      });
+    });
+  </script>
+</body></html>

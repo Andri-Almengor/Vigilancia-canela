@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="es"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Configuración inicial — Vigilancia Canela</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "tertiary-fixed": "#ffdcc0",
+            "on-secondary-fixed": "#042018",
+            "logo-surface": "#171D24",
+            "tertiary-container": "#ffc38e",
+            "on-secondary-container": "#a1bfb3",
+            "surface-container-lowest": "#0a0f14",
+            "on-error": "#690005",
+            "text-primary": "#F4F6F8",
+            "secondary": "#afcdc0",
+            "on-secondary-fixed-variant": "#314c43",
+            "on-tertiary-fixed-variant": "#663d14",
+            "tertiary": "#ffe7d5",
+            "warning": "#F4BE65",
+            "primary": "#9dffd0",
+            "surface-container-high": "#252a30",
+            "surface-container": "#1b2025",
+            "primary-fixed-dim": "#72daab",
+            "on-primary-container": "#006545",
+            "outline": "#87948b",
+            "background": "#0f1419",
+            "on-tertiary": "#4b2801",
+            "surface-dim": "#0f1419",
+            "on-error-container": "#ffdad6",
+            "surface-container-low": "#171c21",
+            "inverse-on-surface": "#2c3136",
+            "on-primary-fixed-variant": "#005237",
+            "surface-container-highest": "#30353b",
+            "error-container": "#93000a",
+            "text-secondary": "#94A3B8",
+            "on-surface": "#dee3ea",
+            "inverse-surface": "#dee3ea",
+            "surface": "#0f1419",
+            "primary-fixed": "#8ff7c6",
+            "on-primary": "#003825",
+            "secondary-container": "#334e45",
+            "inverse-primary": "#006c4a",
+            "secondary-fixed-dim": "#afcdc0",
+            "primary-container": "#7be3b3",
+            "error": "#F87171",
+            "border-subtle": "#29363F",
+            "on-tertiary-fixed": "#2d1600",
+            "on-tertiary-container": "#7a4e24",
+            "surface-bright": "#353a3f",
+            "surface-elevated": "#1A252D",
+            "outline-variant": "#3e4942",
+            "on-surface-variant": "#bdcac0",
+            "on-primary-fixed": "#002114",
+            "tertiary-fixed-dim": "#f6bb86",
+            "on-background": "#dee3ea",
+            "surface-variant": "#30353b",
+            "on-secondary": "#1a352d",
+            "surface-secondary": "#121A21",
+            "surface-tint": "#72daab",
+            "secondary-fixed": "#cbe9dc"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "gutter": "1rem",
+            "space-xs": "0.25rem",
+            "space-sm": "0.5rem",
+            "space-xl": "2rem",
+            "space-md": "1rem",
+            "space-lg": "1.5rem",
+            "margin": "1.5rem"
+          },
+          "fontFamily": {
+            "label-lg": ["Inter"],
+            "body-md": ["Inter"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "body-sm": ["Inter"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "headline-md": ["Plus Jakarta Sans"],
+            "label-md": ["Inter"],
+            "body-lg": ["Inter"],
+            "title-lg": ["Plus Jakarta Sans"],
+            "label-sm": ["Inter"],
+            "title-md": ["Inter"],
+            "headline-lg-mobile": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "headline-lg": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "headline-sm": ["20px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "headline-md": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.01em", "fontWeight": "500" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "title-lg": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "500" }],
+            "title-md": ["16px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "headline-lg-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-surface text-text-primary min-h-screen flex flex-col justify-between px-4 py-8 antialiased selection:bg-primary-container selection:text-on-primary">
+<main class="w-full max-w-md mx-auto flex-1 flex flex-col justify-center">
+<!-- Brand Header -->
+<div class="flex flex-col items-center text-center mb-8">
+<div class="w-14 h-14 rounded-xl bg-logo-surface border-2 border-primary-container flex items-center justify-center mb-3 shadow-sm">
+<div class="w-9 h-9 rounded-full bg-secondary-container flex items-center justify-center">
+<span class="material-symbols-outlined text-primary-container text-[22px]" style="font-variation-settings: 'FILL' 1;">pets</span>
+</div>
+</div>
+<h1 class="font-title-lg text-title-lg text-text-primary">Vigilancia Canela</h1>
+</div>
+<!-- Main Setup Card -->
+<section class="bg-surface-container-low border border-border-subtle rounded-xl p-6">
+<div class="mb-6">
+<h2 class="font-headline-sm text-headline-sm text-text-primary mb-2">Configura tu hogar</h2>
+<p class="font-body-md text-body-md text-text-secondary">
+          Crea la cuenta principal del propietario para gestionar tus cámaras y mantener la privacidad de tu hogar.
+        </p>
+</div>
+<form class="space-y-5" onsubmit="event.preventDefault();">
+<!-- Usuario -->
+<div>
+<label class="block font-label-lg text-label-lg text-text-primary mb-2" for="username">Usuario</label>
+<input autocomplete="username" class="w-full min-h-[44px] bg-surface-secondary border border-border-subtle rounded-lg px-3.5 py-2.5 font-body-md text-body-md text-text-primary placeholder:text-text-secondary focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-colors" id="username" placeholder="Ej. ana.martinez" type="text"/>
+</div>
+<!-- Contraseña -->
+<div>
+<label class="block font-label-lg text-label-lg text-text-primary mb-2" for="password">Contraseña</label>
+<div class="relative">
+<input autocomplete="new-password" class="w-full min-h-[44px] bg-surface-secondary border border-border-subtle rounded-lg pl-3.5 pr-11 py-2.5 font-body-md text-body-md text-text-primary placeholder:text-text-secondary focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-colors" id="password" placeholder="Mínimo 8 caracteres" type="password"/>
+<button aria-label="Mostrar u ocultar contraseña" class="absolute inset-y-0 right-0 px-3 flex items-center text-text-secondary hover:text-text-primary transition-colors" id="toggle-password" type="button">
+<span class="material-symbols-outlined text-[20px]" id="password-eye-icon">visibility</span>
+</button>
+</div>
+</div>
+<!-- Token de instalación -->
+<div>
+<label class="block font-label-lg text-label-lg text-text-primary mb-2" for="install-token">Token de instalación</label>
+<input class="w-full min-h-[44px] bg-surface-secondary border border-border-subtle rounded-lg px-3.5 py-2.5 font-body-md text-body-md text-text-primary placeholder:text-text-secondary focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-colors tracking-wide" id="install-token" placeholder="VC-XXXX-XXXX" type="text"/>
+<p class="mt-2 font-label-md text-label-md text-primary-container flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px]">check_circle</span>
+<span>Incluido en la guía de inicio de tu dispositivo.</span>
+</p>
+</div>
+<!-- Primary Action -->
+<div class="pt-2">
+<button class="w-full min-h-[48px] bg-primary-container text-on-primary font-label-lg text-label-lg font-semibold rounded-lg px-4 py-3 flex items-center justify-center gap-2 hover:bg-primary transition-all duration-200 active:scale-[0.98]" type="submit">
+<span>Crear propietario →</span>
+</button>
+</div>
+</form>
+</section>
+</main>
+<!-- Footer -->
+<footer class="w-full max-w-md mx-auto pt-8 pb-2 text-center">
+<p class="font-label-sm text-label-sm text-text-secondary flex items-center justify-center gap-1.5">
+<span class="material-symbols-outlined text-[14px]">lock</span>
+<span>Conexión cifrada de extremo a extremo · Monitoreo privado</span>
+</p>
+</footer>
+<script>
+    const toggleBtn = document.getElementById('toggle-password');
+    const passwordInput = document.getElementById('password');
+    const eyeIcon = document.getElementById('password-eye-icon');
+
+    toggleBtn.addEventListener('click', () => {
+      const isPassword = passwordInput.type === 'password';
+      passwordInput.type = isPassword ? 'text' : 'password';
+      eyeIcon.textContent = isPassword ? 'visibility_off' : 'visibility';
+    });
+  </script>
+</body></html>
