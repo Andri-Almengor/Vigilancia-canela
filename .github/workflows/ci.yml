@@ -130,3 +130,24 @@ jobs:
           name: npm-production-audit
           path: npm-audit.json
           retention-days: 14
+  prepare-security-lock:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Resolve exact security updates
+        run: |
+          npm install --package-lock-only --ignore-scripts --save-exact express-rate-limit@8.7.5 zod@4.6.7
+          node -e "const p=require('./package-lock.json');const old=JSON.parse(require('child_process').execFileSync('git',['show','HEAD:package-lock.json'],{encoding:'utf8'}));const changed=Object.fromEntries(Object.entries(p.packages).filter(([k,v])=>k!==''&&JSON.stringify(v)!==JSON.stringify(old.packages[k])));console.log('SECURITY_LOCK_START');console.log(JSON.stringify({root:p.packages[''],changed,removed:Object.keys(old.packages).filter(k=>!(k in p.packages))}));console.log('SECURITY_LOCK_END');"
+      - name: Check candidate dependency audit
+        run: npm audit --omit=dev --audit-level=high
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: security-candidate-lock
+          path: package-lock.json
+          retention-days: 3
