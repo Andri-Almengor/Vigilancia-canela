@@ -17,7 +17,8 @@ async function serverMetrics(pid){
 async function instrument(context){
  await context.addInitScript(()=>{
   const Native=window.RTCPeerConnection,original=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
-  const peers=new Set(),tracks=new Set();let created=0,closed=0;
+  const peers=new Set(),tracks=new Set();let created=0,closed=0,voiceClicks=0;
+  document.addEventListener('click',e=>{if(e.isTrusted&&e.target.closest?.('.video-voice-shortcut'))voiceClicks++;},true);
   window.RTCPeerConnection=class extends Native{
    constructor(...args){super(...args);peers.add(this);created++;}
    close(){if(peers.delete(this))closed++;return super.close();}
@@ -27,7 +28,7 @@ async function instrument(context){
   };
   window.__soakState=()=>{
    for(const t of tracks)if(t.readyState==='ended')tracks.delete(t);
-   return {peers:peers.size,created,closed,liveTracks:tracks.size};
+   return {peers:peers.size,created,closed,liveTracks:tracks.size,voiceClicks,connectionStates:[...peers].map(p=>p.connectionState)};
   };
   const WS=window.WebSocket,connections=new Set();
   window.WebSocket=class extends WS{constructor(...args){super(...args);connections.add(this);this.addEventListener('close',()=>connections.delete(this),{once:true});}};
@@ -77,8 +78,19 @@ test('resistencia: video decodificado, voz, detección, recuperación y liberaci
    expect(cameraState.liveTracks).toBeLessThanOrEqual(4);expect(monitorState.liveTracks).toBeLessThanOrEqual(1);
   }
   async function voice(){
-   await monitor.locator('.video-voice-shortcut').tap();
-   await expect(camera.getByText('Voz remota autorizada')).toBeVisible({timeout:30000});
+   const shortcut=monitor.locator('.video-voice-shortcut');
+   const before=(await monitor.evaluate(()=>window.__soakState())).voiceClicks;
+   await expect(shortcut).toBeEnabled();await shortcut.tap();
+   try{
+    await expect.poll(async()=>(await monitor.evaluate(()=>window.__soakState())).voiceClicks,{timeout:5000}).toBe(before+1);
+    await expect(camera.getByText('Voz remota autorizada')).toBeVisible({timeout:30000});
+   }catch(error){
+    // Only synthetic test data; no media, credentials, device identifiers or SDP.
+    const [monitorState,cameraState]=await Promise.all([
+     monitor.evaluate(()=>({ ...window.__soakState(),hidden:document.hidden,voice:document.querySelector('#voice-progress')?.textContent,pressed:document.querySelector('.video-voice-shortcut')?.getAttribute('aria-pressed'),notice:document.querySelector('.notice')?.textContent })),
+     camera.evaluate(()=>({...window.__soakState(),voice:document.querySelector('#voice-state')?.textContent,details:document.querySelector('#voice-details')?.textContent}))
+    ]);report.voiceFailure={monitorState,cameraState};console.log('VOICE_FAILURE '+JSON.stringify(report.voiceFailure));throw error;
+   }
    await videoProgress();await sample('voice');
    await monitor.locator('.video-voice-shortcut').tap();
    await expect(camera.getByText('Voz remota en silencio')).toBeVisible({timeout:10000});

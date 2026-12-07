@@ -100,3 +100,8 @@ body:has(#stitch-view[data-kind=auth])>header,body:has(#stitch-view[data-kind=au
 .stitch-unscoped-state{border:1px solid #dfba62;padding:12px;border-radius:12px;margin:12px 0}
 .stitch-unscoped-state h2,.stitch-unscoped-state h3{font-size:16px}
 @media(max-width:1024px){#stitch-nav button{flex-direction:column;gap:2px;flex:1;min-width:0;font-size:12px}}
+
+/* Stable touch target while WebRTC metadata and camera availability update. */
+#stitch-view .stitch-workspace .video-voice-shortcut{display:block;min-height:44px;touch-action:manipulation;border:1px solid #34574a;border-radius:12px;background:#203b32;color:#7be3b3;padding:8px 12px;font-weight:600}
+#stitch-view .stitch-workspace .video-voice-shortcut[aria-pressed=true]{background:#3b232b;border-color:#965060;color:#fda4af}
+#stitch-view .stitch-workspace .tap-talk{touch-action:manipulation}

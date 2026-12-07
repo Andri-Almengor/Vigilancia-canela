@@ -173,7 +173,7 @@ function connect(mode='monitor'){
  socket.on('stream:lease',({id})=>{const p=peers.get(id);if(p?.camera)renewCameraLease(p);});
  socket.on('audio:ready',({id,ready})=>{
   const p=peers.get(id);if(!p||p.camera||p.kind!=='talk'||ptt?.id!==id)return;
-  if(!ready){stopTalk();notify('El navegador de la computadora bloqueó el audio. En la estación pulsa Habilitar audio y vuelve a probar.');return;}
+  if(!ready){p.receiverReady=false;if(ptt.timer||ptt.activating){stopTalk();notify('El navegador de la computadora bloqueó el audio. En la estación pulsa Habilitar audio y vuelve a probar.');}else setVoiceProgress('Esperando bocinas · habilita audio en la estación si es necesario');return;}
   p.receiverReady=true;enableTalk(ptt,p);
  });
  socket.on('audio:lease',({id,active})=>{
@@ -443,7 +443,10 @@ function reportAudioReady(p){
  if(p.closed||!p.gain||socket!==p.socket||!p.socket.connected)return;
  const ready=voiceContext?.state==='running';
  clearTimeout(p.audioReadyTimer);if(!ready){p.voiceAllowed=false;p.gain.gain.value=0;}
- emit(p.socket,'audio:ready',{id:p.id,ready}).catch(()=>{});
+ // Serialize readiness reports; a delayed response must not suppress a newer state.
+ if(p.audioReadySending){p.audioReadyDirty=true;return;}
+ p.audioReadySending=true;
+ emit(p.socket,'audio:ready',{id:p.id,ready}).catch(()=>{}).finally(()=>{p.audioReadySending=false;if(p.audioReadyDirty&&!p.closed){p.audioReadyDirty=false;reportAudioReady(p);}});
 }
 function renderCameraState(){
  updateDetectionControls();
@@ -461,7 +464,7 @@ async function incoming({id,kind,mode}){
   const p=new Peer(id,stationSocket,config,track=>{
    if(kind!=='talk'||track.kind!=='audio'||p.closed||p.voiceStream)return;
    try{ensureVoiceContext();p.voiceStream=new MediaStream([track]);p.source=voiceContext.createMediaStreamSource(p.voiceStream);p.gain=voiceContext.createGain();p.gain.gain.value=0;p.source.connect(p.gain);p.gain.connect(voiceContext.destination);tryResumeSpeaker();if(voiceContext.state==='running')reportAudioReady(p);else p.audioReadyTimer=setTimeout(()=>reportAudioReady(p),1800);renderCameraState();}catch{emit(socket,'audio:ready',{id:p.id,ready:false}).catch(()=>{});return;}
-   p.voiceStats=setInterval(async()=>{if(p.closed)return;try{const stats=await p.pc.getStats();let packets=0,level=null;for(const r of stats.values())if(r.type==='inbound-rtp'&&(r.kind==='audio'||r.mediaType==='audio')){packets+=r.packetsReceived||0;if(Number.isFinite(r.audioLevel))level=r.audioLevel;}p.voicePackets=packets;p.voiceLevel=level;renderCameraState();}catch{}},1000);
+   p.voiceStats=setInterval(async()=>{if(p.closed)return;try{const stats=await p.pc.getStats();let packets=0,level=null;for(const r of stats.values())if(r.type==='inbound-rtp'&&(r.kind==='audio'||r.mediaType==='audio')){packets+=r.packetsReceived||0;if(Number.isFinite(r.audioLevel))level=r.audioLevel;}p.voicePackets=packets;p.voiceLevel=level;if(!p.voiceAllowed&&voiceContext?.state==='running'&&!p.audioReadySending)reportAudioReady(p);renderCameraState();}catch{}},1000);
   },state=>{if(state==='connected'&&kind==='video')applyQuality(p.pc,p.level).catch(()=>{});if(state==='failed'||state==='closed')closePeer(id,true);});
   p.kind=kind;p.camera=true;p.level='480';renewCameraLease(p);
   p.prepareAnswer=async()=>{
@@ -619,7 +622,7 @@ async function enableTalk(attempt,p){
  }catch{if(ptt===attempt){stopTalk();notify('No se pudo autorizar la voz.');}}
 }
 async function startTalk(b,mode='hold'){
- if(ptt||!socket?.connected||screen!=='live'||document.hidden)return;
+ if(ptt)return;if(!socket?.connected||screen!=='live'||document.hidden){notify('Abre el monitor en primer plano y comprueba la conexión antes de hablar.');return;}
  const target=voiceReceiver(devices);
  if(!target?.online)return notify('El receptor de voz no está disponible');
  const current=socket,attempt={button:b,mode,id:null,track:null,timer:null,connectTimeout:null,maxTimer:null,target:target.name,targetId:target.id};ptt=attempt;
