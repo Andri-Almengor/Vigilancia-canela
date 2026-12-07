@@ -1,0 +1,17 @@
+# Auditoría interna — primera ronda
+
+Revisión del ciclo de vida WebRTC y autorizaciones, no una certificación externa.
+
+| Hallazgo | Acción |
+|---|---|
+| Cola temprana creaba un temporizador por señal | Buzón limitado a 30 sesiones y 64 señales por sesión, un temporizador por sesión. |
+| Mensajes emitidos estando desconectado podían entrar en la cola de Socket.IO | Rechazo local si no hay conexión; comprobación de identidad de conexión en Peer y al resolver ICE/captura. |
+| Señales/candidatos pendientes sin límite dentro de Peer | Límite de 64, cierre y liberación explícita de pistas, manejadores y elementos multimedia. |
+| Autorización podía cambiar durante consultas de creación de stream | Revalidar estación y sesión del propietario antes de reservar; máximo global de 64 streams. |
+| Lease vencido podía renovarse antes del próximo barrido | Rechazo de operaciones al superar su vencimiento. |
+| Eventos de detección podían pasar una comprobación anterior a revocación | Comprobar credencial vigente en la propia consulta de inserción. |
+| Barridos de autorización superpuestos con DB lenta | Exclusión de barridos concurrentes. |
+
+Pruebas añadidas de colas, cierre, señales ajenas y operaciones después de cerrar. Job de auditoría npm de dependencias de producción genera informe revisable; aún no implica ausencia de vulnerabilidades, ni bloquea por severidad hasta revisar hallazgos. No actualiza dependencias automáticamente.
+
+Pendiente: revisar informe npm y paquetes .NET, autorización de endpoints REST concurrentes, pruebas físicas y prolongadas, perfiles y uso de memoria de Chromium/WebView2, revisión independiente. No realizar pruebas agresivas en producción. Los límites no son defensa completa contra DoS distribuido. No se modifica producción ni se generan secretos.

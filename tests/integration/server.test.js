@@ -73,6 +73,9 @@ test('migración, propietario, origen, credenciales de cámara y revocación',as
  assert.equal((await lease).id,stream.id);
  const stranger=await connect(owner.cookie);t.after(()=>stranger.close());
  assert.equal((await emit(stranger,'stream:stop',{id:stream.id})).ok,false);
+ assert.equal((await emit(stranger,'rtc:signal',{id:stream.id,candidate:{candidate:'test'}})).ok,false);
+ assert.equal((await emit(cam,'stream:heartbeat',{id:stream.id})).ok,false);
+ assert.equal((await emit(cam,'rtc:signal',{id:stream.id,description:{type:'offer',sdp:'test'}})).ok,false);
  const singleVoice=await emit(monitor,'stream:request',{device:camera.json.id,kind:'talk',mode:'stun'});assert.equal(singleVoice.ok,true);assert.equal((await emit(monitor,'stream:stop',{id:singleVoice.id})).ok,true);
  const other=await req('/api/devices',{cookie:owner.cookie,body:{name:'Other',video:false,microphone:false,speaker:true}});assert.equal(other.status,201);
  assert.equal((await emit(monitor,'stream:request',{device:camera.json.id,kind:'talk',mode:'stun'})).ok,false);
@@ -97,6 +100,8 @@ test('migración, propietario, origen, credenciales de cámara y revocación',as
  assert.equal((await emit(monitor,'usage:sync',{id:stream.id,received:8000,sent:400,relay:500,direct:7000})).ok,true);
  assert.equal((await emit(monitor,'stream:stop',{id:stream.id,usage:{received:20000,sent:1000,relay:2000,direct:18000}})).ok,true);
  assert.equal((await closed).id,stream.id);
+ assert.equal((await emit(monitor,'stream:heartbeat',{id:stream.id})).ok,false);
+ assert.equal((await emit(monitor,'rtc:signal',{id:stream.id,candidate:{candidate:'test'}})).ok,false);
  assert.equal((await req('/api/usage',{cookie:owner.cookie})).json.received,'20000');
  assert.equal((await req('/api/usage/report')).status,401);
  const report=await req('/api/usage/report?period=week&device='+camera.json.id,{cookie:owner.cookie});assert.equal(report.status,200);assert.equal(report.json.days.length,7);assert.deepEqual(report.json.totals,{received:20000,sent:1000,relay:2000,direct:18000,unknown:1000,total:21000});assert.equal(report.json.devices[0].id,camera.json.id);

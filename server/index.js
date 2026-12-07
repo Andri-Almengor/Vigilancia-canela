@@ -292,6 +292,7 @@ io.on('connection',socket=>{
     const camera=await cameraIdentity(socket.data.cameraHash);
     if(camera?.id!==id||!socket.connected)throw new Error();
     const existing=cameras.get(id);if(existing&&existing!==socket.id)throw new Error();
+    if(socket.data.role!=='station'){if(socket.data.role==='camera'&&existing===socket.id)return {};throw new Error();}
     for(const [sid,s] of streams)if(s.monitor===socket.id)closeStream(sid);
     socket.data.role='camera';socket.data.device=id;cameras.set(id,socket.id);
     await db.query('UPDATE devices SET last_seen_at=now() WHERE id=$1',[id]);
@@ -306,7 +307,7 @@ io.on('connection',socket=>{
     // Reserve per socket/type before awaiting PostgreSQL; DB cooldown survives service restarts.
     socket.data.detectionBusy??=new Set();if(socket.data.detectionBusy.has(type))return {recorded:false};socket.data.detectionBusy.add(type);
     try{
-     const result=await db.query("INSERT INTO activity(device_id,event_type) SELECT $1,$2 WHERE EXISTS(SELECT 1 FROM devices WHERE id=$1 AND enabled AND CASE WHEN $2='movimiento_detectado' THEN video ELSE microphone END) AND NOT EXISTS(SELECT 1 FROM activity WHERE device_id=$1 AND event_type=$2 AND created_at>now()-interval '60 seconds')",[id,type]);
+     const result=await db.query("INSERT INTO activity(device_id,event_type) SELECT $1,$2 WHERE EXISTS(SELECT 1 FROM devices WHERE id=$1 AND enabled AND CASE WHEN $2='movimiento_detectado' THEN video ELSE microphone END) AND EXISTS(SELECT 1 FROM device_credentials WHERE device_id=$1 AND token_hash=$3 AND revoked_at IS NULL AND expires_at>now()) AND NOT EXISTS(SELECT 1 FROM activity WHERE device_id=$1 AND event_type=$2 AND created_at>now()-interval '60 seconds')",[id,type,socket.data.cameraHash]);
      if(result.rowCount===1)publishActivity(id,type).catch(()=>{});
      return {recorded:result.rowCount===1};
     }finally{socket.data.detectionBusy.delete(type);}
@@ -316,12 +317,15 @@ io.on('connection',socket=>{
     if(socket.data.role!=='monitor'||!await validSession(socket.data.hash))throw new Error();
     const p=z.object({device:uuid,kind:z.enum(['video','audio','talk']),mode:z.enum(['auto','stun','relay'])}).parse(data);
     const camera=cameras.get(p.device);
-    if(!camera||camera===socket.id||[...streams.values()].filter(s=>s.monitor===socket.id).length>=9||[...streams.values()].filter(s=>s.camera===camera).length>=4)throw new Error();
+    if(!camera||camera===socket.id||streams.size>=64||[...streams.values()].filter(s=>s.monitor===socket.id).length>=9||[...streams.values()].filter(s=>s.camera===camera).length>=4)throw new Error();
     const r=await db.query('SELECT * FROM devices WHERE id=$1 AND enabled',[p.device]),d=r.rows[0];
     if(!d||p.kind==='video'&&!d.video||p.kind==='audio'&&!d.microphone)throw new Error();
     if(p.kind==='talk'){const choices=await db.query('SELECT id,enabled,speaker,primary_audio FROM devices WHERE enabled AND speaker');if(voiceReceiver(choices.rows)?.id!==p.device)throw new Error();}
-    // Recheck after DB await; reserve the single talk channel synchronously.
-    if(!socket.connected||cameras.get(p.device)!==camera||[...streams.values()].filter(s=>s.monitor===socket.id).length>=9||[...streams.values()].filter(s=>s.camera===camera).length>=4)throw new Error();
+    // Revalidate both identities after DB awaits; no stale authorization creates a stream.
+    const station=io.sockets.sockets.get(camera);
+    if(!station||station.data.role!=='camera'||(await cameraIdentity(station.data.cameraHash))?.id!==p.device||!await validSession(socket.data.hash))throw new Error();
+    // Reserve the channel synchronously after all identity checks.
+    if(!socket.connected||!station.connected||cameras.get(p.device)!==camera||streams.size>=64||[...streams.values()].filter(s=>s.monitor===socket.id).length>=9||[...streams.values()].filter(s=>s.camera===camera).length>=4)throw new Error();
     if(p.kind==='talk'&&[...streams.values()].some(s=>s.kind==='talk'&&s.device===p.device))throw new Error();
     const id=randomUUID();
     streams.set(id,{...p,monitor:socket.id,camera,lease:Date.now()+45000,talkUntil:0});
@@ -330,7 +334,7 @@ io.on('connection',socket=>{
     if(!socket.connected||!io.sockets.sockets.has(camera)||cameras.get(p.device)!==camera||!streams.has(id)){closeStream(id);throw new Error();}
     io.to(camera).emit('stream:incoming',{id,kind:p.kind,mode:p.mode});event(p.device,'monitor_conectado');return {id};
   });
-  const member=(id)=>{const s=streams.get(id);if(!s||![s.camera,s.monitor].includes(socket.id))throw new Error();return s;};
+  const member=(id)=>{const s=streams.get(id);if(!s||![s.camera,s.monitor].includes(socket.id))throw new Error();if(s.lease<=Date.now()){closeStream(id,'lease-expired');throw new Error();}return s;};
   handle('rtc:signal',async(data)=>{
     const p=z.object({id:uuid,description:z.object({type:z.enum(['offer','answer']),sdp:z.string().max(55000)}).optional(),candidate:z.object({candidate:z.string().max(4096),sdpMid:z.string().nullable().optional(),sdpMLineIndex:z.number().int().nullable().optional(),usernameFragment:z.string().nullable().optional()}).optional()}).refine(x=>!!x.description!==!!x.candidate).parse(data);
     const s=member(p.id);
@@ -373,12 +377,15 @@ io.on('connection',socket=>{
 const timer=setInterval(()=>{
   for(const [id,s] of streams)if(s.lease<Date.now())closeStream(id,'lease-expired');else if(s.kind==='talk'&&s.talkUntil&&s.talkUntil<Date.now()){s.talkUntil=0;io.to(s.camera).emit('audio:lease',{id,active:false});}
 },1000);
+let checkingAuthorization=false;
 const authTimer=setInterval(async()=>{
+  if(checkingAuthorization)return;checkingAuthorization=true;
   try{for(const s of io.sockets.sockets.values()){
     const authorized=s.data.cameraHash?(await cameraIdentity(s.data.cameraHash))?.id===s.data.cameraIdentity:await validSession(s.data.hash);
     if(!authorized){if(s.data.role==='monitor')s.emit('auth:revoked');s.disconnect(true);}
   }}
   catch{for(const s of io.sockets.sockets.values())s.disconnect(true);}
+  finally{checkingAuthorization=false;}
 },60000);
 const retention=setInterval(()=>{db.query("DELETE FROM activity WHERE created_at<now()-interval '30 days'").catch(()=>{});db.query("DELETE FROM sessions WHERE expires_at<now()").catch(()=>{});db.query('DELETE FROM station_pairings WHERE expires_at<=now()').catch(()=>{});},3600000);
 app.use('/api',(_req,res)=>res.status(404).json({error:'Ruta desconocida'}));

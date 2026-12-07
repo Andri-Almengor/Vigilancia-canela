@@ -73,3 +73,5 @@ No se han realizado pruebas reales. Marcar solo después de observar resultados.
 - [ ] En entorno de prueba, generar código de emergencia con contraseña actual, rotarlo, verificar que el anterior falla, restablecer una sola vez y comprobar invalidación de sesiones sin detener cámaras. Guardar el código fuera del sitio. No probar con la cuenta de producción sin conservar la nueva contraseña.
 
 - [ ] Instalar en Windows con usuario normal, verificar acceso Inicio/escritorio opcional, activar estación y cerrar antes de actualizar. Confirmar perfil y consentimiento conservados, inicio automático opcional, desinstalación sin borrar perfil y baja remota al revocar. Verificar aviso de archivo sin firma y requisitos WebView2.
+
+- [ ] Auditoría de recursos: abrir/cerrar repetidamente video y voz, cambiar de sección, desconectar durante preparación ICE o permisos; comprobar liberación de pistas y que no se reactiven mensajes de voz obsoletos. Medir memoria y CPU en sesiones prolongadas con dispositivo físico.

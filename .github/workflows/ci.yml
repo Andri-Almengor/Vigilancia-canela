@@ -106,3 +106,27 @@ jobs:
           path: desktop/windows/publish/
           if-no-files-found: error
           retention-days: 14
+  dependency-audit:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Record production dependency audit (review findings, no automatic upgrades)
+        shell: bash
+        run: |
+          set +e
+          npm audit --omit=dev --json > npm-audit.json
+          code=$?
+          set -e
+          node -e "const a=require('./npm-audit.json'); if(a.error)throw Error(a.error.summary||'Audit unavailable'); console.log(JSON.stringify(a.metadata?.vulnerabilities)); for(const [k,v] of Object.entries(a.vulnerabilities||{}))console.log(k,v.severity,JSON.stringify(v.fixAvailable));"
+          echo "Audit exit code: $code"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: npm-production-audit
+          path: npm-audit.json
+          retention-days: 14
