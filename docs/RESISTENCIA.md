@@ -22,3 +22,6 @@ Duración admitida 60–86400 s. Para 4, 8 y 24 horas usa 14400, 28800, 86400 re
 - El informe JSON recoge muestras de heap JS y tiempo de tareas del renderer por CDP, memoria RSS y ticks CPU de Node en Linux, contadores de peers/pistas, ciclos y recuperaciones. No mide CPU porcentual ni RAM total de Chromium/Windows. Las muestras son diagnósticas, no certificación de fugas ni umbrales de rendimiento absolutos; comparar tendencia, picos y estado idle entre ciclos. No incluye nombres reales, contraseñas o medios.
 
 Resultados en soak-results/**/soak-report.json o artefacto soak-smoke-report/soak-long-report. La prueba corta no equivale a 1–24 h ni a conexión celular real. En Windows real seguir checklist manual, medir Task Manager (procesos de app y WebView2) y probar pantalla apagada, bandeja, reinicios y audio físico. No suspender ni cerrar sesión durante vigilancia; recuperación no garantizada si Windows se apaga.
+
+## Resultado de referencia
+CI 47874634071, commit ed5dd09: ensayo corto aprobado, 90 s, 3 ciclos, 1 recuperación, 3 verificaciones de voz, 25 muestras. Pruebas de 1–24 h pendientes; no confundir la prueba corta con estabilidad de todo el día.

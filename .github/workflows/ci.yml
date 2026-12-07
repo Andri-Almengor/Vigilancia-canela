@@ -123,10 +123,18 @@ jobs:
           $p = Start-Process -FilePath $uninstaller.FullName -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait -PassThru
           if ($p.ExitCode -ne 0 -or (Test-Path $exe)) { throw 'Uninstall failed' }
           if ((Get-ItemProperty -Path $runKey -Name VigilanciaCanela -ErrorAction SilentlyContinue).VigilanciaCanela) { throw 'Startup entry remained after uninstall' }
+      - name: Generate installer checksum
+        shell: pwsh
+        run: |
+          $installer = 'desktop/windows/installer/VigilanciaCanela-Setup-x64.exe'
+          $hash = (Get-FileHash $installer -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  VigilanciaCanela-Setup-x64.exe" | Set-Content 'desktop/windows/installer/SHA256SUMS.txt' -Encoding ascii
       - uses: actions/upload-artifact@v4
         with:
           name: vigilancia-canela-installer-windows-x64
-          path: desktop/windows/installer/VigilanciaCanela-Setup-x64.exe
+          path: |
+            desktop/windows/installer/VigilanciaCanela-Setup-x64.exe
+            desktop/windows/installer/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 14
       - uses: actions/upload-artifact@v4

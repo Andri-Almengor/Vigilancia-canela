@@ -1,5 +1,5 @@
 # Checklist de validación pendiente
-No se han realizado pruebas reales. Marcar solo después de observar resultados.
+Las pruebas físicas integrales siguen pendientes. El propietario reportó video mediante datos móviles en una versión anterior; repetir en el SHA candidato. Marcar solo después de observar resultados. Ver [criterios de aceptación](ACEPTACION_V1.md).
  
 - [ ] Crear propietario desde base vacía; repetir instalación rechazada.
 - [ ] Acceder sin sesión a API y sockets: rechazado.
