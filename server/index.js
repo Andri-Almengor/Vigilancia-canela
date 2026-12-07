@@ -15,6 +15,7 @@ import {usageSchema,saveUsage,usageReport,monthlyRelay} from './usage.js';
 import {createPushService,pushConfiguration,endpointSchema,subscriptionSchema} from './push.js';
 import {registerPairingRoutes} from './pairing.js';
 import {registerRecoveryRoutes} from './account-recovery.js';
+import {ownerMutation} from './owner-mutation.js';
 
 const production=process.env.NODE_ENV==='production';
 const origin=new URL(process.env.APP_BASE_URL||process.env.RENDER_EXTERNAL_URL||'http://localhost:3000').origin;
@@ -127,12 +128,14 @@ app.get('/api/auth/sessions',auth,async(req,res)=>{
 });
 app.post('/api/auth/sessions/:id/revoke',auth,async(req,res)=>{
  const id=uuid.parse(req.params.id);
- const result=await db.query('DELETE FROM sessions WHERE public_id=$1 AND token_hash<>$2 AND expires_at>now() RETURNING token_hash',[id,req.sessionHash]);
+ const mutation=await ownerMutation(db,req.sessionHash,c=>c.query('DELETE FROM sessions WHERE public_id=$1 AND token_hash<>$2 AND expires_at>now() RETURNING token_hash',[id,req.sessionHash]));
+ if(!mutation.authorized)return res.status(401).json({error:'Inicia sesión'});const result=mutation.value;
  if(!result.rowCount)return res.status(409).json({error:'Sesión no disponible. Para cerrar esta sesión utiliza Cerrar sesión.'});
  disconnectSessions(result.rows.map(row=>row.token_hash));res.json({ok:true});
 });
 app.post('/api/auth/revoke-others',auth,async(req,res)=>{
- const result=await db.query('DELETE FROM sessions WHERE token_hash<>$1 RETURNING token_hash',[req.sessionHash]);
+ const mutation=await ownerMutation(db,req.sessionHash,c=>c.query('DELETE FROM sessions WHERE token_hash<>$1 RETURNING token_hash',[req.sessionHash]));
+ if(!mutation.authorized)return res.status(401).json({error:'Inicia sesión'});const result=mutation.value;
  disconnectSessions(result.rows.map(row=>row.token_hash));res.json({ok:true,revoked:result.rowCount});
 });
 const passwordLimit=rateLimit({windowMs:600000,limit:5,standardHeaders:'draft-7',legacyHeaders:false});
@@ -161,13 +164,12 @@ app.get('/api/devices',auth,async(_req,res)=>{
 });
 app.post('/api/devices',auth,async(req,res)=>{
   const p=deviceSchema.parse(req.body),id=randomUUID();
-  const token=randomToken(),c=await db.connect();
-  try {
-    await c.query('BEGIN');
+  const token=randomToken();
+  const mutation=await ownerMutation(db,req.sessionHash,async c=>{
     await c.query('INSERT INTO devices(id,name,video,microphone,speaker) VALUES($1,$2,$3,$4,$5)',[id,p.name,p.video,p.microphone,p.speaker]);
     await c.query('INSERT INTO device_credentials(device_id,token_hash) VALUES($1,$2)',[id,tokenHash(token,secret)]);
-    await c.query('COMMIT');
-  }catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}
+  });
+  if(!mutation.authorized)return res.status(401).json({error:'Inicia sesión'});
   res.cookie('vc_camera',token,{httpOnly:true,secure:production,sameSite:'strict',path:'/',maxAge:30*86400000});
   refresh();res.status(201).json({id});
 });
@@ -178,27 +180,36 @@ app.post('/api/devices/:id/renew-credential',auth,loginLimit,async(req,res)=>{
   const owner=await db.query('SELECT password_hash FROM owner');
   if(!owner.rowCount||!await passwordMatches(password,owner.rows[0].password_hash))return res.status(403).json({error:'Contraseña incorrecta'});
   const token=randomToken();
-  const updated=await db.query("UPDATE device_credentials SET token_hash=$3,created_at=now(),expires_at=now()+interval '30 days' WHERE device_id=$1 AND token_hash=$2 AND revoked_at IS NULL AND expires_at>now() AND EXISTS(SELECT 1 FROM devices WHERE id=$1 AND enabled) RETURNING expires_at",[id,hash,tokenHash(token,secret)]);
+  const mutation=await ownerMutation(db,req.sessionHash,async(c,current)=>{
+    if(current.password_hash!==owner.rows[0].password_hash)return null;
+    return c.query("UPDATE device_credentials SET token_hash=$3,created_at=now(),expires_at=now()+interval '30 days' WHERE device_id=$1 AND token_hash=$2 AND revoked_at IS NULL AND expires_at>now() AND EXISTS(SELECT 1 FROM devices WHERE id=$1 AND enabled) RETURNING expires_at",[id,hash,tokenHash(token,secret)]);
+  });
+  if(!mutation.authorized)return res.status(401).json({error:'Inicia sesión'});const updated=mutation.value;
+  if(!updated)return res.status(409).json({error:'La autorización cambió'});
   if(!updated.rowCount)return res.status(409).json({error:'Credencial no disponible'});
   for(const sock of io.sockets.sockets.values())if(sock.data.cameraHash===hash)sock.disconnect(true);
   res.cookie('vc_camera',token,{httpOnly:true,secure:production,sameSite:'strict',path:'/',maxAge:30*86400000});
   event(id,'credencial_renovada');refresh();res.json({expires_at:updated.rows[0].expires_at});
 });
 app.put('/api/devices/:id/primary',auth,async(req,res)=>{
-  const id=uuid.parse(req.params.id),c=await db.connect();
-  try{
-    await c.query('BEGIN');await c.query('SELECT pg_advisory_xact_lock(728141)');
-    if(!(await c.query('SELECT 1 FROM devices WHERE id=$1 AND enabled AND speaker',[id])).rowCount){await c.query('ROLLBACK');return res.status(400).json({error:'Receptor no disponible'});}
+  const id=uuid.parse(req.params.id);
+  const mutation=await ownerMutation(db,req.sessionHash,async c=>{
+    if(!(await c.query('SELECT 1 FROM devices WHERE id=$1 AND enabled AND speaker FOR UPDATE',[id])).rowCount)return false;
     await c.query('UPDATE devices SET primary_audio=false WHERE primary_audio');
-    await c.query('UPDATE devices SET primary_audio=true WHERE id=$1',[id]);await c.query('COMMIT');
-    for(const [sid,s] of streams)if(s.kind==='talk'&&s.device!==id)closeStream(sid);
-    refresh();res.json({ok:true});
-  }catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}
+    await c.query('UPDATE devices SET primary_audio=true WHERE id=$1',[id]);return true;
+  });
+  if(!mutation.authorized)return res.status(401).json({error:'Inicia sesión'});
+  if(!mutation.value)return res.status(400).json({error:'Receptor no disponible'});
+  for(const [sid,s] of streams)if(s.kind==='talk'&&s.device!==id)closeStream(sid);
+  refresh();res.json({ok:true});
 });
 app.post('/api/devices/:id/disable',auth,async(req,res)=>{
   const id=uuid.parse(req.params.id);
-  await db.query('UPDATE devices SET enabled=false,primary_audio=false WHERE id=$1',[id]);
-  await db.query('UPDATE device_credentials SET revoked_at=now() WHERE device_id=$1',[id]);
+  const mutation=await ownerMutation(db,req.sessionHash,async c=>{
+    await c.query('UPDATE devices SET enabled=false,primary_audio=false WHERE id=$1',[id]);
+    await c.query('UPDATE device_credentials SET revoked_at=now() WHERE device_id=$1',[id]);
+  });
+  if(!mutation.authorized)return res.status(401).json({error:'Inicia sesión'});
   for(const sock of io.sockets.sockets.values())if(sock.data.cameraIdentity===id)sock.disconnect(true);
   refresh();res.json({ok:true});
 });
@@ -214,6 +225,7 @@ app.post('/api/push/subscribe',auth,async(req,res)=>{
  try{
   await c.query('BEGIN');await c.query('SELECT pg_advisory_xact_lock(728142)');
   await c.query('DELETE FROM sessions WHERE expires_at<now()');
+  if(!(await c.query('SELECT 1 FROM sessions WHERE token_hash=$1 AND expires_at>now() FOR SHARE',[req.sessionHash])).rowCount){await c.query('ROLLBACK');return res.status(401).json({error:'Inicia sesión'});}
   const existing=await c.query('SELECT 1 FROM push_subscriptions WHERE endpoint=$1',[p.endpoint]);
   if(!existing.rowCount&&Number((await c.query('SELECT count(*) AS n FROM push_subscriptions')).rows[0].n)>=8){await c.query('ROLLBACK');return res.status(409).json({error:'Límite de ocho dispositivos con notificaciones. Cierra una sesión antigua.'});}
   await c.query('INSERT INTO push_subscriptions(endpoint,session_hash,p256dh,auth_secret,motion,sound,presence) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT(endpoint) DO UPDATE SET session_hash=excluded.session_hash,p256dh=excluded.p256dh,auth_secret=excluded.auth_secret,motion=excluded.motion,sound=excluded.sound,presence=excluded.presence,updated_at=now()',[p.endpoint,req.sessionHash,p.keys.p256dh,p.keys.auth,p.preferences.motion,p.preferences.sound,p.preferences.presence]);

@@ -59,6 +59,22 @@ jobs:
         run: node scripts/icons.js
       - name: Publish portable Windows x64
         run: dotnet publish desktop/windows/Canela.Desktop.csproj -c Release -r win-x64 --self-contained true -o desktop/windows/publish
+      - name: Audit NuGet dependencies (including transitive)
+        shell: pwsh
+        run: |
+          dotnet list desktop/windows/Canela.Desktop.csproj package --vulnerable --include-transitive --format json --no-restore > nuget-audit.json
+          if ($LASTEXITCODE -ne 0) { throw 'NuGet audit command failed' }
+          $report = Get-Content nuget-audit.json -Raw | ConvertFrom-Json
+          if (!$report.projects) { throw 'NuGet audit did not return projects' }
+          $findings = @($report.projects.frameworks | ForEach-Object { @($_.topLevelPackages) + @($_.transitivePackages) } | Where-Object { $_ } | ForEach-Object { $_.vulnerabilities } | Where-Object { $_ })
+          Write-Output "NuGet findings: $($findings.Count)"
+          if ($findings | Where-Object { $_.severity -in @('High','Critical') }) { throw 'High or critical NuGet vulnerability' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nuget-dependency-audit
+          path: nuget-audit.json
+          retention-days: 14
       - name: Test desktop origin and power policy
         shell: pwsh
         run: |

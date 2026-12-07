@@ -23,6 +23,7 @@ internal sealed class StationWindow : Form
     private WebView2? view;
     private bool stationActive, sleepHeld, closing, ticking, initializing, recreate;
     private DateTime retryAfter = DateTime.MaxValue;
+    private long lastConfirmedState = long.MinValue;
 
     internal StationWindow()
     {
@@ -95,13 +96,14 @@ internal sealed class StationWindow : Form
     }
     private void ApplySleep()
     {
-        if (!DesktopPolicy.PreventSleep(keepAwake.Checked, stationActive)) { ReleaseSleep(); return; }
+        if (!DesktopPolicy.PreventSleep(keepAwake.Checked, stationActive) || !DesktopPolicy.FreshState(lastConfirmedState, Environment.TickCount64)) { ReleaseSleep(); return; }
+        if (sleepHeld) return;
         sleepHeld = SetThreadExecutionState(Continuous | SystemRequired) != 0;
         if (!sleepHeld) status.Text += " · Windows no aceptó la solicitud de energía";
     }
     private void ReleaseSleep()
     {
-        if (sleepHeld) { SetThreadExecutionState(Continuous); sleepHeld = false; }
+        if (sleepHeld && SetThreadExecutionState(Continuous) != 0) sleepHeld = false;
     }
     private async Task InitializeView()
     {
@@ -164,7 +166,9 @@ internal sealed class StationWindow : Form
     }
     private async Task CheckState()
     {
-        if (closing || ticking || initializing) return;
+        if (closing) return;
+        if (!DesktopPolicy.FreshState(lastConfirmedState, Environment.TickCount64)) { stationActive = false; ReleaseSleep(); }
+        if (ticking || initializing) return;
         ticking = true;
         try
         {
@@ -176,7 +180,9 @@ internal sealed class StationWindow : Form
             if (view?.CoreWebView2 is not { } core || !DesktopPolicy.Trusted(core.Source)) return;
             // Read only the visible local mode indicator, not credentials or camera data.
             var result = await core.ExecuteScriptAsync("Boolean((document.body?.dataset.page==='camera' && document.querySelector('#camera-state')) || (document.querySelector('#offline-stop') && !document.querySelector('#offline-stop').hidden))").WaitAsync(TimeSpan.FromSeconds(4));
-            if (closing || recreate) return;
+            if (closing || recreate || view?.CoreWebView2 != core || !DesktopPolicy.Trusted(core.Source)) return;
+            if (result is not ("true" or "false")) return;
+            lastConfirmedState = Environment.TickCount64;
             stationActive = DesktopPolicy.StationActive(result);
             status.Text = stationActive ? "Modo cámara guardado · consulta la disponibilidad en la aplicación" : "Modo cámara no activo";
             tray.Text = stationActive ? "Canela · modo cámara guardado" : "Canela · modo cámara no activo";

@@ -75,3 +75,5 @@ No se han realizado pruebas reales. Marcar solo después de observar resultados.
 - [ ] Instalar en Windows con usuario normal, verificar acceso Inicio/escritorio opcional, activar estación y cerrar antes de actualizar. Confirmar perfil y consentimiento conservados, inicio automático opcional, desinstalación sin borrar perfil y baja remota al revocar. Verificar aviso de archivo sin firma y requisitos WebView2.
 
 - [ ] Auditoría de recursos: abrir/cerrar repetidamente video y voz, cambiar de sección, desconectar durante preparación ICE o permisos; comprobar liberación de pistas y que no se reactiven mensajes de voz obsoletos. Medir memoria y CPU en sesiones prolongadas con dispositivo físico.
+
+- [ ] Confirmar que una sesión revocada no puede registrar/renovar/deshabilitar cámaras ni cerrar sesiones ajenas. Windows: activar prevención de suspensión, detener cámara y comprobar liberación; ante fallo prolongado del motor, verificar que no se conserva indefinidamente una solicitud de energía obsoleta. Revisar informes npm/NuGet y versión real del runtime WebView2.
