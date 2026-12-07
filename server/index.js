@@ -14,6 +14,7 @@ import {voiceReceiver} from '../public/voice.js';
 import {usageSchema,saveUsage,usageReport,monthlyRelay} from './usage.js';
 import {createPushService,pushConfiguration,endpointSchema,subscriptionSchema} from './push.js';
 import {registerPairingRoutes} from './pairing.js';
+import {registerRecoveryRoutes} from './account-recovery.js';
 
 const production=process.env.NODE_ENV==='production';
 const origin=new URL(process.env.APP_BASE_URL||process.env.RENDER_EXTERNAL_URL||'http://localhost:3000').origin;
@@ -68,6 +69,7 @@ function disconnectSessions(hashes){
   sock.emit('auth:revoked');sock.disconnect(true);
  }
 }
+registerRecoveryRoutes(app,{db,auth,secret,disconnectSessions,sessionCookie});
 const alertTypes=new Set(['movimiento_detectado','sonido_detectado','camara_disponible','camara_desconectada']);
 async function publishActivity(device,type){
  if(!alertTypes.has(type))return;
@@ -146,7 +148,7 @@ app.post('/api/auth/password',auth,passwordLimit,async(req,res)=>{
   if(!current||current.password_hash!==original.password_hash||!(await client.query('SELECT 1 FROM sessions WHERE token_hash=$1 AND expires_at>now() FOR UPDATE',[req.sessionHash])).rowCount){
    await client.query('ROLLBACK');return res.status(409).json({error:'La autorización cambió. Inicia sesión nuevamente.'});
   }
-  await client.query('UPDATE owner SET password_hash=$1',[nextHash]);
+  await client.query('UPDATE owner SET password_hash=$1,recovery_hash=NULL,recovery_created_at=NULL',[nextHash]);
   revoked=(await client.query('DELETE FROM sessions RETURNING token_hash')).rows.map(row=>row.token_hash);
   await client.query('COMMIT');
  }catch(error){await client.query('ROLLBACK');throw error;}finally{client.release();}

@@ -154,4 +154,18 @@ test('migración, propietario, origen, credenciales de cámara y revocación',as
  const canceled=await req('/api/pairing/start',{body:{name:'Cancelada',video:false,microphone:true,speaker:false}});assert.equal(canceled.status,201);
  assert.equal((await req('/api/pairing/cancel',{body:{id:canceled.json.id,claim:canceled.json.claim}})).status,200);
  assert.equal((await req('/api/pairing/approve',{cookie:newLogin.cookie,body:{id:canceled.json.id}})).status,409);
+ assert.equal((await req('/api/auth/recovery')).status,401);
+ assert.equal((await req('/api/auth/recovery',{cookie:newLogin.cookie})).json.enabled,false);
+ const emergency=await req('/api/auth/recovery/generate',{cookie:newLogin.cookie,body:{password:'new-password-12345'}});assert.equal(emergency.status,200);assert.match(emergency.json.code,/^[a-f0-9]{64}$/);
+ const replacement=await req('/api/auth/recovery/generate',{cookie:newLogin.cookie,body:{password:'new-password-12345'}});assert.equal(replacement.status,200);assert.notEqual(replacement.json.code,emergency.json.code);
+ const metadata=await req('/api/auth/recovery',{cookie:newLogin.cookie});assert.equal(metadata.json.enabled,true);assert.equal(metadata.json.code,undefined);
+ assert.equal((await req('/api/auth/recovery/reset',{body:{code:emergency.json.code,newPassword:'recovered-password-123'}})).status,403);
+ const recoveryMonitor=await connect(newLogin.cookie);t.after(()=>recoveryMonitor.close());const revoked=once(recoveryMonitor,'disconnect');
+ const recoveryPayload={code:replacement.json.code,newPassword:'recovered-password-123'};
+ const results=await Promise.all([req('/api/auth/recovery/reset',{body:recoveryPayload}),req('/api/auth/recovery/reset',{body:recoveryPayload})]);
+ assert.deepEqual(results.map(v=>v.status).sort(),[200,403]);await revoked;
+ assert.equal((await req('/api/devices',{cookie:newLogin.cookie})).status,401);
+ assert.equal(station.connected,true);assert.equal((await emit(station,'camera:activate',{id:other.json.id})).ok,true);
+ const recovered=await req('/api/auth/login',{body:{username:'owner',password:'recovered-password-123'}});assert.equal(recovered.status,200);
+ assert.equal((await req('/api/auth/recovery',{cookie:recovered.cookie})).json.enabled,false);
 });

@@ -86,3 +86,5 @@ body:not([data-booting]) .auth-layout,body:not([data-booting]) .page-heading,bod
 .pairing-panel{max-width:620px;margin:16px auto;display:grid;gap:12px}.pairing-panel form,.pairing-request{display:grid;gap:10px}.pairing-panel label{display:grid;gap:6px}.pairing-panel input[type=checkbox]{width:20px;height:20px;accent-color:var(--mint)}.pairing-panel button{min-height:44px}.pairing-panel [hidden]{display:none!important}.pairing-panel p{margin:0}.pairing-panel input{min-width:0;width:100%}.pairing-panel input[type=checkbox]{width:20px}
 
 .pairing-qr{display:block;width:min(100%,240px);height:auto;margin:8px auto;border-radius:12px;background:#fff}.pairing-request input{font-size:13px}
+
+.recovery-settings{display:grid;gap:12px;min-width:0}.recovery-settings form,.recovery-code{display:grid;gap:10px}.recovery-settings [hidden]{display:none!important}.recovery-code{border:1px solid var(--line);border-radius:10px;padding:12px}.recovery-code input{min-width:0;width:100%;font-family:monospace}.recovery-settings button{min-height:44px}

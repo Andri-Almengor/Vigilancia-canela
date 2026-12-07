@@ -113,6 +113,7 @@ test('propietario, cámara local y monitor móvil con video WebRTC real de dispo
   await expect(monitor.getByText('Diagnóstico técnico')).toBeVisible();
   await expect(monitor.getByRole('heading',{name:'Estadísticas de consumo'})).toBeVisible();
   await expect(monitor.getByRole('heading',{name:'Sesiones y contraseña'})).toBeVisible();
+  await expect(monitor.getByRole('heading',{name:'Recuperación de contraseña'})).toBeVisible();
   await expect(monitor.locator('.session-row').getByText('Esta sesión')).toBeVisible();
   await monitor.getByLabel('Período de consumo').selectOption('today');
   await expect(monitor.getByRole('heading',{name:'Consumo por día'})).toBeVisible();
