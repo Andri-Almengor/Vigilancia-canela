@@ -3,6 +3,7 @@ import {adapt,applyQuality} from './quality.js';
 import {retryDelay,recoveryAction,mediaStall} from './recovery.js';
 import {attachZoom} from './zoom.js';
 import {createPushPanel} from './push-settings.js';
+import {createUsagePanel} from './usage-panel.js';
 import {LocalDetector,acquireStationMedia} from './local-detector.js';
 import {voiceReceiver,MAX_TAP_TALK_MS} from './voice.js';
 import {STATION_KEY,saveStation,readStation,hardwareFor,saveStationDetection,resumableDetection} from './station.js';
@@ -529,7 +530,7 @@ async function watch(d,kind,retry){
  finally{intent.busy=false;if(intents.get(key)===intent&&!intent.id)scheduleRecovery(intent);}
 }
 function startStats(p){
- let previous=null,totalR=0,totalS=0,totalRelay=0,tick=0,reading=false;
+ let previous=null,totalR=0,totalS=0,totalRelay=0,totalDirect=0,tick=0,reading=false;
  p.heartbeat=setInterval(()=>emit(socket,'stream:heartbeat',{id:p.id}).catch(()=>closePeer(p.id,true,true)),12000);
  p.statsTimer=setInterval(async()=>{
   if(reading||p.closed)return;reading=true;
@@ -538,10 +539,10 @@ function startStats(p){
    if(p.closed)return;
    const changed=previous&&previous.source!==v.source;
    const dr=changed?0:previous?delta(previous.received,v.received):v.received,ds=changed?0:previous?delta(previous.sent,v.sent):v.sent;
-   totalR+=dr;totalS+=ds;if(v.relay)totalRelay+=dr+ds;
-   p.path=v.selected?(v.relay?'TURN':'Directa'):'ICE pendiente';
+   totalR+=dr;totalS+=ds;if(v.pathKnown){if(v.relay)totalRelay+=dr+ds;else totalDirect+=dr+ds;}
+   p.path=v.pathKnown?(v.relay?'TURN':'Directa'):'Ruta sin identificar';
    const kbps=previous?Math.round((dr+ds)*8/(now-previous.time)):0;
-   if(p.stats)p.stats.textContent=(v.selected?(v.relay?'TURN':'Directa'):'ICE pendiente')+' · '+(v.height?v.height+'p · ':'')+(v.fps?v.fps+' fps · ':'')+kbps+' kbps · '+((totalR+totalS)/1e6).toFixed(2)+' MB';
+   if(p.stats)p.stats.textContent=p.path+' · '+(v.height?v.height+'p · ':'')+(v.fps?v.fps+' fps · ':'')+kbps+' kbps · '+((totalR+totalS)/1e6).toFixed(2)+' MB';
    const decoded=v.frameMetric?v.frames:(p.media?.getVideoPlaybackQuality?.()?.totalVideoFrames??null);
    const frameKnown=Number.isFinite(decoded);
    const frozen=p.kind==='video'&&frameKnown&&previous?.decoded!=null&&decoded===previous.decoded;
@@ -556,7 +557,7 @@ function startStats(p){
     if(next.level!==p.adaptive.level)emit(socket,'stream:quality',{id:p.id,level:next.level}).catch(()=>{});
     p.adaptive=next;
    }
-   p.usage={id:p.id,received:Math.round(totalR),sent:Math.round(totalS),relay:Math.round(totalRelay)};
+   p.usage={id:p.id,received:Math.round(totalR),sent:Math.round(totalS),relay:Math.round(totalRelay),direct:Math.round(totalDirect)};
    previous={...v,decoded,time:now};if(++tick%5===0)emit(socket,'usage:sync',p.usage).catch(()=>{});
    if(stall.recover&&p.intent&&!document.hidden&&screen==='live')closePeer(p.id,true,true);
   }catch{}finally{reading=false;}
@@ -660,7 +661,7 @@ async function renderSettings(){
  const relay=panel('Presupuesto estimado TURN');
  const relayLoading=skeletonRows(1);relay.append(relayLoading);
  const alerts=panel('Avisos en tiempo real'),alertToggle=input('checkbox');alertToggle.checked=liveAlerts;alertToggle.onchange=()=>{liveAlerts=alertToggle.checked;try{localStorage.setItem('vc_live_alerts',String(liveAlerts));}catch{notify('No se pudo guardar la preferencia en este navegador.');}if(!liveAlerts)document.querySelector('#live-alerts')?.remove();};alerts.append(label(' Mostrar avisos dentro de la aplicación ',alertToggle),el('p','Recibe avisos mientras estás utilizando el monitor. Los eventos se conservan en Actividad. Para avisos con la aplicación cerrada, configura Notificaciones en el teléfono.'));
- const layout=el('div',undefined,'settings-layout');layout.append(install,alerts,createPushPanel(),p,usage,relay,diagnostic);const privacy=panel('Seguridad y privacidad');privacy.append(el('p','Monitoreo privado con credenciales de dispositivo. No se guardan grabaciones.'),button('Administrar cámaras',()=>setPage('devices')));layout.append(privacy);root.append(layout,button('Cerrar sesión',async()=>{stopMonitors();await api('/auth/logout',{});wakeRequested=false;updateWakeLock();cameraActive=false;socket.disconnect();authForm(false);},'danger'));
+ const layout=el('div',undefined,'settings-layout');layout.append(install,alerts,createPushPanel(),p,usage,relay,createUsagePanel(devices),diagnostic);const privacy=panel('Seguridad y privacidad');privacy.append(el('p','Monitoreo privado con credenciales de dispositivo. No se guardan grabaciones.'),button('Administrar cámaras',()=>setPage('devices')));layout.append(privacy);root.append(layout,button('Cerrar sesión',async()=>{stopMonitors();await api('/auth/logout',{});wakeRequested=false;updateWakeLock();cameraActive=false;socket.disconnect();authForm(false);},'danger'));
  await Promise.all([api('/usage').then(v=>{if(version===renderVersion)usage.append(el('h2',((Number(v.received)+Number(v.sent))/1e6).toFixed(2)+' MB'));}).catch(e=>usage.append(el('p',e.message))).finally(()=>usageLoading.remove()),api('/usage/relay').then(v=>{if(version===renderVersion)relay.append(el('h2',(v.estimated/1e9).toFixed(3)+' / '+(v.limit/1e9).toFixed(0)+' GB'),el('p',v.enabled?'TURN autorizado. Al alcanzar el umbral se bloquean nuevas credenciales.':'TURN deshabilitado: conexión directa únicamente.'),el('p','Estimación local, no cuota de Cloudflare. Las sesiones activas y otros consumos pueden generar cargos.'));}).catch(e=>relay.append(el('p',e.message))).finally(()=>relayLoading.remove())]);
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!cameraActive)stopMonitors();updateWakeLock();});

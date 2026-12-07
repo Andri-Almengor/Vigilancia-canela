@@ -59,3 +59,5 @@ No se han realizado pruebas reales. Marcar solo después de observar resultados.
 - [ ] Activar avisos internos en Ajustes, verificar movimiento/sonido/conexión, desactivar y verificar que no se muestran más. Revisar que no se emiten a estaciones ni sustituyen el historial. Web Push cerrado pendiente.
 
 - [ ] Configurar claves VAPID en Render, permitir Web Push en Android y PWA instalada en iPhone; enviar prueba, cerrar monitor y generar movimiento. Verificar preferencias, aviso genérico, apertura de app, baja y caducidad de sesión; probar servidor deshabilitado. No prometer aviso mientras Render no responde.
+
+- [ ] En Ajustes > Estadísticas de consumo probar períodos, filtros por cámara, días vacíos y gráfico móvil; comparar con MB del monitor tras detener video. Verificar sincronizaciones duplicadas, cruce de medianoche/mes y valores directos, TURN y sin identificar. No activar TURN solo para generar tráfico sin revisar presupuesto.

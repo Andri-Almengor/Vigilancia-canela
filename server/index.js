@@ -11,6 +11,7 @@ import {randomToken,passwordHash,passwordMatches,tokenHash,readCookie,safeEqual,
 import {iceConfig} from './ice.js';
 import {turnBudget,budgetDecision} from './budget.js';
 import {voiceReceiver} from '../public/voice.js';
+import {usageSchema,saveUsage,usageReport,monthlyRelay} from './usage.js';
 import {createPushService,pushConfiguration,endpointSchema,subscriptionSchema} from './push.js';
 
 const production=process.env.NODE_ENV==='production';
@@ -35,7 +36,7 @@ const pushService=createPushService(db,pushConfiguration(process.env,origin));
 if(process.env.PUSH_ENABLED==='true'&&!pushService.enabled)console.warn('[PUSH] Configuración VAPID inválida; notificaciones deshabilitadas');
 const relayEnabled=process.env.TURN_PROVIDER==='cloudflare'&&process.env.TURN_ALLOW_RELAY==='true';
 const relayLimit=turnBudget();
-async function relayUsage(){const r=await db.query("SELECT coalesce(sum(relay_bytes),0)::text AS total FROM usage_sessions WHERE updated_at>=date_trunc('month',now() AT TIME ZONE 'America/Costa_Rica') AT TIME ZONE 'America/Costa_Rica'");return Number(r.rows[0].total);}
+const relayUsage=()=>monthlyRelay(db);
 const uuid=z.string().uuid();
 const loginSchema=z.object({username:z.string().trim().min(3).max(80),password:z.string().min(12).max(128)});
 const deviceSchema=z.object({name:z.string().trim().min(1).max(80),video:z.boolean(),microphone:z.boolean(),speaker:z.boolean()}).refine(x=>x.video||x.microphone||x.speaker);
@@ -173,7 +174,8 @@ app.post('/api/push/test',auth,rateLimit({windowMs:60000,limit:3}),async(req,res
  if(!await pushService.sendOne(row,'test'))return res.status(503).json({error:'No se pudo enviar la prueba. Revisa permisos y suscripción.'});res.json({ok:true});
 });
 app.get('/api/activity',auth,async(_req,res)=>res.json((await db.query("SELECT a.created_at,a.event_type,d.name FROM activity a LEFT JOIN devices d ON d.id=a.device_id WHERE a.created_at>now()-interval '30 days' ORDER BY a.created_at DESC LIMIT 100")).rows));
-app.get('/api/usage',auth,async(_req,res)=>res.json((await db.query("SELECT coalesce(sum(bytes_received),0)::text AS received,coalesce(sum(bytes_sent),0)::text AS sent FROM usage_sessions WHERE started_at>=date_trunc('day',now() AT TIME ZONE 'America/Costa_Rica') AT TIME ZONE 'America/Costa_Rica'")).rows[0]));
+app.get('/api/usage',auth,async(_req,res)=>{const {totals}=await usageReport(db,'today');res.json({received:String(totals.received),sent:String(totals.sent)});});
+app.get('/api/usage/report',auth,async(req,res)=>{const period=z.enum(['today','week','month']).parse(req.query.period||'week'),device=req.query.device===undefined?null:uuid.parse(req.query.device);res.json(await usageReport(db,period,device));});
 app.get('/api/usage/relay',auth,async(_req,res)=>res.json({enabled:relayEnabled,limit:relayLimit,estimated:await relayUsage()}));
 app.post('/api/webrtc/ice-servers',rateLimit({windowMs:60000,limit:24}),async(req,res)=>{
   const mode=z.enum(['auto','stun','relay']).parse(req.body.mode||'auto');
@@ -280,13 +282,12 @@ io.on('connection',socket=>{
     if(p.description&&((socket.id===s.monitor)!==(p.description.type==='offer')))throw new Error();
     io.to(s.monitor===socket.id?s.camera:s.monitor).emit('rtc:signal',p);return {};
   });
-  const usageSchema=z.object({received:z.number().int().min(0).max(1e13),sent:z.number().int().min(0).max(1e13),relay:z.number().int().min(0).max(1e13).default(0)});
-  const saveUsage=(id,p)=>db.query('UPDATE usage_sessions SET bytes_received=greatest(bytes_received,$2),bytes_sent=greatest(bytes_sent,$3),relay_bytes=greatest(relay_bytes,$4),updated_at=now() WHERE id=$1',[id,p.received,p.sent,p.relay]);
+
   handle('stream:stop',async(data)=>{
     const p=z.object({id:uuid,usage:usageSchema.optional(),reason:z.literal('media-ended').optional()}).parse(data),s=member(p.id);
     if(p.usage&&s.monitor!==socket.id||p.reason&&(s.camera!==socket.id||s.kind==='talk'))throw new Error();
     closeStream(p.id,p.reason||'closed'); // Stop immediately; do not wait for database writes.
-    if(p.usage)await saveUsage(p.id,p.usage);
+    if(p.usage)await saveUsage(db,p.id,p.usage);
     return {};
   });
   handle('stream:quality',async(data)=>{
@@ -310,7 +311,7 @@ io.on('connection',socket=>{
   handle('usage:sync',async(data)=>{
     const p=usageSchema.extend({id:uuid}).parse(data);
     const s=member(p.id);if(s.monitor!==socket.id)throw new Error();
-    await saveUsage(p.id,p);return {};
+    await saveUsage(db,p.id,p);return {};
   });
   socket.on('disconnect',()=>cleanup(socket));
 });

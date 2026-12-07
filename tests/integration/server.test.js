@@ -92,9 +92,15 @@ test('migración, propietario, origen, credenciales de cámara y revocación',as
  assert.equal((await silence).active,false);
  assert.equal((await emit(monitor,'stream:stop',{id:voice.id})).ok,true);
  const closed=new Promise(resolve=>cam.once('stream:stop',resolve));
- assert.equal((await emit(monitor,'stream:stop',{id:stream.id,usage:{received:20000,sent:1000}})).ok,true);
+ assert.equal((await emit(monitor,'usage:sync',{id:stream.id,received:10000,sent:500,relay:1000,direct:9000})).ok,true);
+ assert.equal((await emit(monitor,'usage:sync',{id:stream.id,received:10000,sent:500,relay:1000,direct:9000})).ok,true);
+ assert.equal((await emit(monitor,'usage:sync',{id:stream.id,received:8000,sent:400,relay:500,direct:7000})).ok,true);
+ assert.equal((await emit(monitor,'stream:stop',{id:stream.id,usage:{received:20000,sent:1000,relay:2000,direct:18000}})).ok,true);
  assert.equal((await closed).id,stream.id);
  assert.equal((await req('/api/usage',{cookie:owner.cookie})).json.received,'20000');
+ assert.equal((await req('/api/usage/report')).status,401);
+ const report=await req('/api/usage/report?period=week&device='+camera.json.id,{cookie:owner.cookie});assert.equal(report.status,200);assert.equal(report.json.days.length,7);assert.deepEqual(report.json.totals,{received:20000,sent:1000,relay:2000,direct:18000,unknown:1000,total:21000});assert.equal(report.json.devices[0].id,camera.json.id);
+ assert.equal((await req('/api/usage/report?period=bad',{cookie:owner.cookie})).status,400);
  assert.equal((await req('/api/usage/relay',{cookie:owner.cookie})).json.enabled,false);
  assert.equal((await req('/api/webrtc/ice-servers',{cookie:owner.cookie,body:{mode:'relay'}})).status,403);
  // Simulate an actual abrupt Render process restart using the same PostgreSQL DB.

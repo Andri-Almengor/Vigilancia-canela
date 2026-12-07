@@ -111,6 +111,10 @@ test('propietario, cámara local y monitor móvil con video WebRTC real de dispo
   await expect(camera.getByRole('button',{name:'Detener modo cámara'})).toHaveCount(0);
   await monitor.getByRole('button',{name:'Ajustes',exact:true}).click();
   await expect(monitor.getByText('Diagnóstico técnico')).toBeVisible();
+  await expect(monitor.getByRole('heading',{name:'Estadísticas de consumo'})).toBeVisible();
+  await monitor.getByLabel('Período de consumo').selectOption('today');
+  await expect(monitor.getByRole('heading',{name:'Consumo por día'})).toBeVisible();
+  await expect(monitor.locator('.usage-day')).toHaveCount(1);
   for(const width of [320,360,390,430,768]){await monitor.setViewportSize({width,height:844});for(const name of ['En vivo','Cámaras','Actividad','Ajustes']){await monitor.getByRole('button',{name,exact:true}).click();await expect.poll(()=>monitor.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);}}
   const manifest=await (await monitor.request.get('/manifest.webmanifest')).json();
   expect(manifest.icons.some(i=>i.sizes==='512x512')).toBeTruthy();

@@ -37,14 +37,14 @@ export class Peer {
  close(){if(this.closed)return;this.closed=true;for(const t of this.local)t.stop();this.pc.close();}
 }
 export async function readStats(pc){
- const stats=await pc.getStats();let received=0,sent=0,loss=0,packets=0,frames=0,frameMetric=false,fps=0,height=0,rtt=null,relay=false,selected=false;
+ const stats=await pc.getStats();let received=0,sent=0,loss=0,packets=0,frames=0,frameMetric=false,fps=0,height=0,rtt=null,relay=false,selected=false,pathKnown=false;
  const transport=[...stats.values()].find(r=>r.type==='transport'&&r.selectedCandidatePairId);
  const pair=transport&&stats.get(transport.selectedCandidatePairId);
- if(pair){selected=true;received=pair.bytesReceived||0;sent=pair.bytesSent||0;rtt=pair.currentRoundTripTime;relay=[stats.get(pair.localCandidateId),stats.get(pair.remoteCandidateId)].some(c=>c?.candidateType==='relay');}
+ if(pair){selected=true;received=pair.bytesReceived||0;sent=pair.bytesSent||0;rtt=pair.currentRoundTripTime;const candidates=[stats.get(pair.localCandidateId),stats.get(pair.remoteCandidateId)];relay=candidates.some(c=>c?.candidateType==='relay');pathKnown=relay||candidates.every(c=>['host','srflx','prflx'].includes(c?.candidateType));}
  for(const r of stats.values())if(r.type==='inbound-rtp'&&!r.isRemote){
   if(!pair)received+=r.bytesReceived||0;loss+=Math.max(0,r.packetsLost||0);packets+=r.packetsReceived||0;
   if(r.kind==='video'||r.mediaType==='video'){fps=r.framesPerSecond||0;height=r.frameHeight||0;if(Number.isFinite(r.framesDecoded)){frameMetric=true;frames+=r.framesDecoded;}}
  }else if(!pair&&r.type==='outbound-rtp'&&!r.isRemote)sent+=r.bytesSent||0;
- return {received,sent,loss,packets,frames,frameMetric,fps,height,rtt,relay,selected,source:pair?'pair:'+pair.id:'rtp'};
+ return {received,sent,loss,packets,frames,frameMetric,fps,height,rtt,relay,selected,pathKnown,source:pair?'pair:'+pair.id:'rtp'};
 }
 export function delta(previous,current){return Math.max(0,current>=previous?current-previous:current);}
