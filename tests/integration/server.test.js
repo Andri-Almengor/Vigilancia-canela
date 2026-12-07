@@ -136,6 +136,7 @@ test('migración, propietario, origen, credenciales de cámara y revocación',as
  assert.equal((await req('/api/auth/sessions',{cookie:newLogin.cookie})).json.length,1);
  const pair=await req('/api/pairing/start',{body:{name:'Vinculada',video:true,microphone:false,speaker:false}});assert.equal(pair.status,201);
  const proof={id:pair.json.id,claim:pair.json.claim};assert.match(proof.claim,/^[a-f0-9]{64}$/);
+ assert.ok(pair.json.qr.startsWith('data:image/png;base64,'));assert.ok(pair.json.approvalUrl.endsWith('/#vincular='+proof.id));assert.ok(!pair.json.approvalUrl.includes(proof.claim));
  assert.equal((await req('/api/pairing/inspect',{body:{id:proof.id}})).status,401);
  assert.equal((await req('/api/pairing/claim',{body:proof})).status,202);
  assert.equal((await req('/api/pairing/claim',{body:{...proof,claim:'a'.repeat(64)}})).status,404);
@@ -145,6 +146,11 @@ test('migración, propietario, origen, credenciales de cámara y revocación',as
  assert.equal((await req('/api/auth/status',{cookie:linked.cookie})).json.camera.id,linked.json.id);
  assert.equal((await req('/api/devices',{cookie:linked.cookie})).status,401);
  assert.equal((await req('/api/pairing/claim',{body:proof})).status,404);
+ const pendingApproval=await req('/api/pairing/start',{body:{name:'Revocada',video:true,microphone:false,speaker:false}});assert.equal(pendingApproval.status,201);
+ const approver=await req('/api/auth/login',{body:{username:'owner',password:'new-password-12345'}});assert.equal(approver.status,200);
+ assert.equal((await req('/api/pairing/approve',{cookie:approver.cookie,body:{id:pendingApproval.json.id}})).status,200);
+ assert.equal((await req('/api/auth/logout',{cookie:approver.cookie,body:{}})).status,200);
+ assert.equal((await req('/api/pairing/claim',{body:{id:pendingApproval.json.id,claim:pendingApproval.json.claim}})).status,404);
  const canceled=await req('/api/pairing/start',{body:{name:'Cancelada',video:false,microphone:true,speaker:false}});assert.equal(canceled.status,201);
  assert.equal((await req('/api/pairing/cancel',{body:{id:canceled.json.id,claim:canceled.json.claim}})).status,200);
  assert.equal((await req('/api/pairing/approve',{cookie:newLogin.cookie,body:{id:canceled.json.id}})).status,409);

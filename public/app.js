@@ -681,6 +681,7 @@ async function renderSettings(){
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!cameraActive)stopMonitors();updateWakeLock();});
 window.addEventListener('blur',()=>stopTalk());
 window.addEventListener('storage',e=>{if((e.key!==STATION_KEY&&e.key!==null)||!cameraActive)return;const saved=readStation(localStorage);if(saved?.id!==cameraId){stopStation({external:true});return;}if(stationPreference?.detection&&JSON.stringify(saved.detection)!==JSON.stringify(stationPreference.detection)){stopDetection('Detenida por cambio de autorización local');detectionConfig.resume=false;}stationPreference=saved;updateDetectionControls();});
+window.addEventListener('hashchange',()=>{if(pairingId()&&ownerAuthenticated&&!cameraActive)setPage('pair-approve');});
 window.addEventListener('pageshow',e=>{if(e.persisted)boot();});
 window.addEventListener('pagehide',()=>{stopDetection();wakeRequested=false;updateWakeLock();stopMonitors();for(const id of [...peers.keys()])closePeer(id,true);socket?.disconnect();clearTimeout(stationBootRetry);clearTimeout(stationRetry);clearTimeout(handshakeRetry);});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});

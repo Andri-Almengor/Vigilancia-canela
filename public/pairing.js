@@ -34,7 +34,8 @@ export function createPairingRequest(onLinked,onBack){
   form.hidden=true;request.hidden=false;
   const code=make('input');code.readOnly=true;code.value=current.id;code.setAttribute('aria-label','Código de vinculación');
   const url=make('input');url.readOnly=true;url.value=current.approvalUrl;url.setAttribute('aria-label','Enlace de autorización');
-  request.append(make('p','Desde tu teléfono abre este enlace o introduce el código en Cámaras → Autorizar computadora.'),label('Código',code),label('Enlace',url),button('Copiar enlace',async()=>{try{await navigator.clipboard.writeText(url.value);status.textContent='Enlace copiado';}catch{url.select();}}),button('Completar vinculación',()=>act(async()=>{
+  const image=make('img');image.className='pairing-qr';image.alt='Código QR para autorizar esta computadora';image.width=320;image.height=320;if(typeof current.qr==='string'&&current.qr.startsWith('data:image/png;base64,'))image.src=current.qr;
+  request.append(make('p','Escanea el QR con la cámara de tu teléfono o introduce el código en Cámaras → Autorizar computadora.'),image,label('Código',code),label('Enlace',url),button('Copiar enlace',async()=>{try{await navigator.clipboard.writeText(url.value);status.textContent='Enlace copiado';}catch{url.select();}}),button('Completar vinculación',()=>act(async()=>{
    const result=await api('/pairing/claim',{id:current.id,claim:current.claim});
    if(result.pending){status.textContent='El propietario todavía no autorizó la solicitud.';return;}
    reset('Computadora vinculada. Activa el modo cámara localmente.');onLinked();

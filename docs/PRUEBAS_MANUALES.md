@@ -65,3 +65,5 @@ No se han realizado pruebas reales. Marcar solo después de observar resultados.
 - [ ] Desde dos navegadores, revisar sesiones, cerrar una remota, verificar corte de video/voz y que estación siga disponible. Cerrar otras sesiones y cambiar contraseña: contraseña anterior no funciona, todas las sesiones de propietario quedan cerradas, cámara autorizada sigue disponible, volver a configurar Push. No realizar en producción sin conocer la nueva contraseña.
 
 - [ ] Desde navegador sin sesión, generar vinculación, abrir enlace en teléfono autenticado (o introducir código), revisar nombre/capacidades, autorizar, completar en PC y activar localmente. Probar rechazo, cancelación, vencimiento, código sin secreto, repetición y cierre de sesión aprobadora. Confirmar que no se capturan medios automáticamente.
+
+- [ ] Escanear el QR real desde Android/iPhone, revisar el enlace en navegador autenticado, autorizar, completar en PC, comprobar que no inicia captura sin Activar modo cámara. Probar también enlace manual si el escáner no funciona.

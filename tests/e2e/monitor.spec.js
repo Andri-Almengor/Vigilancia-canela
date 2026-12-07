@@ -118,6 +118,19 @@ test('propietario, cámara local y monitor móvil con video WebRTC real de dispo
   await expect(monitor.getByRole('heading',{name:'Consumo por día'})).toBeVisible();
   await expect(monitor.locator('.usage-day')).toHaveCount(1);
   for(const width of [320,360,390,430,768]){await monitor.setViewportSize({width,height:844});for(const name of ['En vivo','Cámaras','Actividad','Ajustes']){await monitor.getByRole('button',{name,exact:true}).click();await expect.poll(()=>monitor.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);}}
+  const pairContext=await browser.newContext();try{
+   const station=await pairContext.newPage();await station.goto('/');await station.getByRole('button',{name:'Vincular esta computadora como cámara'}).click();
+   await station.getByPlaceholder('Ej. Habitación de Canela').fill('Cámara QR');await station.getByRole('button',{name:'Generar solicitud'}).click();
+   await expect(station.getByRole('img',{name:'Código QR para autorizar esta computadora'})).toBeVisible();
+   await expect.poll(()=>station.locator('.pairing-qr').evaluate(img=>img.naturalWidth)).toBeGreaterThan(0);
+   const link=await station.getByLabel('Enlace de autorización').inputValue();await monitor.goto(link);
+   await monitor.getByRole('button',{name:'Revisar solicitud'}).click();await expect(monitor.getByRole('heading',{name:'Cámara QR'})).toBeVisible();
+   monitor.once('dialog',d=>d.accept());await monitor.getByRole('button',{name:'Autorizar esta computadora'}).click();
+   await expect(monitor.getByText('Autorizada. Pulsa Completar vinculación en la computadora.')).toBeVisible();
+   await station.getByRole('button',{name:'Completar vinculación'}).click();await expect(station.getByRole('button',{name:'Activar modo cámara'})).toBeVisible();
+   await expect(station.getByPlaceholder('Ej. Habitación de Canela')).toHaveValue('Cámara QR');await expect(station.getByRole('button',{name:'Detener modo cámara'})).toHaveCount(0);
+   const identity=await (await station.request.get('/api/auth/status')).json();expect(identity.authenticated).toBe(false);expect(identity.camera.name).toBe('Cámara QR');
+  }finally{await pairContext.close();}
   const manifest=await (await monitor.request.get('/manifest.webmanifest')).json();
   expect(manifest.icons.some(i=>i.sizes==='512x512')).toBeTruthy();
   expect((await monitor.request.get('/icons/icon-512.png')).ok()).toBeTruthy();

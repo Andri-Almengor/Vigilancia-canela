@@ -1,4 +1,5 @@
 import {randomUUID} from 'node:crypto';
+import QRCode from 'qrcode';
 import {z} from 'zod';
 import {rateLimit} from 'express-rate-limit';
 import {randomToken,tokenHash} from './security.js';
@@ -11,7 +12,10 @@ export function registerPairingRoutes(app,{db,auth,secret,origin,production,devi
  app.post('/api/pairing/start',startLimit,async(req,res)=>{
   const p=deviceSchema.parse(req.body);
   if(await cameraIdentity(cameraHash(req.headers.cookie)))return res.status(409).json({error:'Esta computadora ya está registrada'});
-  const id=randomUUID(),token=randomToken(),client=await db.connect();let row;
+  const id=randomUUID(),token=randomToken(),approvalUrl=origin+'/#vincular='+id;
+  // Encode only the approval URL. The secret proving possession never appears in the QR.
+  const qr=await QRCode.toDataURL(approvalUrl,{errorCorrectionLevel:'M',width:320,margin:4});
+  const client=await db.connect();let row;
   try{
    await client.query('BEGIN');await client.query('SELECT pg_advisory_xact_lock(728143)');
    await client.query('DELETE FROM station_pairings WHERE expires_at<=now()');
@@ -19,7 +23,7 @@ export function registerPairingRoutes(app,{db,auth,secret,origin,production,devi
    row=(await client.query('INSERT INTO station_pairings(id,claim_hash,name,video,microphone,speaker) VALUES($1,$2,$3,$4,$5,$6) RETURNING expires_at',[id,tokenHash(token,secret),p.name,p.video,p.microphone,p.speaker])).rows[0];
    await client.query('COMMIT');
   }catch(error){await client.query('ROLLBACK');throw error;}finally{client.release();}
-  res.status(201).json({id,claim:token,expires_at:row.expires_at,approvalUrl:origin+'/#vincular='+id});
+  res.status(201).json({id,claim:token,expires_at:row.expires_at,approvalUrl,qr});
  });
  app.post('/api/pairing/inspect',auth,actionLimit,async(req,res)=>{
   const {id}=z.object({id:uuid}).strict().parse(req.body);
@@ -47,10 +51,13 @@ export function registerPairingRoutes(app,{db,auth,secret,origin,production,devi
   const client=await db.connect();let id,token;
   try{
    await client.query('BEGIN');
-   const row=(await client.query('SELECT * FROM station_pairings WHERE id=$1 AND claim_hash=$2 AND expires_at>now() FOR UPDATE',[p.id,hash])).rows[0];
+   const preview=(await client.query('SELECT approved_by FROM station_pairings WHERE id=$1 AND claim_hash=$2 AND expires_at>now()',[p.id,hash])).rows[0];
+   if(!preview){await client.query('ROLLBACK');return res.status(404).json({error:'Solicitud no disponible o vencida'});}
+   if(!preview.approved_by){await client.query('ROLLBACK');return res.status(202).json({pending:true});}
+   // Lock session before request, consistent with cascading revocation.
+   if(!(await client.query('SELECT 1 FROM sessions WHERE token_hash=$1 AND expires_at>now() FOR SHARE',[preview.approved_by])).rowCount){await client.query('ROLLBACK');return res.status(403).json({error:'La autorización del propietario ya no es válida'});}
+   const row=(await client.query('SELECT * FROM station_pairings WHERE id=$1 AND claim_hash=$2 AND approved_by=$3 AND expires_at>now() FOR UPDATE',[p.id,hash,preview.approved_by])).rows[0];
    if(!row){await client.query('ROLLBACK');return res.status(404).json({error:'Solicitud no disponible o vencida'});}
-   if(!row.approved_by){await client.query('ROLLBACK');return res.status(202).json({pending:true});}
-   if(!(await client.query('SELECT 1 FROM sessions WHERE token_hash=$1 AND expires_at>now() FOR SHARE',[row.approved_by])).rowCount){await client.query('ROLLBACK');return res.status(403).json({error:'La autorización del propietario ya no es válida'});}
    id=randomUUID();token=randomToken();
    await client.query('INSERT INTO devices(id,name,video,microphone,speaker) VALUES($1,$2,$3,$4,$5)',[id,row.name,row.video,row.microphone,row.speaker]);
    await client.query('INSERT INTO device_credentials(device_id,token_hash) VALUES($1,$2)',[id,tokenHash(token,secret)]);
