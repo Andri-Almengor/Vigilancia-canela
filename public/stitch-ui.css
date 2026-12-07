@@ -30,3 +30,22 @@ body:has(#stitch-view[data-kind=auth])>header,body:has(#stitch-view[data-kind=au
 #stitch-view .halo-pulse{animation:stitch-halo 3s ease-in-out infinite}
 @keyframes stitch-halo{50%{opacity:.45}}
 @media(prefers-reduced-motion:reduce){#stitch-view *{animation:none!important;transition:none!important}}
+
+#stitch-view .stitch-workspace{width:100%;min-width:0;max-width:100%;padding-bottom:24px}
+#stitch-view .stitch-workspace button{min-height:36px}
+#stitch-view .stitch-workspace button:disabled{opacity:.6}
+#stitch-view .stitch-secondary-action{background:#1a252d;color:#f4f6f8;border:1px solid #29363f}
+#stitch-view[data-kind=devices] article h2,#stitch-view[data-kind=activity] article h2,#stitch-view[data-kind=activity] article h3{overflow-wrap:anywhere}
+#stitch-view[data-kind=devices] article{min-width:0}
+#stitch-view[data-kind=settings] .stitch-real-settings{display:grid;gap:14px;min-width:0}
+#stitch-view[data-kind=settings] .stitch-real-settings>.panel{margin:0;padding:0 0 14px;background:transparent;border:0;border-radius:0;border-bottom:1px solid #29363f;min-width:0}
+#stitch-view[data-kind=settings] .stitch-real-settings>.panel:last-child{padding-bottom:0;border-bottom:0}
+#stitch-view[data-kind=settings] .stitch-real-settings :where(h2,h3){font-size:16px;font-weight:600;margin:0 0 10px}
+#stitch-view[data-kind=settings] .stitch-real-settings :where(p,label){font-size:13px;color:#94a3b8;margin:8px 0}
+#stitch-view[data-kind=settings] .stitch-real-settings button{border:1px solid #29363f;background:#1a252d;color:#f4f6f8;padding:8px 12px;border-radius:10px;min-height:44px}
+#stitch-view[data-kind=settings] .stitch-real-settings .primary{background:#7be3b3;color:#10291e}
+#stitch-view[data-kind=settings] .stitch-real-settings .danger{color:#f87171}
+#stitch-view[data-kind=settings] .stitch-real-settings :where(input:not([type=checkbox]),select){min-height:44px;background:#101419;color:#f4f6f8;border:1px solid #29363f;padding:8px 12px;border-radius:10px}
+#stitch-view[data-kind=activity] .stitch-workspace select{min-width:0;max-width:100%}
+#stitch-view[data-kind=activity] .stitch-workspace article{min-width:0}
+@media(max-width:767px){#stitch-view .stitch-workspace{padding-inline:0}#stitch-view[data-kind=activity] .stitch-workspace article time{max-width:90px;white-space:normal}#stitch-view[data-kind=activity] .stitch-workspace article>div{min-width:0}#stitch-view[data-kind=activity] .stitch-workspace select{width:50%;font-size:12px}#stitch-view[data-kind=settings] .stitch-real-settings button{max-width:100%;overflow-wrap:anywhere}}
