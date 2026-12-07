@@ -1,0 +1,45 @@
+{
+  "name": "vigilancia-canela",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "dev": "npm run stitch:build && npm run icons:generate && node --env-file-if-exists=.env --watch server/index.js",
+    "start": "npm run stitch:build && npm run icons:generate && node --env-file-if-exists=.env server/index.js",
+    "start:prod": "node server/index.js",
+    "build": "npm run stitch:build && npm run icons:generate && node --check server/index.js && node --check public/app.js && node --check public/rtc.js && node --check public/quality.js && node --check public/recovery.js && node --check public/station.js && node --check public/voice.js && node --check public/detection.js && node --check public/local-detector.js && node --check public/zoom.js && node --check public/boot-guard.js && node --check public/offline-retry.js && node --check public/sw.js && node --check public/push-settings.js && node --check server/push.js && node --check server/usage.js && node --check public/usage-panel.js && node --check public/security-panel.js && node --check public/pairing.js && node --check server/pairing.js && node --check server/account-recovery.js && node --check public/account-recovery.js && node --check public/signal-mailbox.js && node --check server/owner-mutation.js && node --check public/stitch-ui.js",
+    "test": "node --test tests/*.test.js",
+    "lint": "npm run build",
+    "db:migrate": "node --env-file-if-exists=.env server/migrate.js",
+    "test:integration": "node --test tests/integration/*.test.js",
+    "test:e2e": "playwright test",
+    "icons:generate": "node scripts/icons.js",
+    "test:soak": "playwright test --config=playwright.soak.config.js",
+    "stitch:build": "node scripts/build-stitch.js"
+  },
+  "dependencies": {
+    "express": "5.1.0",
+    "socket.io": "4.8.1",
+    "web-push": "3.6.7",
+    "qrcode": "1.5.4",
+    "pg": "8.16.3",
+    "helmet": "8.1.0",
+    "express-rate-limit": "8.7.5",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@fontsource/inter": "5.3.1",
+    "@fontsource/plus-jakarta-sans": "5.3.1",
+    "@playwright/test": "1.58.2",
+    "@tailwindcss/container-queries": "0.1.1",
+    "@tailwindcss/forms": "0.5.10",
+    "cheerio": "1.1.2",
+    "json5": "2.2.3",
+    "material-symbols": "0.50.0",
+    "socket.io-client": "4.8.1",
+    "tailwindcss": "3.4.17"
+  }
+}

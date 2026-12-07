@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="es"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Vigilancia Canela — Modo cámara</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "tertiary": "#ffe7d5",
+            "on-tertiary-fixed": "#2d1600",
+            "secondary-fixed": "#cbe9dc",
+            "secondary": "#afcdc0",
+            "on-error": "#690005",
+            "warning": "#F4BE65",
+            "inverse-primary": "#006c4a",
+            "primary-fixed-dim": "#72daab",
+            "on-primary-fixed": "#002114",
+            "surface-container": "#1b2025",
+            "on-secondary-fixed": "#042018",
+            "surface-container-lowest": "#0a0f14",
+            "primary-fixed": "#8ff7c6",
+            "border-subtle": "#29363F",
+            "text-primary": "#F4F6F8",
+            "on-tertiary": "#4b2801",
+            "on-surface-variant": "#bdcac0",
+            "secondary-fixed-dim": "#afcdc0",
+            "primary-container": "#7be3b3",
+            "surface-elevated": "#1A252D",
+            "background": "#0f1419",
+            "on-secondary": "#1a352d",
+            "surface-bright": "#353a3f",
+            "error": "#F87171",
+            "on-background": "#dee3ea",
+            "inverse-surface": "#dee3ea",
+            "on-secondary-fixed-variant": "#314c43",
+            "logo-surface": "#171D24",
+            "secondary-container": "#334e45",
+            "tertiary-fixed-dim": "#f6bb86",
+            "on-tertiary-fixed-variant": "#663d14",
+            "on-primary-container": "#006545",
+            "primary": "#9dffd0",
+            "surface": "#0f1419",
+            "surface-container-low": "#171c21",
+            "text-secondary": "#94A3B8",
+            "error-container": "#93000a",
+            "surface-dim": "#0f1419",
+            "tertiary-fixed": "#ffdcc0",
+            "surface-container-high": "#252a30",
+            "surface-secondary": "#121A21",
+            "inverse-on-surface": "#2c3136",
+            "on-secondary-container": "#a1bfb3",
+            "surface-tint": "#72daab",
+            "surface-container-highest": "#30353b",
+            "on-tertiary-container": "#7a4e24",
+            "on-error-container": "#ffdad6",
+            "on-primary": "#003825",
+            "surface-variant": "#30353b",
+            "on-surface": "#dee3ea",
+            "outline-variant": "#3e4942",
+            "outline": "#87948b",
+            "on-primary-fixed-variant": "#005237",
+            "tertiary-container": "#ffc38e"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xs": "0.25rem",
+            "margin": "1.5rem",
+            "gutter": "1rem",
+            "space-xl": "2rem",
+            "space-sm": "0.5rem",
+            "space-md": "1rem",
+            "space-lg": "1.5rem"
+          },
+          "fontFamily": {
+            "headline-lg": ["Plus Jakarta Sans"],
+            "title-md": ["Inter"],
+            "body-md": ["Inter"],
+            "headline-md": ["Plus Jakarta Sans"],
+            "body-lg": ["Inter"],
+            "headline-lg-mobile": ["Plus Jakarta Sans"],
+            "body-sm": ["Inter"],
+            "title-lg": ["Plus Jakarta Sans"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "label-lg": ["Inter"],
+            "label-sm": ["Inter"],
+            "label-md": ["Inter"]
+          },
+          "fontSize": {
+            "headline-lg": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "title-md": ["16px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "headline-md": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "headline-lg-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "title-lg": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "headline-sm": ["20px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "500" }],
+            "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.01em", "fontWeight": "500" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 24;
+    }
+    @keyframes gentle-pulse {
+      0%, 100% { opacity: 0.55; transform: scale(1); }
+      50% { opacity: 0.9; transform: scale(1.04); }
+    }
+    .halo-pulse {
+      animation: gentle-pulse 6s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="bg-surface-container-lowest text-text-primary min-h-screen flex flex-col justify-between antialiased selection:bg-primary-container selection:text-on-primary-fixed">
+<!-- TopNavBar -->
+<header class="bg-surface-secondary dark:bg-surface-secondary flex justify-between items-center w-full px-space-lg h-16 docked full-width top-0">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-lg bg-logo-surface border border-border-subtle flex items-center justify-center">
+<span class="material-symbols-outlined text-primary text-lg">pets</span>
+</div>
+<span class="font-title-lg text-title-lg text-text-primary dark:text-text-primary font-bold tracking-tight">Vigilancia Canela</span>
+<span class="ml-space-sm px-2.5 py-0.5 rounded-full bg-surface-elevated border border-border-subtle font-label-sm text-label-sm text-text-secondary">
+        Modo cámara — Estación activa
+      </span>
+</div>
+<div class="flex items-center gap-space-sm">
+<button aria-label="Estado de red" class="w-9 h-9 rounded-full flex items-center justify-center text-primary dark:text-primary hover:bg-surface-elevated dark:hover:bg-surface-elevated transition-all duration-200 active:scale-95" type="button">
+<span class="material-symbols-outlined text-xl">wifi</span>
+</button>
+<button aria-label="Notificaciones" class="w-9 h-9 rounded-full flex items-center justify-center text-text-secondary dark:text-text-secondary hover:bg-surface-elevated dark:hover:bg-surface-elevated hover:text-text-primary dark:hover:text-text-primary transition-all duration-200 active:scale-95" type="button">
+<span class="material-symbols-outlined text-xl">notifications</span>
+</button>
+<div class="w-8 h-8 rounded-full bg-surface-elevated border border-border-subtle flex items-center justify-center text-text-secondary ml-space-xs" title="Perfil del propietario">
+<span class="material-symbols-outlined text-lg">person</span>
+</div>
+</div>
+</header>
+<!-- Main Content -->
+<main class="flex-1 flex flex-col items-center justify-center px-space-lg py-space-xl">
+<div class="w-full max-w-xl flex flex-col items-center text-center">
+<!-- Central Logo with Subtle Mint Ambient Halo -->
+<div class="relative flex items-center justify-center mb-space-lg">
+<div class="absolute w-40 h-40 rounded-full bg-primary-container/10 blur-3xl halo-pulse pointer-events-none"></div>
+<div class="relative w-24 h-24 rounded-3xl bg-logo-surface border-2 border-primary-container/60 flex items-center justify-center shadow-none">
+<!-- Stylized Camera + Pet Paw Emblem -->
+<div class="w-16 h-16 rounded-full bg-secondary-container/80 border border-primary-container/30 flex items-center justify-center relative">
+<span class="material-symbols-outlined text-primary-container text-3xl">pets</span>
+<span class="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-primary-container border-2 border-logo-surface"></span>
+</div>
+</div>
+</div>
+<!-- Title & Subtitle -->
+<h1 class="font-headline-lg text-headline-lg text-text-primary mb-space-sm">
+        Tu hogar está conectado
+      </h1>
+<p class="font-body-lg text-body-lg text-text-secondary max-w-md mb-space-lg">
+        Esta computadora está disponible para monitoreo remoto.
+      </p>
+<!-- Serene Status Indicator -->
+<div class="inline-flex flex-col items-center gap-space-xs mb-space-xl">
+<div class="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-secondary-container/50 border border-primary-container/40">
+<span class="w-2.5 h-2.5 rounded-full bg-primary-container animate-pulse"></span>
+<span class="font-label-lg text-label-lg text-primary" id="status-text">
+            Disponible, esperando conexión
+          </span>
+</div>
+<p class="font-label-sm text-label-sm text-text-secondary/80 mt-space-xs">
+          Estados posibles: Transmitiendo video · Recibiendo voz
+        </p>
+</div>
+<!-- Lightweight Station Summary Card -->
+<section class="w-full bg-surface-secondary border border-border-subtle rounded-xl p-space-lg text-left mb-space-xl">
+<div class="flex items-center justify-between pb-space-md border-b border-border-subtle/60">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-primary-container text-xl">videocam</span>
+<span class="font-title-md text-title-md text-text-primary">Habitación de Canela</span>
+</div>
+<span class="font-label-md text-label-md text-text-secondary tabular-nums">
+            0 transmisiones activas
+          </span>
+</div>
+<div class="pt-space-md space-y-3">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-sm text-text-secondary">
+<span class="material-symbols-outlined text-lg">volume_up</span>
+<span class="font-body-md text-body-md">Salida de audio</span>
+</div>
+<span class="font-label-lg text-label-lg text-text-primary">
+              Lista (Bocinas integradas)
+            </span>
+</div>
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-sm text-text-secondary">
+<span class="material-symbols-outlined text-lg">mic</span>
+<span class="font-body-md text-body-md">Diagnóstico de audio</span>
+</div>
+<span class="font-body-sm text-body-sm text-text-secondary tabular-nums" id="audio-diag">
+              Micrófono en espera · Ambiente óptimo (-48 dB)
+            </span>
+</div>
+</div>
+</section>
+<!-- Action Buttons -->
+<div class="flex flex-wrap items-center justify-center gap-space-md w-full">
+<button class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-primary-container text-on-primary-fixed font-label-lg text-label-lg hover:bg-primary transition-all duration-200 active:scale-95" id="btn-audio" type="button">
+<span class="material-symbols-outlined text-lg">mic</span>
+<span id="btn-audio-label">Habilitar audio</span>
+</button>
+<button class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-surface-elevated border border-border-subtle text-text-primary font-label-lg text-label-lg hover:bg-surface-container-high transition-all duration-200 active:scale-95" id="btn-speakers" type="button">
+<span class="material-symbols-outlined text-lg">volume_up</span>
+<span id="btn-speakers-label">Probar bocinas</span>
+</button>
+<button class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg text-text-secondary font-label-lg text-label-lg hover:text-text-primary hover:bg-surface-elevated/60 transition-all duration-200 active:scale-95" type="button">
+<span class="material-symbols-outlined text-lg">stop_circle</span>
+<span>Detener modo cámara</span>
+</button>
+</div>
+</div>
+</main>
+<!-- Discreet Footer Recommendation -->
+<footer class="w-full px-space-lg py-space-lg text-center">
+<p class="font-body-sm text-body-sm text-text-secondary/80 max-w-lg mx-auto flex items-center justify-center gap-2">
+<span class="material-symbols-outlined text-base text-text-secondary/70">bolt</span>
+<span>Mantén esta computadora encendida y desactiva la suspensión automática para asegurar disponibilidad continua.</span>
+</p>
+</footer>
+<script>
+    const btnAudio = document.getElementById('btn-audio');
+    const btnAudioLabel = document.getElementById('btn-audio-label');
+    const audioDiag = document.getElementById('audio-diag');
+    let audioEnabled = false;
+
+    btnAudio.addEventListener('click', () => {
+      audioEnabled = !audioEnabled;
+      if (audioEnabled) {
+        btnAudioLabel.textContent = 'Audio habilitado';
+        audioDiag.textContent = 'Micrófono activo · Captura bidireccional lista';
+        audioDiag.classList.remove('text-text-secondary');
+        audioDiag.classList.add('text-primary');
+      } else {
+        btnAudioLabel.textContent = 'Habilitar audio';
+        audioDiag.textContent = 'Micrófono en espera · Ambiente óptimo (-48 dB)';
+        audioDiag.classList.remove('text-primary');
+        audioDiag.classList.add('text-text-secondary');
+      }
+    });
+
+    const btnSpeakers = document.getElementById('btn-speakers');
+    const btnSpeakersLabel = document.getElementById('btn-speakers-label');
+
+    btnSpeakers.addEventListener('click', () => {
+      btnSpeakersLabel.textContent = 'Reproduciendo tono...';
+      setTimeout(() => {
+        btnSpeakersLabel.textContent = 'Probar bocinas';
+      }, 1800);
+    });
+  </script>
+</body></html>

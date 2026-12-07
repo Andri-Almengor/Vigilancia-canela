@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="es"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Vigilancia Canela — Configura tu hogar</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "tertiary-container": "#ffc38e",
+            "surface-container-low": "#171c21",
+            "error-container": "#93000a",
+            "surface-variant": "#30353b",
+            "on-secondary": "#1a352d",
+            "surface-secondary": "#121A21",
+            "tertiary-fixed-dim": "#f6bb86",
+            "outline-variant": "#3e4942",
+            "on-primary-fixed": "#002114",
+            "on-tertiary-container": "#7a4e24",
+            "on-background": "#dee3ea",
+            "surface-container-high": "#252a30",
+            "on-secondary-container": "#a1bfb3",
+            "secondary-fixed": "#cbe9dc",
+            "on-surface": "#dee3ea",
+            "tertiary": "#ffe7d5",
+            "inverse-on-surface": "#2c3136",
+            "primary-fixed-dim": "#72daab",
+            "primary": "#9dffd0",
+            "surface": "#0f1419",
+            "tertiary-fixed": "#ffdcc0",
+            "on-tertiary": "#4b2801",
+            "primary-container": "#7be3b3",
+            "surface-bright": "#353a3f",
+            "on-secondary-fixed": "#042018",
+            "text-primary": "#F4F6F8",
+            "background": "#0f1419",
+            "secondary": "#afcdc0",
+            "inverse-surface": "#dee3ea",
+            "on-primary-container": "#006545",
+            "surface-dim": "#0f1419",
+            "warning": "#F4BE65",
+            "secondary-fixed-dim": "#afcdc0",
+            "primary-fixed": "#8ff7c6",
+            "surface-container-lowest": "#0a0f14",
+            "on-error-container": "#ffdad6",
+            "surface-elevated": "#1A252D",
+            "surface-container": "#1b2025",
+            "text-secondary": "#94A3B8",
+            "outline": "#87948b",
+            "surface-container-highest": "#30353b",
+            "on-primary": "#003825",
+            "on-tertiary-fixed-variant": "#663d14",
+            "inverse-primary": "#006c4a",
+            "on-primary-fixed-variant": "#005237",
+            "border-subtle": "#29363F",
+            "on-error": "#690005",
+            "error": "#F87171",
+            "on-surface-variant": "#bdcac0",
+            "on-tertiary-fixed": "#2d1600",
+            "on-secondary-fixed-variant": "#314c43",
+            "secondary-container": "#334e45",
+            "surface-tint": "#72daab",
+            "logo-surface": "#171D24"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-lg": "1.5rem",
+            "space-sm": "0.5rem",
+            "gutter": "1rem",
+            "space-xs": "0.25rem",
+            "space-xl": "2rem",
+            "space-md": "1rem",
+            "margin": "1.5rem"
+          },
+          "fontFamily": {
+            "title-md": ["Inter"],
+            "title-lg": ["Plus Jakarta Sans"],
+            "body-md": ["Inter"],
+            "body-sm": ["Inter"],
+            "label-sm": ["Inter"],
+            "label-lg": ["Inter"],
+            "label-md": ["Inter"],
+            "headline-lg-mobile": ["Plus Jakarta Sans"],
+            "headline-md": ["Plus Jakarta Sans"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "body-lg": ["Inter"]
+          },
+          "fontSize": {
+            "title-md": ["16px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "title-lg": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "500" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.01em", "fontWeight": "500" }],
+            "headline-lg-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "headline-md": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "headline-sm": ["20px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "headline-lg": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-background text-text-primary min-h-screen flex items-center justify-center p-space-lg antialiased selection:bg-primary-container selection:text-on-primary-fixed">
+<main class="w-full max-w-[440px]">
+<!-- Brand Anchor -->
+<div class="flex flex-col items-center text-center mb-space-xl">
+<div class="w-16 h-16 rounded-2xl bg-logo-surface border border-border-subtle flex items-center justify-center mb-space-md overflow-hidden p-2">
+<img alt="Logotipo Vigilancia Canela" class="w-full h-full object-contain" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBKAe8WUKNiFTxrJGaBU26-I118JmtqIZ2ORTqW7XhXpoYRmxJ1dkK60g1u50Ddn6dlUJWOVS5xn6Qf-_vgZHWtqWfw-t08ZhFW_FAbmaiLbKkWLnKVkzvOhPW2IrS5-G0xxvb95hloQPOrMcdSIzL9VAevDMMuUfKJBkBF3nXXZSKRjkO7Z6l14lK7L4Ue8YhdxfuFKR1fL93Dilxhej5IO7oBqdpn5Aejix2LYn0"/>
+</div>
+<span class="font-title-lg text-title-lg text-text-primary tracking-tight">Vigilancia Canela</span>
+</div>
+<!-- Setup Card -->
+<section class="bg-surface-secondary border border-border-subtle rounded-2xl p-space-xl">
+<header class="mb-space-lg">
+<h1 class="font-headline-md text-headline-md text-text-primary mb-space-xs">Configura tu hogar</h1>
+<p class="font-body-md text-body-md text-text-secondary">
+          Crea la cuenta principal del propietario para gestionar tus cámaras y mantener la privacidad de tu hogar.
+        </p>
+</header>
+<form class="space-y-space-md" id="owner-setup-form" novalidate="">
+<!-- Usuario -->
+<div>
+<label class="block font-label-md text-label-md text-text-primary mb-space-xs" for="username">
+            Usuario
+          </label>
+<div class="relative">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary text-[20px] pointer-events-none">person</span>
+<input autocomplete="username" class="w-full min-h-[44px] pl-10 pr-3.5 bg-surface border border-border-subtle rounded-lg font-body-md text-body-md text-text-primary placeholder:text-text-secondary focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-colors" id="username" name="username" placeholder="Ej. ana.martinez" required="" type="text"/>
+</div>
+</div>
+<!-- Contraseña -->
+<div>
+<label class="block font-label-md text-label-md text-text-primary mb-space-xs" for="password">
+            Contraseña
+          </label>
+<div class="relative">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary text-[20px] pointer-events-none">lock</span>
+<input autocomplete="new-password" class="w-full min-h-[44px] pl-10 pr-10 bg-surface border border-border-subtle rounded-lg font-body-md text-body-md text-text-primary placeholder:text-text-secondary focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-colors" id="password" name="password" placeholder="Mínimo 8 caracteres" required="" type="password"/>
+<button aria-label="Mostrar contraseña" class="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-text-secondary hover:text-text-primary hover:bg-surface-elevated transition-colors" id="toggle-password" type="button">
+<span class="material-symbols-outlined text-[20px]" id="toggle-password-icon">visibility</span>
+</button>
+</div>
+</div>
+<!-- Token de instalación -->
+<div>
+<label class="block font-label-md text-label-md text-text-primary mb-space-xs" for="install-token">
+            Token de instalación
+          </label>
+<div class="relative">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary text-[20px] pointer-events-none">key</span>
+<input class="w-full min-h-[44px] pl-10 pr-3.5 bg-surface border border-border-subtle rounded-lg font-body-md text-body-md text-text-primary placeholder:text-text-secondary focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-colors" id="install-token" name="install-token" placeholder="VC-XXXX-XXXX" required="" type="text"/>
+</div>
+<p class="mt-space-xs font-body-sm text-body-sm text-text-secondary flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px] text-primary-container">verified_user</span>
+            Incluido en la guía de inicio de tu dispositivo.
+          </p>
+</div>
+<!-- Error / Status message -->
+<div class="hidden rounded-lg px-3 py-2.5 font-body-sm text-body-sm" id="form-feedback"></div>
+<!-- Primary Action -->
+<div class="pt-space-sm">
+<button class="w-full min-h-[44px] bg-primary-container text-on-primary-fixed font-label-lg text-label-lg font-semibold rounded-lg hover:bg-primary active:scale-[0.99] transition-all duration-150 flex items-center justify-center gap-2" type="submit">
+<span>Crear propietario</span>
+<span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+</button>
+</div>
+</form>
+</section>
+<!-- Subtle Privacy Footer -->
+<p class="mt-space-lg text-center font-label-md text-label-md text-text-secondary">
+      Conexión cifrada de extremo a extremo · Monitoreo privado
+    </p>
+</main>
+<script>
+    const toggleBtn = document.getElementById('toggle-password');
+    const passwordInput = document.getElementById('password');
+    const toggleIcon = document.getElementById('toggle-password-icon');
+
+    toggleBtn.addEventListener('click', () => {
+      const isPassword = passwordInput.type === 'password';
+      passwordInput.type = isPassword ? 'text' : 'password';
+      toggleIcon.textContent = isPassword ? 'visibility_off' : 'visibility';
+    });
+
+    const form = document.getElementById('owner-setup-form');
+    const feedback = document.getElementById('form-feedback');
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const username = document.getElementById('username').value.trim();
+      const password = passwordInput.value.trim();
+      const token = document.getElementById('install-token').value.trim();
+
+      feedback.classList.remove('hidden', 'bg-error-container', 'text-on-error-container', 'bg-secondary-container', 'text-primary');
+
+      if (!username || !password || !token) {
+        feedback.textContent = 'Por favor, completa todos los campos para continuar.';
+        feedback.classList.add('bg-error-container', 'text-on-error-container');
+        return;
+      }
+
+      feedback.textContent = 'Cuenta de propietario creada correctamente. Preparando tu hogar...';
+      feedback.classList.add('bg-secondary-container', 'text-primary');
+    });
+  </script>
+</body></html>

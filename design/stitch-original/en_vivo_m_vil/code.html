@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="es"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>Vigilancia Canela - En vivo</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "tertiary-container": "#ffc38e",
+            "surface-container-low": "#171c21",
+            "error-container": "#93000a",
+            "surface-variant": "#30353b",
+            "on-secondary": "#1a352d",
+            "surface-secondary": "#121A21",
+            "tertiary-fixed-dim": "#f6bb86",
+            "outline-variant": "#3e4942",
+            "on-primary-fixed": "#002114",
+            "on-tertiary-container": "#7a4e24",
+            "on-background": "#dee3ea",
+            "surface-container-high": "#252a30",
+            "on-secondary-container": "#a1bfb3",
+            "secondary-fixed": "#cbe9dc",
+            "on-surface": "#dee3ea",
+            "tertiary": "#ffe7d5",
+            "inverse-on-surface": "#2c3136",
+            "primary-fixed-dim": "#72daab",
+            "primary": "#9dffd0",
+            "surface": "#0f1419",
+            "tertiary-fixed": "#ffdcc0",
+            "on-tertiary": "#4b2801",
+            "primary-container": "#7be3b3",
+            "surface-bright": "#353a3f",
+            "on-secondary-fixed": "#042018",
+            "text-primary": "#F4F6F8",
+            "background": "#0f1419",
+            "secondary": "#afcdc0",
+            "inverse-surface": "#dee3ea",
+            "on-primary-container": "#006545",
+            "surface-dim": "#0f1419",
+            "warning": "#F4BE65",
+            "secondary-fixed-dim": "#afcdc0",
+            "primary-fixed": "#8ff7c6",
+            "surface-container-lowest": "#0a0f14",
+            "on-error-container": "#ffdad6",
+            "surface-elevated": "#1A252D",
+            "surface-container": "#1b2025",
+            "text-secondary": "#94A3B8",
+            "outline": "#87948b",
+            "surface-container-highest": "#30353b",
+            "on-primary": "#003825",
+            "on-tertiary-fixed-variant": "#663d14",
+            "inverse-primary": "#006c4a",
+            "on-primary-fixed-variant": "#005237",
+            "border-subtle": "#29363F",
+            "on-error": "#690005",
+            "error": "#F87171",
+            "on-surface-variant": "#bdcac0",
+            "on-tertiary-fixed": "#2d1600",
+            "on-secondary-fixed-variant": "#314c43",
+            "secondary-container": "#334e45",
+            "surface-tint": "#72daab",
+            "logo-surface": "#171D24"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-lg": "1.5rem",
+            "space-sm": "0.5rem",
+            "gutter": "1rem",
+            "space-xs": "0.25rem",
+            "space-xl": "2rem",
+            "space-md": "1rem",
+            "margin": "1.5rem"
+          },
+          "fontFamily": {
+            "title-md": ["Inter"],
+            "title-lg": ["Plus Jakarta Sans"],
+            "body-md": ["Inter"],
+            "body-sm": ["Inter"],
+            "label-sm": ["Inter"],
+            "label-lg": ["Inter"],
+            "label-md": ["Inter"],
+            "headline-lg-mobile": ["Plus Jakarta Sans"],
+            "headline-md": ["Plus Jakarta Sans"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "body-lg": ["Inter"]
+          },
+          "fontSize": {
+            "title-md": ["16px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "title-lg": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "500" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.01em", "fontWeight": "500" }],
+            "headline-lg-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "headline-md": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "headline-sm": ["20px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "headline-lg": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-background text-text-primary min-h-screen flex flex-col pb-24 antialiased selection:bg-primary-container selection:text-on-primary-fixed">
+<!-- TopAppBar -->
+<header class="sticky top-0 z-40 w-full bg-surface/95 backdrop-blur-md">
+<div class="flex justify-between items-center w-full px-4 py-3">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-xl bg-logo-surface flex items-center justify-center overflow-hidden shrink-0">
+<img alt="Vigilancia Canela" class="w-full h-full object-contain" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBAl-o8wqxF0QXmy2cYKCAeab2jWkRE4T9KkobIWFYopWH7XPjo0gKlJAn_HMXN95C8Md8rH0M75wP-N1Zen9IK-rgl990DOiHpTDYpmBEhaPw_1CX_3yapvxWdaJZXwy4jnVriSVDAnLOhMdjiFDKZD-ZXTJ6LIhs9o8WT3bNci6BAhaHXyyjutHdYivrzkZ9tnwKMjKdDG1al9PaCWdE4KOJDzlpgfZlBKHLs2Dw"/>
+</div>
+<div class="flex flex-col">
+<span class="font-title-lg text-title-lg text-text-primary font-bold tracking-tight">Vigilancia Canela</span>
+<span class="font-body-sm text-body-sm text-text-secondary">Hola, Andrick · 2 cámaras disponibles</span>
+</div>
+</div>
+<div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-secondary-container/60">
+<span class="w-2 h-2 rounded-full bg-primary-container animate-pulse"></span>
+<span class="font-label-sm text-label-sm text-primary">En línea</span>
+</div>
+</div>
+</header>
+<!-- Main Content -->
+<main class="flex-1 flex flex-col gap-space-md">
+<!-- Full-Width Live Video Player -->
+<section class="relative w-full aspect-video bg-surface-container-lowest overflow-hidden group">
+<img alt="Habitación de Canela en vivo" class="w-full h-full object-cover transition-transform duration-300 ease-out origin-center" id="live-video-feed" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDe_q2MvNymmtROeOzLXzsjSBbmmyb6YpY2tG0298zMMEhgZAl1z9poRe31D1sA64pNrKyNYuZ8rfTzfnfoeEDOvyBao4AKWADiA3N0QRuaS87GOSk3BEmB_nPDyKPqQAlNgdtwIoxFjGfpnqlxiryhnT0k1IXZ5qq33AWoHGNpsmnORQeDZWE_4zKhRSi61p0_vhZWHLmRFNF3vWgL0j44k6BzeCBELdm8nNGmmUA"/>
+<!-- Subtle top & bottom gradients for contrast -->
+<div class="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-background/80 to-transparent"></div>
+<div class="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-background/85 to-transparent"></div>
+<!-- Top Overlay: Live Indicator, Camera Name, Quality & Fullscreen -->
+<div class="absolute top-3 inset-x-3 flex items-center justify-between gap-2">
+<div class="flex items-center gap-2 flex-wrap">
+<div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-background/65 backdrop-blur-md border border-text-primary/15">
+<span class="w-2 h-2 rounded-full bg-error animate-pulse"></span>
+<span class="font-label-sm text-label-sm text-text-primary tabular-nums tracking-wide">EN VIVO</span>
+</div>
+<div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-background/65 backdrop-blur-md border border-text-primary/15">
+<span class="font-label-sm text-label-sm text-text-primary" id="active-camera-label">Habitación de Canela</span>
+<span class="text-text-secondary font-label-sm text-label-sm">·</span>
+<span class="font-label-sm text-label-sm text-primary tabular-nums" id="quality-badge">1080p</span>
+<span class="text-text-secondary font-label-sm text-label-sm">·</span>
+<span class="font-label-sm text-label-sm text-text-secondary">Directa</span>
+</div>
+</div>
+<button aria-label="Pantalla completa" class="w-9 h-9 rounded-full bg-background/65 backdrop-blur-md border border-text-primary/15 flex items-center justify-center text-text-primary active:scale-95 transition-transform" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="fullscreen">fullscreen</span>
+</button>
+</div>
+<!-- Bottom Floating Compact Controls (No Record / No Download) -->
+<div class="absolute bottom-3 inset-x-3 flex items-center justify-center">
+<div class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-background/65 backdrop-blur-md border border-text-primary/15">
+<!-- Escuchar / Silenciar -->
+<button aria-label="Escuchar o silenciar" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-text-primary hover:bg-surface-elevated/60 active:scale-95 transition-all" id="btn-audio" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="volume_up" id="icon-audio">volume_up</span>
+<span class="font-label-sm text-label-sm" id="label-audio">Escuchar</span>
+</button>
+<div class="w-px h-4 bg-border-subtle"></div>
+<!-- Zoom 1x-4x -->
+<button aria-label="Zoom" class="flex items-center gap-1 px-2.5 py-1.5 rounded-full text-text-primary hover:bg-surface-elevated/60 active:scale-95 transition-all" id="btn-zoom" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="zoom_in">zoom_in</span>
+<span class="font-label-sm text-label-sm tabular-nums" id="label-zoom">1x</span>
+</button>
+<div class="w-px h-4 bg-border-subtle"></div>
+<!-- Calidad -->
+<button aria-label="Calidad de video" class="flex items-center gap-1 px-2.5 py-1.5 rounded-full text-text-primary hover:bg-surface-elevated/60 active:scale-95 transition-all" id="btn-quality" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="tune">tune</span>
+<span class="font-label-sm text-label-sm">Calidad</span>
+</button>
+<div class="w-px h-4 bg-border-subtle"></div>
+<!-- Detener -->
+<button aria-label="Detener transmisión" class="flex items-center gap-1 px-2.5 py-1.5 rounded-full text-error hover:bg-error-container/30 active:scale-95 transition-all" id="btn-stop" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="stop_circle">stop_circle</span>
+<span class="font-label-sm text-label-sm">Detener</span>
+</button>
+</div>
+</div>
+</section>
+<!-- Horizontal Camera Selector -->
+<section class="px-4">
+<div class="flex items-center gap-2.5 overflow-x-auto no-scrollbar py-1">
+<button class="cam-pill shrink-0 flex items-center gap-2 px-4 py-2 rounded-full bg-secondary-container border border-primary-container text-primary font-label-md text-label-md transition-all active:scale-95" data-cam="Habitación de Canela" type="button">
+<span class="w-2 h-2 rounded-full bg-primary-container"></span>
+<span>Habitación de Canela</span>
+</button>
+<button class="cam-pill shrink-0 flex items-center gap-2 px-4 py-2 rounded-full bg-surface-elevated border border-border-subtle text-text-secondary hover:text-text-primary font-label-md text-label-md transition-all active:scale-95" data-cam="Sala de estar" type="button">
+<span class="w-2 h-2 rounded-full bg-text-secondary/50"></span>
+<span>Sala de estar</span>
+</button>
+</div>
+</section>
+<!-- Prominent One-Handed Voice Communication Section -->
+<section class="px-4 flex-1 flex flex-col justify-center">
+<div class="bg-surface-secondary border border-border-subtle rounded-xl p-5 flex flex-col items-center text-center gap-5">
+<!-- Status Header -->
+<div class="flex flex-col items-center gap-1">
+<div class="flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-elevated border border-border-subtle">
+<span class="material-symbols-outlined text-[16px] text-primary" data-icon="graphic_eq">graphic_eq</span>
+<span class="font-label-md text-label-md text-text-primary">Hablando con Canela · Receptor: <span id="voice-receptor">Habitación de Canela</span></span>
+</div>
+</div>
+<!-- Prominent Circular Push-to-Talk Button -->
+<div class="flex flex-col items-center gap-3">
+<button class="relative w-24 h-24 rounded-full bg-primary-container text-on-primary-fixed flex items-center justify-center shadow-lg transition-all duration-150 select-none touch-none active:scale-95 focus:outline-none" id="btn-ptt" type="button">
+<span class="absolute inset-0 rounded-full border-2 border-primary-container opacity-0 scale-100 transition-all duration-300 pointer-events-none" id="ptt-ring"></span>
+<span class="material-symbols-outlined text-[36px]" data-icon="mic" id="ptt-icon" style="font-variation-settings: 'FILL' 1;">mic</span>
+</button>
+<div class="flex flex-col items-center gap-0.5">
+<span class="font-title-md text-title-md text-text-primary" id="ptt-title">Mantén pulsado para hablar</span>
+<span class="font-body-sm text-body-sm text-text-secondary" id="ptt-subtitle">Se detiene automáticamente al soltar</span>
+</div>
+</div>
+<!-- Discrete Secondary Option -->
+<button class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-text-secondary hover:text-text-primary hover:bg-surface-elevated transition-colors font-label-md text-label-md" id="btn-prep-mic" type="button">
+<span class="material-symbols-outlined text-[16px]" data-icon="settings_voice">settings_voice</span>
+<span>Preparar micrófono</span>
+</button>
+</div>
+</section>
+</main>
+<!-- BottomNavBar -->
+<nav aria-label="Navegación principal" class="fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-2 py-2 bg-surface-secondary dark:bg-surface-secondary">
+<a class="flex flex-col items-center justify-center bg-secondary-container dark:bg-secondary-container text-primary dark:text-primary rounded-xl px-3 py-1.5 transition-all duration-200 active:scale-95" href="#en-vivo">
+<span class="material-symbols-outlined text-[22px]" data-icon="videocam" style="font-variation-settings: 'FILL' 1;">videocam</span>
+<span class="font-label-sm text-label-sm mt-0.5">En vivo</span>
+</a>
+<a class="flex flex-col items-center justify-center text-text-secondary dark:text-text-secondary hover:bg-surface-elevated dark:hover:bg-surface-elevated hover:text-text-primary dark:hover:text-text-primary rounded-xl px-3 py-1.5 transition-all duration-200 active:scale-95" href="#camaras">
+<span class="material-symbols-outlined text-[22px]" data-icon="camera_indoor">camera_indoor</span>
+<span class="font-label-sm text-label-sm mt-0.5">Cámaras</span>
+</a>
+<a class="flex flex-col items-center justify-center text-text-secondary dark:text-text-secondary hover:bg-surface-elevated dark:hover:bg-surface-elevated hover:text-text-primary dark:hover:text-text-primary rounded-xl px-3 py-1.5 transition-all duration-200 active:scale-95" href="#actividad">
+<span class="material-symbols-outlined text-[22px]" data-icon="notifications_active">notifications_active</span>
+<span class="font-label-sm text-label-sm mt-0.5">Actividad</span>
+</a>
+<a class="flex flex-col items-center justify-center text-text-secondary dark:text-text-secondary hover:bg-surface-elevated dark:hover:bg-surface-elevated hover:text-text-primary dark:hover:text-text-primary rounded-xl px-3 py-1.5 transition-all duration-200 active:scale-95" href="#ajustes">
+<span class="material-symbols-outlined text-[22px]" data-icon="settings">settings</span>
+<span class="font-label-sm text-label-sm mt-0.5">Ajustes</span>
+</a>
+</nav>
+<script>
+    // Audio toggle
+    const btnAudio = document.getElementById('btn-audio');
+    const iconAudio = document.getElementById('icon-audio');
+    const labelAudio = document.getElementById('label-audio');
+    let isMuted = false;
+
+    btnAudio.addEventListener('click', () => {
+      isMuted = !isMuted;
+      iconAudio.textContent = isMuted ? 'volume_off' : 'volume_up';
+      labelAudio.textContent = isMuted ? 'Silenciado' : 'Escuchar';
+    });
+
+    // Zoom cycle 1x -> 2x -> 4x -> 1x
+    const btnZoom = document.getElementById('btn-zoom');
+    const labelZoom = document.getElementById('label-zoom');
+    const videoFeed = document.getElementById('live-video-feed');
+    const zoomLevels = [1, 2, 4];
+    let zoomIdx = 0;
+
+    btnZoom.addEventListener('click', () => {
+      zoomIdx = (zoomIdx + 1) % zoomLevels.length;
+      const scale = zoomLevels[zoomIdx];
+      labelZoom.textContent = `${scale}x`;
+      videoFeed.style.transform = `scale(${scale})`;
+    });
+
+    // Quality cycle 1080p -> 720p
+    const btnQuality = document.getElementById('btn-quality');
+    const qualityBadge = document.getElementById('quality-badge');
+    let isHighQuality = true;
+
+    btnQuality.addEventListener('click', () => {
+      isHighQuality = !isHighQuality;
+      qualityBadge.textContent = isHighQuality ? '1080p' : '720p';
+    });
+
+    // Camera selector
+    const camPills = document.querySelectorAll('.cam-pill');
+    const activeCameraLabel = document.getElementById('active-camera-label');
+    const voiceReceptor = document.getElementById('voice-receptor');
+
+    camPills.forEach(pill => {
+      pill.addEventListener('click', () => {
+        const camName = pill.getAttribute('data-cam');
+        activeCameraLabel.textContent = camName;
+        voiceReceptor.textContent = camName;
+
+        camPills.forEach(p => {
+          p.classList.remove('bg-secondary-container', 'border-primary-container', 'text-primary');
+          p.classList.add('bg-surface-elevated', 'border-border-subtle', 'text-text-secondary');
+          p.querySelector('span:first-child').classList.remove('bg-primary-container');
+          p.querySelector('span:first-child').classList.add('bg-text-secondary/50');
+        });
+
+        pill.classList.remove('bg-surface-elevated', 'border-border-subtle', 'text-text-secondary');
+        pill.classList.add('bg-secondary-container', 'border-primary-container', 'text-primary');
+        pill.querySelector('span:first-child').classList.remove('bg-text-secondary/50');
+        pill.querySelector('span:first-child').classList.add('bg-primary-container');
+      });
+    });
+
+    // Push-to-Talk (Hold to talk, release to stop)
+    const btnPtt = document.getElementById('btn-ptt');
+    const pttRing = document.getElementById('ptt-ring');
+    const pttTitle = document.getElementById('ptt-title');
+    const pttSubtitle = document.getElementById('ptt-subtitle');
+
+    const startTalking = (e) => {
+      e.preventDefault();
+      btnPtt.classList.add('bg-primary', 'scale-105');
+      pttRing.classList.remove('opacity-0', 'scale-100');
+      pttRing.classList.add('opacity-60', 'scale-125');
+      pttTitle.textContent = 'Transmitiendo voz...';
+      pttTitle.classList.add('text-primary');
+      pttSubtitle.textContent = 'Suelta para detener';
+    };
+
+    const stopTalking = () => {
+      btnPtt.classList.remove('bg-primary', 'scale-105');
+      pttRing.classList.remove('opacity-60', 'scale-125');
+      pttRing.classList.add('opacity-0', 'scale-100');
+      pttTitle.textContent = 'Mantén pulsado para hablar';
+      pttTitle.classList.remove('text-primary');
+      pttSubtitle.textContent = 'Se detiene automáticamente al soltar';
+    };
+
+    btnPtt.addEventListener('mousedown', startTalking);
+    btnPtt.addEventListener('touchstart', startTalking, { passive: false });
+    window.addEventListener('mouseup', stopTalking);
+    window.addEventListener('touchend', stopTalking);
+    window.addEventListener('touchcancel', stopTalking);
+  </script>
+</body></html>
