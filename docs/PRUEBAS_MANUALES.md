@@ -51,3 +51,5 @@ No se han realizado pruebas reales. Marcar solo después de observar resultados.
 - [ ] Tras instalar el service worker, recargar la estación durante una interrupción del servidor: debe aparecer Modo cámara guardado y regresar automáticamente al restablecerse. Probar Detener desde pantalla offline.
 
 - [ ] Teléfono con datos móviles: abrir video, tocar Hablar dentro del reproductor, confirmar audio en PC; tocar Detener voz, verificar silencio. Probar también mantener pulsado, única cámara sin principal, varias con principal, cierre de app, 60 s, bocinas después de recarga y bloqueo de autoplay.
+
+- [ ] Estación activa: seleccionar detección de movimiento/sonido y ajustar sensibilidad. Verificar eventos en Actividad y límite de un minuto, ausencia de archivos o transmisión de muestras, pausa de sonido durante voz, video simultáneo y liberación de pistas al detener. Tras desconexión o recarga debe permanecer desactivada hasta autorización local; la estación sí sigue en modo cámara. Validar sensibilidad con Canela y luz ambiental real.

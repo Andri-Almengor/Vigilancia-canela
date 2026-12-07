@@ -202,6 +202,19 @@ io.on('connection',socket=>{
     await db.query('UPDATE devices SET last_seen_at=now() WHERE id=$1',[id]);
     event(id,'camara_disponible');refresh();return {};
   });
+  handle('detection:event',async(data)=>{
+    const {kind}=z.object({kind:z.enum(['motion','sound'])}).strict().parse(data);
+    const id=socket.data.device;if(socket.data.role!=='camera'||!id||cameras.get(id)!==socket.id)throw new Error();
+    const camera=await cameraIdentity(socket.data.cameraHash);
+    if(camera?.id!==id||!(kind==='motion'?camera.video:camera.microphone)||!socket.connected||cameras.get(id)!==socket.id)throw new Error();
+    const type=kind==='motion'?'movimiento_detectado':'sonido_detectado';
+    // Reserve per socket/type before awaiting PostgreSQL; DB cooldown survives service restarts.
+    socket.data.detectionBusy??=new Set();if(socket.data.detectionBusy.has(type))return {recorded:false};socket.data.detectionBusy.add(type);
+    try{
+     const result=await db.query("INSERT INTO activity(device_id,event_type) SELECT $1,$2 WHERE EXISTS(SELECT 1 FROM devices WHERE id=$1 AND enabled AND CASE WHEN $2='movimiento_detectado' THEN video ELSE microphone END) AND NOT EXISTS(SELECT 1 FROM activity WHERE device_id=$1 AND event_type=$2 AND created_at>now()-interval '60 seconds')",[id,type]);
+     return {recorded:result.rowCount===1};
+    }finally{socket.data.detectionBusy.delete(type);}
+  });
   handle('camera:deactivate',async()=>{if(!['camera','station'].includes(socket.data.role))throw new Error();cleanup(socket);socket.data.role='station';delete socket.data.device;return {};});
   handle('stream:request',async(data)=>{
     if(socket.data.role!=='monitor'||!await validSession(socket.data.hash))throw new Error();

@@ -19,6 +19,13 @@ test('propietario, cámara local y monitor móvil con video WebRTC real de dispo
   await camera.getByPlaceholder('Ej. Habitación de Canela').fill('Habitación');
   await camera.getByRole('button',{name:'Activar modo cámara'}).click();
   await expect(camera.getByText('Cámara disponible. Esperando conexión')).toBeVisible({timeout:25000});
+  await expect(camera.locator('#detection-state')).toHaveText('Desactivada');
+  await expect(camera.getByRole('button',{name:'Activar detección',exact:true})).toBeDisabled();
+  await camera.getByLabel('Detectar movimiento').check();
+  await camera.getByRole('button',{name:'Activar detección',exact:true}).click();
+  await expect(camera.locator('#detection-state')).toContainText('Activa',{timeout:15000});
+  await camera.getByRole('button',{name:'Detener detección',exact:true}).click();
+  await expect(camera.locator('#detection-state')).toHaveText('Desactivada');
   await monitor.goto('/');await monitor.getByPlaceholder('Nombre de usuario').fill('owner-e2e');await monitor.getByPlaceholder('Mínimo 12 caracteres').fill('password-e2e-123');await monitor.getByRole('button',{name:'Iniciar sesión'}).click();
   await expect(monitor.getByText('Todo tranquilo por aquí')).toBeVisible();
   await expect(monitor.locator('.boot-skeleton')).toHaveCount(0);

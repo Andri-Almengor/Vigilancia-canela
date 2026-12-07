@@ -35,7 +35,16 @@ test('migración, propietario, origen, credenciales de cámara y revocación',as
  let cam=await connect(camera.cookie,'camera');t.after(()=>cam.close());
  assert.equal((await emit(cam,'camera:activate',{id:camera.json.id})).ok,true);
  assert.equal((await emit(cam,'camera:activate',{id:camera.json.id})).ok,true);
- const duplicate=await connect(camera.cookie,'camera');assert.equal((await emit(duplicate,'camera:activate',{id:camera.json.id})).ok,false);duplicate.close();
+ assert.equal((await emit(monitor,'detection:event',{kind:'motion'})).ok,false);
+ assert.equal((await emit(cam,'detection:event',{kind:'invalid'})).ok,false);
+ assert.equal((await emit(cam,'detection:event',{kind:'motion',image:'not-allowed'})).ok,false);
+ assert.equal((await emit(cam,'detection:event',{kind:'motion'})).recorded,true);
+ assert.equal((await emit(cam,'detection:event',{kind:'motion'})).recorded,false);
+ assert.equal((await emit(cam,'detection:event',{kind:'sound'})).recorded,true);
+ const events=(await req('/api/activity',{cookie:owner.cookie})).json;
+ assert.equal(events.filter(x=>x.event_type==='movimiento_detectado').length,1);
+ assert.equal(events.filter(x=>x.event_type==='sonido_detectado').length,1);
+ const duplicate=await connect(camera.cookie,'camera');assert.equal((await emit(duplicate,'camera:activate',{id:camera.json.id})).ok,false);assert.equal((await emit(duplicate,'detection:event',{kind:'motion'})).ok,false);duplicate.close();
  assert.equal((await req('/api/devices',{cookie:camera.cookie})).status,401);
  assert.equal((await emit(cam,'stream:request',{device:camera.json.id,kind:'video',mode:'stun'})).ok,false);
  assert.equal((await req('/api/webrtc/ice-servers',{cookie:camera.cookie,body:{mode:'stun'}})).status,403);

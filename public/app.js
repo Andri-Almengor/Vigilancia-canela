@@ -2,6 +2,7 @@ import {api,emit,Peer,readStats,delta} from './rtc.js';
 import {adapt,applyQuality} from './quality.js';
 import {retryDelay,recoveryAction,mediaStall} from './recovery.js';
 import {attachZoom} from './zoom.js';
+import {LocalDetector,acquireStationMedia} from './local-detector.js';
 import {voiceReceiver,MAX_TAP_TALK_MS} from './voice.js';
 import {STATION_KEY,saveStation,readStation,hardwareFor} from './station.js';
 const root=document.querySelector('#app'),connection=document.querySelector('#connection');
@@ -9,6 +10,7 @@ let socket,devices=[],screen='live',cameraId=null,cameraActive=false,cameraHardw
 const peers=new Map(),pending=new Map(),cancelled=new Set(),intents=new Map();
 const intentKey=(device,kind)=>device+':'+kind;
 let devicesReady=false,devicesError='',renderVersion=0,previousPage='',refreshGeneration=0;
+let detector=null,detectionStatus='Desactivada',detectionConfig={motion:false,sound:false,sensitivity:60};
 let stationBlocked='',stationBootRetry=null,stationBootAttempt=0,bootGeneration=0,stationPreference=null;
 let stationReady=false,stationRetry=null,handshakeRetry=null,handshakeSince=0,handshakeAttempts=0,stationSince=0,stationAttempt=0,stationLastReady=null,stationReconnects=0,monitorRecoveries=0;
 let currentMode='auto',ownerAuthenticated=false,registeredCamera=null,connectionMode='monitor',installPrompt=null,wakeLock=null,wakeRequested=false;
@@ -60,6 +62,7 @@ async function boot(){
  finally{if(generation===bootGeneration){delete document.body.dataset.booting;root.setAttribute('aria-busy','false');}}
 }
 function blockStation(message){
+ stopDetection('Detenida: autorización no válida');
  stationBlocked=message;stationReady=false;clearTimeout(stationRetry);clearTimeout(handshakeRetry);clearTimeout(stationBootRetry);stationRetry=handshakeRetry=stationBootRetry=null;
  for(const id of [...peers.keys()])closePeer(id,false);
  socket?.disconnect();status('Autorización requerida');renderCameraState();
@@ -71,6 +74,7 @@ function retryHandshake(client,mode){
  handshakeRetry=setTimeout(()=>{handshakeRetry=null;if(socket===client&&(mode==='camera'?cameraActive&&!stationBlocked:ownerAuthenticated)&&!client.connected)client.connect();},retryDelay(++handshakeAttempts));
 }
 async function stopStation({external=false}={}){
+ stopDetection();
  ++bootGeneration;clearTimeout(stationBootRetry);clearTimeout(stationRetry);clearTimeout(handshakeRetry);stationBootRetry=stationRetry=handshakeRetry=null;
  cameraActive=false;stationReady=false;stationBlocked='';stationPreference=null;
  let storageError=false;
@@ -114,6 +118,7 @@ function connect(mode='monitor'){
   renderCameraState();
  });
  socket.on('disconnect',reason=>{
+  if(detector)stopDetection('Detenida por desconexión. Vuelve a habilitarla cuando regrese el servidor.');
   stationReady=false;clearTimeout(stationRetry);stationRetry=null;status('Sin conexión');stopTalk(false);
   for(const id of [...peers.keys()])closePeer(id,false,true);pending.clear();
   if(reason==='io server disconnect'&&mode==='camera'&&cameraActive&&!stationBlocked)retryHandshake(socket,mode);
@@ -294,7 +299,7 @@ function renderCamera(){
   }finally{activate.disabled=false;}
  },'primary');
  if(cameraActive){
-  const state=panel('Estación activa');state.classList.add('station-state');const indicator=el('h3','Cámara disponible. Esperando conexión','online');indicator.id='camera-state';const voiceStatus=el('p','Voz remota en silencio');voiceStatus.id='voice-state';const voiceDetails=el('p','Sin transmisión de voz','small');voiceDetails.id='voice-details';const recovery=el('p','','small');recovery.id='station-recovery';const persistence=el('p','Modo cámara guardado en este navegador. Se restaurará automáticamente cuando vuelva el servidor.','small');state.append(indicator,voiceStatus,voiceDetails,recovery,persistence,el('p','La estación está autorizada localmente. Las transmisiones se indican aquí y mediante los indicadores del navegador.'),button('Detener modo cámara',()=>stopStation(),'danger'));if(cameraHardware?.speaker){state.append(button('Habilitar audio',async()=>{await unlockSpeaker();for(const p of peers.values())if(p.camera&&p.kind==='talk')reportAudioReady(p);renderCameraState();notify('Audio habilitado en esta computadora.');}),button('Probar bocinas',testSpeaker));}root.append(state);renderCameraState();
+  const state=panel('Estación activa');state.classList.add('station-state');const indicator=el('h3','Cámara disponible. Esperando conexión','online');indicator.id='camera-state';const voiceStatus=el('p','Voz remota en silencio');voiceStatus.id='voice-state';const voiceDetails=el('p','Sin transmisión de voz','small');voiceDetails.id='voice-details';const recovery=el('p','','small');recovery.id='station-recovery';const persistence=el('p','Modo cámara guardado en este navegador. Se restaurará automáticamente cuando vuelva el servidor.','small');state.append(indicator,voiceStatus,voiceDetails,recovery,persistence,el('p','La estación está autorizada localmente. Las transmisiones se indican aquí y mediante los indicadores del navegador.'),button('Detener modo cámara',()=>stopStation(),'danger'));if(cameraHardware?.speaker){state.append(button('Habilitar audio',async()=>{await unlockSpeaker();for(const p of peers.values())if(p.camera&&p.kind==='talk')reportAudioReady(p);renderCameraState();notify('Audio habilitado en esta computadora.');}),button('Probar bocinas',testSpeaker));}root.append(state);renderDetectionPanel();renderCameraState();
  }else{
   add(p,label('Nombre',name),label(' Cámara habilitada ',video),label(' Micrófono habilitado ',mic),label(' Bocinas habilitadas ',speaker),test,label('Cámara física',videoSelect),label('Micrófono físico',micSelect),sound,box,el('p','La vista previa se cierra a los seis segundos. Después, la cámara se utiliza bajo demanda.'),activate);root.append(p);
   if(registeredCamera?.expires_at){
@@ -313,6 +318,37 @@ function renderCamera(){
   if(!ownerAuthenticated)p.append(button('Iniciar sesión como propietario',()=>authForm(false)));
   navigator.mediaDevices?.enumerateDevices&&populate().catch(()=>{});
  }
+}
+function updateDetectionControls(){
+ const status=document.querySelector('#detection-state'),start=document.querySelector('#detection-start'),stop=document.querySelector('#detection-stop');
+ if(status)status.textContent=detectionStatus;
+ if(start)start.disabled=!!detector||!stationReady||!!stationBlocked||(!detectionConfig.motion&&!detectionConfig.sound);
+ if(stop)stop.disabled=!detector;
+ for(const field of document.querySelectorAll('.detection-config'))field.disabled=!!detector||field.dataset.available==='false';
+}
+function stopDetection(message='Desactivada'){
+ const current=detector;detector=null;current?.stop();detectionStatus=message;updateDetectionControls();
+}
+function renderDetectionPanel(){
+ const p=panel('Detección local opcional');p.classList.add('station-state','detection-panel');
+ const motion=input('checkbox'),sound=input('checkbox'),sensitivity=input('range');motion.checked=!!cameraHardware?.video&&detectionConfig.motion;sound.checked=!!cameraHardware?.audio&&detectionConfig.sound;
+ for(const [field,available] of [[motion,!!cameraHardware?.video],[sound,!!cameraHardware?.audio],[sensitivity,true]]){field.classList.add('detection-config');field.dataset.available=String(available);}
+ sensitivity.min='0';sensitivity.max='100';sensitivity.value=String(detectionConfig.sensitivity);
+ const amount=el('span',sensitivity.value+'%','small'),status=el('p',detectionStatus,'small');status.id='detection-state';status.setAttribute('aria-live','polite');
+ motion.onchange=()=>{detectionConfig.motion=motion.checked;updateDetectionControls();};sound.onchange=()=>{detectionConfig.sound=sound.checked;updateDetectionControls();};sensitivity.oninput=()=>{detectionConfig.sensitivity=Number(sensitivity.value);amount.textContent=sensitivity.value+'%';};
+ const start=button('Activar detección',async()=>{
+  if(detector||!cameraActive||!stationReady||stationBlocked||!socket?.connected)return;
+  const currentSocket=socket;
+  const local=new LocalDetector({hardware:cameraHardware,motion:motion.checked,sound:sound.checked,sensitivity:Number(sensitivity.value),voiceActive:()=>[...peers.values()].some(p=>p.camera&&p.kind==='talk'),onEvent:kind=>{
+   if(detector!==local||!stationReady||socket!==currentSocket||!currentSocket.connected)return;
+   emit(currentSocket,'detection:event',{kind}).then(result=>{if(detector===local&&result.recorded){detectionStatus='Activa · último evento: '+(kind==='motion'?'movimiento':'sonido');updateDetectionControls();}}).catch(()=>{if(detector===local)stopDetection('Detenida: no se pudo autorizar el evento');});
+  },onError:message=>{if(detector===local)stopDetection(message);}});
+  detector=local;detectionStatus='Solicitando permisos…';updateDetectionControls();
+  try{await local.start();if(detector===local){detectionStatus='Activa · análisis en esta computadora';updateDetectionControls();}}
+  catch(error){if(detector===local){stopDetection('Error: '+error.message);notify(error.message);}}
+ },'primary');start.id='detection-start';
+ const stop=button('Detener detección',()=>stopDetection(),'danger');stop.id='detection-stop';
+ p.append(el('p','Si la activas, la cámara o el micrófono permanecen en uso para analizar actividad localmente. No se guardan ni envían imágenes ni audio por esta función. Solo se registra el tipo de evento y su hora.'),label(' Detectar movimiento ',motion),label(' Detectar sonidos fuertes ',sound),label('Sensibilidad',sensitivity),amount,status,start,stop,el('p','Los sonidos fuertes no equivalen a ladridos identificados. La detección se desactiva al perder conexión, recargar o detener la estación. No envía notificaciones todavía.','small'));root.append(p);updateDetectionControls();
 }
 function ensureVoiceContext(){
  if(!voiceContext||voiceContext.state==='closed'){
@@ -341,6 +377,7 @@ function reportAudioReady(p){
  emit(socket,'audio:ready',{id:p.id,ready}).catch(()=>{});
 }
 function renderCameraState(){
+ updateDetectionControls();
  const e=document.querySelector('#camera-state');if(e){e.textContent=stationBlocked||(!socket?.connected?'Reconectando con el servidor':!stationReady?'Restaurando autorización de la estación…':peers.size?'Transmitiendo / recibiendo en vivo · '+peers.size+' sesiones':'Cámara disponible. Esperando conexión');e.classList.toggle('online',stationReady&&!stationBlocked);e.classList.toggle('offline',!stationReady||!!stationBlocked);}
  const recovery=document.querySelector('#station-recovery');if(recovery)recovery.textContent='Reconexiones de esta sesión: '+stationReconnects+(stationLastReady?' · Última disponibilidad: '+new Date(stationLastReady).toLocaleTimeString('es-CR'):'');
  const details=document.querySelector('#voice-details'),receiving=[...peers.values()].find(p=>p.camera&&p.kind==='talk');if(details)details.textContent=receiving?'Salida: '+(voiceContext?.state||'no iniciada')+' · Paquetes de voz: '+(receiving.voicePackets||0)+(receiving.voiceLevel==null?'':' · Nivel: '+Math.round(receiving.voiceLevel*100)+'%'):'Sin transmisión de voz';
@@ -360,7 +397,7 @@ async function incoming({id,kind,mode}){
   p.kind=kind;p.camera=true;p.level='480';renewCameraLease(p);
   p.prepareAnswer=async()=>{
    if(kind==='talk'){for(const t of p.pc.getTransceivers())t.direction='recvonly';return;}
-   const stream=await navigator.mediaDevices.getUserMedia({video:kind==='video'&&cameraHardware.video,audio:cameraHardware.audio});
+   const stream=await acquireStationMedia({video:kind==='video'&&cameraHardware.video,audio:cameraHardware.audio},detector);
    if(p.closed||!cameraActive||stationBlocked||socket!==stationSocket||!stationSocket.connected){stream.getTracks().forEach(t=>t.stop());throw new Error('Sesión finalizada');}
    p.local.push(...stream.getTracks());
    for(const track of stream.getTracks())track.addEventListener('ended',()=>{if(!p.closed){closePeer(id,false);if(socket===stationSocket&&stationSocket.connected)emit(stationSocket,'stream:stop',{id,reason:'media-ended'}).catch(()=>{});}},{once:true});
@@ -557,9 +594,9 @@ function closePeer(id,send,recover=false){
 function stopMonitors(){stopTalk();for(const intent of [...intents.values()])forgetIntent(intent);for(const [id,p] of peers)if(!p.camera)closePeer(id,true);}
 function skeletonRows(count=3){const block=el('div',undefined,'skeleton-rows');block.setAttribute('role','status');block.setAttribute('aria-label','Cargando contenido');for(let i=0;i<count;i++){const row=el('div',undefined,'sk-row');row.append(el('div',undefined,'skeleton sk-icon'),el('div',undefined,'skeleton sk-line'));block.append(row);}return block;}
 async function renderActivity(){
- heading('HISTORIAL','Actividad','Solo eventos administrativos. No se guardan imágenes ni audio.');
+ heading('HISTORIAL','Actividad','Eventos de conexión y detección local. No se guardan imágenes ni audio.');
  const p=panel('Últimos eventos'),loading=skeletonRows(5);p.classList.add('activity-panel');p.append(loading);root.append(p);
- try{const items=await api('/activity');loading.remove();if(!items.length){p.append(el('p','No hay eventos todavía.'));return;}const filters=el('div',undefined,'activity-filters'),select=el('select'),timeline=el('div',undefined,'activity-timeline');const names=[...new Set(items.map(i=>i.name).filter(Boolean))];for(const [value,text] of [['','Todas las cámaras'],...names.map(n=>[n,n])]){const option=el('option',text);option.value=value;select.append(option);}select.setAttribute('aria-label','Filtrar por cámara');filters.append(select);p.append(filters,timeline);const labels={camara_disponible:'Cámara conectada',camara_desconectada:'Cámara desconectada',monitor_conectado:'Monitoreo iniciado',monitor_desconectado:'Monitoreo finalizado',credencial_renovada:'Credencial renovada'};const paint=()=>{timeline.replaceChildren();for(const i of items.filter(x=>!select.value||x.name===select.value)){const row=el('article',undefined,'activity-event'),symbol=el('span',undefined,'event-icon'),copy=el('div',undefined,'event-copy');symbol.append(lineIcon(i.event_type==='credencial_renovada'?'M12 3l8 4v5c0 4-3 7-8 9-5-2-8-5-8-9V7z M8 12l3 3 5-6':'M3 6h13v12H3z M16 10l5-3v10l-5-3'));copy.append(el('strong',labels[i.event_type]||i.event_type.replaceAll('_',' ')),el('span',i.name||'Dispositivo','small'));const time=el('time',new Date(i.created_at).toLocaleString('es-CR',{timeZone:'America/Costa_Rica',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}),'small');time.dateTime=i.created_at;row.append(symbol,copy,time);timeline.append(row);}};select.onchange=paint;paint();}catch(e){loading.remove();p.append(el('p',e.message,'error'));}
+ try{const items=await api('/activity');loading.remove();if(!items.length){p.append(el('p','No hay eventos todavía.'));return;}const filters=el('div',undefined,'activity-filters'),select=el('select'),timeline=el('div',undefined,'activity-timeline');const names=[...new Set(items.map(i=>i.name).filter(Boolean))];for(const [value,text] of [['','Todas las cámaras'],...names.map(n=>[n,n])]){const option=el('option',text);option.value=value;select.append(option);}select.setAttribute('aria-label','Filtrar por cámara');filters.append(select);p.append(filters,timeline);const labels={camara_disponible:'Cámara conectada',camara_desconectada:'Cámara desconectada',monitor_conectado:'Monitoreo iniciado',monitor_desconectado:'Monitoreo finalizado',credencial_renovada:'Credencial renovada',movimiento_detectado:'Movimiento detectado',sonido_detectado:'Sonido fuerte detectado'};const paint=()=>{timeline.replaceChildren();for(const i of items.filter(x=>!select.value||x.name===select.value)){const row=el('article',undefined,'activity-event'),symbol=el('span',undefined,'event-icon'),copy=el('div',undefined,'event-copy');symbol.append(lineIcon(i.event_type==='credencial_renovada'?'M12 3l8 4v5c0 4-3 7-8 9-5-2-8-5-8-9V7z M8 12l3 3 5-6':'M3 6h13v12H3z M16 10l5-3v10l-5-3'));copy.append(el('strong',labels[i.event_type]||i.event_type.replaceAll('_',' ')),el('span',i.name||'Dispositivo','small'));const time=el('time',new Date(i.created_at).toLocaleString('es-CR',{timeZone:'America/Costa_Rica',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}),'small');time.dateTime=i.created_at;row.append(symbol,copy,time);timeline.append(row);}};select.onchange=paint;paint();}catch(e){loading.remove();p.append(el('p',e.message,'error'));}
 }
 async function renderSettings(){
  const version=renderVersion;
@@ -585,6 +622,6 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&!cameraAct
 window.addEventListener('blur',()=>stopTalk());
 window.addEventListener('storage',e=>{if((e.key===STATION_KEY||e.key===null)&&cameraActive&&!readStation(localStorage))stopStation({external:true});});
 window.addEventListener('pageshow',e=>{if(e.persisted)boot();});
-window.addEventListener('pagehide',()=>{wakeRequested=false;updateWakeLock();stopMonitors();for(const id of [...peers.keys()])closePeer(id,true);socket?.disconnect();clearTimeout(stationBootRetry);clearTimeout(stationRetry);clearTimeout(handshakeRetry);});
+window.addEventListener('pagehide',()=>{stopDetection();wakeRequested=false;updateWakeLock();stopMonitors();for(const id of [...peers.keys()])closePeer(id,true);socket?.disconnect();clearTimeout(stationBootRetry);clearTimeout(stationRetry);clearTimeout(handshakeRetry);});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
 boot();
