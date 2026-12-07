@@ -63,3 +63,5 @@ No se han realizado pruebas reales. Marcar solo después de observar resultados.
 - [ ] En Ajustes > Estadísticas de consumo probar períodos, filtros por cámara, días vacíos y gráfico móvil; comparar con MB del monitor tras detener video. Verificar sincronizaciones duplicadas, cruce de medianoche/mes y valores directos, TURN y sin identificar. No activar TURN solo para generar tráfico sin revisar presupuesto.
 
 - [ ] Desde dos navegadores, revisar sesiones, cerrar una remota, verificar corte de video/voz y que estación siga disponible. Cerrar otras sesiones y cambiar contraseña: contraseña anterior no funciona, todas las sesiones de propietario quedan cerradas, cámara autorizada sigue disponible, volver a configurar Push. No realizar en producción sin conocer la nueva contraseña.
+
+- [ ] Desde navegador sin sesión, generar vinculación, abrir enlace en teléfono autenticado (o introducir código), revisar nombre/capacidades, autorizar, completar en PC y activar localmente. Probar rechazo, cancelación, vencimiento, código sin secreto, repetición y cierre de sesión aprobadora. Confirmar que no se capturan medios automáticamente.

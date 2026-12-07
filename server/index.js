@@ -13,6 +13,7 @@ import {turnBudget,budgetDecision} from './budget.js';
 import {voiceReceiver} from '../public/voice.js';
 import {usageSchema,saveUsage,usageReport,monthlyRelay} from './usage.js';
 import {createPushService,pushConfiguration,endpointSchema,subscriptionSchema} from './push.js';
+import {registerPairingRoutes} from './pairing.js';
 
 const production=process.env.NODE_ENV==='production';
 const origin=new URL(process.env.APP_BASE_URL||process.env.RENDER_EXTERNAL_URL||'http://localhost:3000').origin;
@@ -78,6 +79,7 @@ async function publishActivity(device,type){
 }
 const event=(device,type)=>db.query('INSERT INTO activity(device_id,event_type) VALUES($1,$2)',[device,type]).then(()=>publishActivity(device,type)).catch(()=>{});
 const refresh=()=>io.emit('devices:changed');
+registerPairingRoutes(app,{db,auth,secret,origin,production,deviceSchema,cameraHash,cameraIdentity,refresh});
 app.get('/health',(_req,res)=>res.json({ok:true}));
 app.get('/api/auth/status',async(req,res)=>{
   const setup=!(await db.query('SELECT 1 FROM owner')).rowCount;
@@ -376,7 +378,7 @@ const authTimer=setInterval(async()=>{
   }}
   catch{for(const s of io.sockets.sockets.values())s.disconnect(true);}
 },60000);
-const retention=setInterval(()=>{db.query("DELETE FROM activity WHERE created_at<now()-interval '30 days'").catch(()=>{});db.query("DELETE FROM sessions WHERE expires_at<now()").catch(()=>{});},3600000);
+const retention=setInterval(()=>{db.query("DELETE FROM activity WHERE created_at<now()-interval '30 days'").catch(()=>{});db.query("DELETE FROM sessions WHERE expires_at<now()").catch(()=>{});db.query('DELETE FROM station_pairings WHERE expires_at<=now()').catch(()=>{});},3600000);
 app.use('/api',(_req,res)=>res.status(404).json({error:'Ruta desconocida'}));
 app.use(express.static(fileURLToPath(new URL('../public/',import.meta.url)),{index:'index.html'}));
 app.use((err,_req,res,_next)=>{
