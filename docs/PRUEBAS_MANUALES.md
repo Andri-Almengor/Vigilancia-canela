@@ -61,3 +61,5 @@ No se han realizado pruebas reales. Marcar solo después de observar resultados.
 - [ ] Configurar claves VAPID en Render, permitir Web Push en Android y PWA instalada en iPhone; enviar prueba, cerrar monitor y generar movimiento. Verificar preferencias, aviso genérico, apertura de app, baja y caducidad de sesión; probar servidor deshabilitado. No prometer aviso mientras Render no responde.
 
 - [ ] En Ajustes > Estadísticas de consumo probar períodos, filtros por cámara, días vacíos y gráfico móvil; comparar con MB del monitor tras detener video. Verificar sincronizaciones duplicadas, cruce de medianoche/mes y valores directos, TURN y sin identificar. No activar TURN solo para generar tráfico sin revisar presupuesto.
+
+- [ ] Desde dos navegadores, revisar sesiones, cerrar una remota, verificar corte de video/voz y que estación siga disponible. Cerrar otras sesiones y cambiar contraseña: contraseña anterior no funciona, todas las sesiones de propietario quedan cerradas, cámara autorizada sigue disponible, volver a configurar Push. No realizar en producción sin conocer la nueva contraseña.

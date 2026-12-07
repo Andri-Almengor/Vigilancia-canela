@@ -4,6 +4,7 @@ import {retryDelay,recoveryAction,mediaStall} from './recovery.js';
 import {attachZoom} from './zoom.js';
 import {createPushPanel} from './push-settings.js';
 import {createUsagePanel} from './usage-panel.js';
+import {createSecurityPanel} from './security-panel.js';
 import {LocalDetector,acquireStationMedia} from './local-detector.js';
 import {voiceReceiver,MAX_TAP_TALK_MS} from './voice.js';
 import {STATION_KEY,saveStation,readStation,hardwareFor,saveStationDetection,resumableDetection} from './station.js';
@@ -116,6 +117,12 @@ function authForm(setup,setupConfigured=true){
  f.onsubmit=async e=>{e.preventDefault();submit.disabled=true;try{await api(setup?'/auth/setup':'/auth/login',{username:u.value,password:p.value,...(setup?{token:t.value.trim()}:{})});ownerAuthenticated=true;devicesReady=false;screen='live';connect();render();refresh();}catch(err){notify(err.message);}finally{submit.disabled=false;}};
  const authLayout=el('div',undefined,'auth-layout');authLayout.append(f);if(!setup){const art=el('aside',undefined,'auth-art'),mark=el('img');mark.src='/icon.svg';mark.alt='';mark.width=128;mark.height=128;art.append(mark,el('h2','Siempre cerca, estés donde estés'),el('p','Monitoreo privado de tu hogar, en tiempo real. Sin grabaciones.'));authLayout.append(art);}else authLayout.classList.add('setup-layout');root.append(authLayout);
 }
+function endOwnerSession(message='Sesión cerrada. Inicia sesión nuevamente.'){
+ if(cameraActive)return;
+ ownerAuthenticated=false;stopMonitors();clearTimeout(handshakeRetry);handshakeRetry=null;
+ const current=socket;socket=null;if(current){current.removeAllListeners();current.disconnect();}
+ devices=[];devicesReady=false;devicesError='';wakeRequested=false;updateWakeLock();authForm(false);notify(message);
+}
 function connect(mode='monitor'){
  clearTimeout(stationRetry);clearTimeout(handshakeRetry);stationRetry=handshakeRetry=null;handshakeSince=0;handshakeAttempts=0;stationReady=false;
  if(socket){socket.removeAllListeners();socket.disconnect();}
@@ -129,6 +136,7 @@ function connect(mode='monitor'){
  });
  socket.on('connect_error',error=>{
   status('Reconectando…');const current=socket;
+  if(mode==='monitor'&&error.message==='No autorizado'){endOwnerSession();return;}
   if(mode==='camera'&&cameraActive&&error.message==='Cámara no autorizada')blockStation('Autorización no válida o vencida. Detén el modo y vuelve a autorizar esta computadora.');
   else if(!current.active&&error.message==='Servidor no disponible')retryHandshake(current,mode);
   else if(mode==='camera'&&cameraActive&&!current.active&&!stationBlocked)retryHandshake(current,mode);
@@ -139,11 +147,13 @@ function connect(mode='monitor'){
   stationReady=false;clearTimeout(stationRetry);stationRetry=null;status('Sin conexión');stopTalk(false);
   for(const id of [...peers.keys()])closePeer(id,false,true);pending.clear();
   if(reason==='io server disconnect'&&mode==='camera'&&cameraActive&&!stationBlocked)retryHandshake(socket,mode);
+  else if(reason==='io server disconnect'&&mode==='monitor'&&ownerAuthenticated){const current=socket;api('/auth/status').then(result=>{if(socket!==current)return;if(!result.authenticated)endOwnerSession();else current.connect();}).catch(()=>retryHandshake(current,mode));}
   else if(screen==='live')render();
   renderCameraState();
  });
  socket.on('devices:changed',()=>{if(connectionMode==='monitor')refresh();});
  socket.on('activity:new',activityAlert);
+ socket.on('auth:revoked',()=>{if(mode==='monitor')endOwnerSession();});
  socket.on('stream:incoming',incoming);
  socket.on('stream:quality',({id,level})=>{const p=peers.get(id);if(p?.camera&&p.kind==='video'){p.level=level;applyQuality(p.pc,level).catch(()=>{});}});
  socket.on('rtc:signal',d=>{
@@ -633,7 +643,7 @@ function closePeer(id,send,recover=false){
  pending.delete(id);cancelled.add(id);setTimeout(()=>cancelled.delete(id),60000);
  if(p){clearInterval(p.heartbeat);clearInterval(p.statsTimer);clearInterval(p.voiceStats);clearTimeout(p.voiceExpiry);clearTimeout(p.audioReadyTimer);clearTimeout(p.controlLease);clearTimeout(p.disconnectTimer);clearTimeout(p.connectTimer);if(p.gain)p.gain.gain.value=0;p.source?.disconnect();p.gain?.disconnect();p.disposeZoom?.();p.close();p.tile?.remove();}
  if(ptt?.id===id)resetTalk(ptt);
- if(send&&socket?.connected)emit(socket,'stream:stop',{id,...(p?.usage?{usage:{received:p.usage.received,sent:p.usage.sent,relay:p.usage.relay}}:{})}).catch(()=>{});
+ if(send&&socket?.connected)emit(socket,'stream:stop',{id,...(p?.usage?{usage:{received:p.usage.received,sent:p.usage.sent,relay:p.usage.relay,direct:p.usage.direct}}:{})}).catch(()=>{});
  renderCameraState();renderLiveList();
 }
 function stopMonitors(){stopTalk();for(const intent of [...intents.values()])forgetIntent(intent);for(const [id,p] of peers)if(!p.camera)closePeer(id,true);}
@@ -661,7 +671,7 @@ async function renderSettings(){
  const relay=panel('Presupuesto estimado TURN');
  const relayLoading=skeletonRows(1);relay.append(relayLoading);
  const alerts=panel('Avisos en tiempo real'),alertToggle=input('checkbox');alertToggle.checked=liveAlerts;alertToggle.onchange=()=>{liveAlerts=alertToggle.checked;try{localStorage.setItem('vc_live_alerts',String(liveAlerts));}catch{notify('No se pudo guardar la preferencia en este navegador.');}if(!liveAlerts)document.querySelector('#live-alerts')?.remove();};alerts.append(label(' Mostrar avisos dentro de la aplicación ',alertToggle),el('p','Recibe avisos mientras estás utilizando el monitor. Los eventos se conservan en Actividad. Para avisos con la aplicación cerrada, configura Notificaciones en el teléfono.'));
- const layout=el('div',undefined,'settings-layout');layout.append(install,alerts,createPushPanel(),p,usage,relay,createUsagePanel(devices),diagnostic);const privacy=panel('Seguridad y privacidad');privacy.append(el('p','Monitoreo privado con credenciales de dispositivo. No se guardan grabaciones.'),button('Administrar cámaras',()=>setPage('devices')));layout.append(privacy);root.append(layout,button('Cerrar sesión',async()=>{stopMonitors();await api('/auth/logout',{});wakeRequested=false;updateWakeLock();cameraActive=false;socket.disconnect();authForm(false);},'danger'));
+ const layout=el('div',undefined,'settings-layout');layout.append(install,alerts,createPushPanel(),p,usage,relay,createUsagePanel(devices),diagnostic);const privacy=panel('Seguridad y privacidad');privacy.append(el('p','Monitoreo privado con credenciales de dispositivo. No se guardan grabaciones.'),button('Administrar cámaras',()=>setPage('devices')));layout.append(privacy,createSecurityPanel(()=>endOwnerSession('Contraseña actualizada. Inicia sesión con la nueva contraseña.')));root.append(layout,button('Cerrar sesión',async()=>{stopMonitors();await api('/auth/logout',{});endOwnerSession();},'danger'));
  await Promise.all([api('/usage').then(v=>{if(version===renderVersion)usage.append(el('h2',((Number(v.received)+Number(v.sent))/1e6).toFixed(2)+' MB'));}).catch(e=>usage.append(el('p',e.message))).finally(()=>usageLoading.remove()),api('/usage/relay').then(v=>{if(version===renderVersion)relay.append(el('h2',(v.estimated/1e9).toFixed(3)+' / '+(v.limit/1e9).toFixed(0)+' GB'),el('p',v.enabled?'TURN autorizado. Al alcanzar el umbral se bloquean nuevas credenciales.':'TURN deshabilitado: conexión directa únicamente.'),el('p','Estimación local, no cuota de Cloudflare. Las sesiones activas y otros consumos pueden generar cargos.'));}).catch(e=>relay.append(el('p',e.message))).finally(()=>relayLoading.remove())]);
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!cameraActive)stopMonitors();updateWakeLock();});

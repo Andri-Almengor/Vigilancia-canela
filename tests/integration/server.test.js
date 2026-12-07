@@ -115,4 +115,23 @@ test('migración, propietario, origen, credenciales de cámara y revocación',as
  assert.equal((await stopped).id,second.id);
  assert.equal((await req('/api/devices',{cookie:owner.cookie})).json.find(d=>d.id===camera.json.id).online,false);
  await assert.rejects(connect(camera.cookie,'camera'));
+ // Owner session administration, independent of a second registered camera.
+ const otherLogin=await req('/api/auth/login',{body:{username:'owner',password:'password-test-123'}});assert.equal(otherLogin.status,200);
+ const remote=await connect(otherLogin.cookie);t.after(()=>remote.close());
+ const sessions=await req('/api/auth/sessions',{cookie:owner.cookie});assert.equal(sessions.status,200);assert.equal(sessions.json.length,2);assert.ok(sessions.json.every(row=>Object.keys(row).sort().join(',')==='created_at,current,expires_at,id'));
+ const current=sessions.json.find(row=>row.current),otherSession=sessions.json.find(row=>!row.current);
+ assert.equal((await req('/api/auth/sessions/'+current.id+'/revoke',{cookie:owner.cookie,body:{}})).status,409);
+ const kicked=once(remote,'disconnect');assert.equal((await req('/api/auth/sessions/'+otherSession.id+'/revoke',{cookie:owner.cookie,body:{}})).status,200);await kicked;
+ assert.equal((await req('/api/devices',{cookie:otherLogin.cookie})).status,401);
+ const third=await req('/api/auth/login',{body:{username:'owner',password:'password-test-123'}});assert.equal(third.status,200);
+ assert.equal((await req('/api/auth/revoke-others',{cookie:owner.cookie,body:{}})).json.revoked,1);
+ assert.equal((await req('/api/devices',{cookie:third.cookie})).status,401);
+ const station=await connect(other.cookie,'camera');t.after(()=>station.close());assert.equal((await emit(station,'camera:activate',{id:other.json.id})).ok,true);
+ assert.equal((await req('/api/auth/password',{cookie:owner.cookie,body:{currentPassword:'incorrect-password',newPassword:'new-password-12345'}})).status,403);
+ const kickedOwner=once(monitor,'disconnect');assert.equal((await req('/api/auth/password',{cookie:owner.cookie,body:{currentPassword:'password-test-123',newPassword:'new-password-12345'}})).status,200);await kickedOwner;
+ assert.equal((await req('/api/auth/sessions',{cookie:owner.cookie})).status,401);assert.equal(station.connected,true);
+ assert.equal((await emit(station,'camera:activate',{id:other.json.id})).ok,true);
+ assert.equal((await req('/api/auth/login',{body:{username:'owner',password:'password-test-123'}})).status,401);
+ const newLogin=await req('/api/auth/login',{body:{username:'owner',password:'new-password-12345'}});assert.equal(newLogin.status,200);
+ assert.equal((await req('/api/auth/sessions',{cookie:newLogin.cookie})).json.length,1);
 });

@@ -53,10 +53,19 @@ async function auth(req,res,next){
   if(!await validSession(req.sessionHash))return res.status(401).json({error:'Inicia sesión'});
   next();
 }
-async function issue(res){
-  const token=randomToken();
-  await db.query("INSERT INTO sessions(token_hash,expires_at) VALUES ($1,now()+interval '7 days')",[tokenHash(token,secret)]);
-  res.cookie('vc_session',token,{httpOnly:true,secure:production,sameSite:'strict',path:'/',maxAge:604800000});
+const sessionCookie={httpOnly:true,secure:production,sameSite:'strict',path:'/'};
+function setSessionCookie(res,token){res.cookie('vc_session',token,{...sessionCookie,maxAge:604800000});}
+async function createSession(client=db){
+ const token=randomToken();
+ await client.query("INSERT INTO sessions(token_hash,expires_at) VALUES ($1,now()+interval '7 days')",[tokenHash(token,secret)]);
+ return token;
+}
+async function issue(res){setSessionCookie(res,await createSession());}
+function disconnectSessions(hashes){
+ const revoked=new Set(hashes);
+ for(const sock of io.sockets.sockets.values())if(sock.data.role==='monitor'&&revoked.has(sock.data.hash)){
+  sock.emit('auth:revoked');sock.disconnect(true);
+ }
 }
 const alertTypes=new Set(['movimiento_detectado','sonido_detectado','camara_disponible','camara_desconectada']);
 async function publishActivity(device,type){
@@ -93,12 +102,54 @@ app.post('/api/auth/login',loginLimit,async(req,res)=>{
   const p=loginSchema.parse(req.body);
   const r=await db.query('SELECT password_hash FROM owner WHERE username=$1',[p.username]);
   if(!r.rowCount||!await passwordMatches(p.password,r.rows[0].password_hash))return res.status(401).json({error:'Credenciales incorrectas'});
-  await issue(res);res.json({ok:true});
+  // Serialize session issuance with password change. Verify the same hash is still current.
+  const client=await db.connect();let token;
+  try{
+   await client.query('BEGIN');
+   const current=(await client.query('SELECT password_hash FROM owner WHERE username=$1 FOR UPDATE',[p.username])).rows[0];
+   if(!current||current.password_hash!==r.rows[0].password_hash){await client.query('ROLLBACK');return res.status(401).json({error:'Credenciales incorrectas'});}
+   token=await createSession(client);await client.query('COMMIT');
+  }catch(error){await client.query('ROLLBACK');throw error;}finally{client.release();}
+  setSessionCookie(res,token);res.json({ok:true});
 });
 app.post('/api/auth/logout',auth,async(req,res)=>{
   await db.query('DELETE FROM sessions WHERE token_hash=$1',[req.sessionHash]);
-  for(const s of io.sockets.sockets.values())if(s.data.hash===req.sessionHash)s.disconnect(true);
-  res.clearCookie('vc_session',{path:'/',httpOnly:true,secure:production,sameSite:'strict'});res.json({ok:true});
+  disconnectSessions([req.sessionHash]);
+  res.clearCookie('vc_session',sessionCookie);res.json({ok:true});
+});
+app.get('/api/auth/sessions',auth,async(req,res)=>{
+ const result=await db.query('SELECT public_id AS id,created_at,expires_at,(token_hash=$1) AS current FROM sessions WHERE expires_at>now() ORDER BY (token_hash=$1) DESC,created_at DESC',[req.sessionHash]);
+ res.json(result.rows);
+});
+app.post('/api/auth/sessions/:id/revoke',auth,async(req,res)=>{
+ const id=uuid.parse(req.params.id);
+ const result=await db.query('DELETE FROM sessions WHERE public_id=$1 AND token_hash<>$2 AND expires_at>now() RETURNING token_hash',[id,req.sessionHash]);
+ if(!result.rowCount)return res.status(409).json({error:'Sesión no disponible. Para cerrar esta sesión utiliza Cerrar sesión.'});
+ disconnectSessions(result.rows.map(row=>row.token_hash));res.json({ok:true});
+});
+app.post('/api/auth/revoke-others',auth,async(req,res)=>{
+ const result=await db.query('DELETE FROM sessions WHERE token_hash<>$1 RETURNING token_hash',[req.sessionHash]);
+ disconnectSessions(result.rows.map(row=>row.token_hash));res.json({ok:true,revoked:result.rowCount});
+});
+const passwordLimit=rateLimit({windowMs:600000,limit:5,standardHeaders:'draft-7',legacyHeaders:false});
+app.post('/api/auth/password',auth,passwordLimit,async(req,res)=>{
+ const p=z.object({currentPassword:z.string().min(12).max(128),newPassword:z.string().min(12).max(128)}).strict().parse(req.body);
+ if(p.currentPassword===p.newPassword)return res.status(400).json({error:'Elige una contraseña diferente'});
+ const original=(await db.query('SELECT password_hash FROM owner')).rows[0];
+ if(!original||!await passwordMatches(p.currentPassword,original.password_hash))return res.status(403).json({error:'Contraseña actual incorrecta'});
+ const nextHash=await passwordHash(p.newPassword),client=await db.connect();let revoked=[];
+ try{
+  await client.query('BEGIN');
+  const current=(await client.query('SELECT password_hash FROM owner FOR UPDATE')).rows[0];
+  if(!current||current.password_hash!==original.password_hash||!(await client.query('SELECT 1 FROM sessions WHERE token_hash=$1 AND expires_at>now() FOR UPDATE',[req.sessionHash])).rowCount){
+   await client.query('ROLLBACK');return res.status(409).json({error:'La autorización cambió. Inicia sesión nuevamente.'});
+  }
+  await client.query('UPDATE owner SET password_hash=$1',[nextHash]);
+  revoked=(await client.query('DELETE FROM sessions RETURNING token_hash')).rows.map(row=>row.token_hash);
+  await client.query('COMMIT');
+ }catch(error){await client.query('ROLLBACK');throw error;}finally{client.release();}
+ // Cameras have independent credentials: changing the owner password does not revoke them.
+ disconnectSessions(revoked);res.clearCookie('vc_session',sessionCookie);res.json({ok:true});
 });
 app.get('/api/devices',auth,async(_req,res)=>{
   const r=await db.query('SELECT * FROM devices ORDER BY registered_at');
@@ -321,7 +372,7 @@ const timer=setInterval(()=>{
 const authTimer=setInterval(async()=>{
   try{for(const s of io.sockets.sockets.values()){
     const authorized=s.data.cameraHash?(await cameraIdentity(s.data.cameraHash))?.id===s.data.cameraIdentity:await validSession(s.data.hash);
-    if(!authorized)s.disconnect(true);
+    if(!authorized){if(s.data.role==='monitor')s.emit('auth:revoked');s.disconnect(true);}
   }}
   catch{for(const s of io.sockets.sockets.values())s.disconnect(true);}
 },60000);
