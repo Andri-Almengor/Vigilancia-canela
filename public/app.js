@@ -4,13 +4,13 @@ import {retryDelay,recoveryAction,mediaStall} from './recovery.js';
 import {attachZoom} from './zoom.js';
 import {LocalDetector,acquireStationMedia} from './local-detector.js';
 import {voiceReceiver,MAX_TAP_TALK_MS} from './voice.js';
-import {STATION_KEY,saveStation,readStation,hardwareFor} from './station.js';
+import {STATION_KEY,saveStation,readStation,hardwareFor,saveStationDetection,resumableDetection} from './station.js';
 const root=document.querySelector('#app'),connection=document.querySelector('#connection');
 let socket,devices=[],screen='live',cameraId=null,cameraActive=false,cameraHardware=null,voiceContext=null,ptt=null,listenId=null,nav,micPrepared=false;
 const peers=new Map(),pending=new Map(),cancelled=new Set(),intents=new Map();
 const intentKey=(device,kind)=>device+':'+kind;
 let devicesReady=false,devicesError='',renderVersion=0,previousPage='',refreshGeneration=0;
-let detector=null,detectionStatus='Desactivada',detectionConfig={motion:false,sound:false,sensitivity:60};
+let detector=null,detectionStatus='Desactivada',detectionConfig={motion:false,sound:false,sensitivity:60,resume:false};
 let stationBlocked='',stationBootRetry=null,stationBootAttempt=0,bootGeneration=0,stationPreference=null;
 let stationReady=false,stationRetry=null,handshakeRetry=null,handshakeSince=0,handshakeAttempts=0,stationSince=0,stationAttempt=0,stationLastReady=null,stationReconnects=0,monitorRecoveries=0;
 let currentMode='auto',ownerAuthenticated=false,registeredCamera=null,connectionMode='monitor',installPrompt=null,wakeLock=null,wakeRequested=false;
@@ -37,6 +37,8 @@ function setPage(page){if(cameraActive&&page!=='camera')return notify('Detén el
 async function boot(){
  const generation=++bootGeneration;clearTimeout(stationBootRetry);stationBootRetry=null;
  stationPreference=readStation(localStorage);
+ if(stationPreference?.detection){detectionConfig={...stationPreference.detection};detectionStatus='Esperando autorización para restaurar detección…';}
+ else{detectionConfig={motion:false,sound:false,sensitivity:60,resume:false};detectionStatus='Desactivada';}
  if(stationPreference){
   cameraActive=true;cameraId=stationPreference.id;screen='camera';stationReady=false;stationBlocked='';cameraHardware=null;
   render();status('Reconectando…');
@@ -62,7 +64,7 @@ async function boot(){
  finally{if(generation===bootGeneration){delete document.body.dataset.booting;root.setAttribute('aria-busy','false');}}
 }
 function blockStation(message){
- stopDetection('Detenida: autorización no válida');
+ stopDetection('Detenida: autorización no válida',{forget:true});
  stationBlocked=message;stationReady=false;clearTimeout(stationRetry);clearTimeout(handshakeRetry);clearTimeout(stationBootRetry);stationRetry=handshakeRetry=stationBootRetry=null;
  for(const id of [...peers.keys()])closePeer(id,false);
  socket?.disconnect();status('Autorización requerida');renderCameraState();
@@ -74,7 +76,7 @@ function retryHandshake(client,mode){
  handshakeRetry=setTimeout(()=>{handshakeRetry=null;if(socket===client&&(mode==='camera'?cameraActive&&!stationBlocked:ownerAuthenticated)&&!client.connected)client.connect();},retryDelay(++handshakeAttempts));
 }
 async function stopStation({external=false}={}){
- stopDetection();
+ stopDetection();detectionConfig={motion:false,sound:false,sensitivity:60,resume:false};
  ++bootGeneration;clearTimeout(stationBootRetry);clearTimeout(stationRetry);clearTimeout(handshakeRetry);stationBootRetry=stationRetry=handshakeRetry=null;
  cameraActive=false;stationReady=false;stationBlocked='';stationPreference=null;
  let storageError=false;
@@ -118,7 +120,7 @@ function connect(mode='monitor'){
   renderCameraState();
  });
  socket.on('disconnect',reason=>{
-  if(detector)stopDetection('Detenida por desconexión. Vuelve a habilitarla cuando regrese el servidor.');
+  if(detector||stationPreference?.detection)stopDetection(stationPreference?.detection?'En pausa · esperando recuperar el servidor':'Detenida por desconexión. Vuelve a habilitarla cuando regrese el servidor.');
   stationReady=false;clearTimeout(stationRetry);stationRetry=null;status('Sin conexión');stopTalk(false);
   for(const id of [...peers.keys()])closePeer(id,false,true);pending.clear();
   if(reason==='io server disconnect'&&mode==='camera'&&cameraActive&&!stationBlocked)retryHandshake(socket,mode);
@@ -153,7 +155,7 @@ async function restoreStation(activeSocket){
  try{
   await emit(activeSocket,'camera:activate',{id:cameraId});
   if(!cameraActive||socket!==activeSocket||!activeSocket.connected)return;
-  stationReady=true;if(stationLastReady)stationReconnects++;stationLastReady=Date.now();stationAttempt=0;if(cameraHardware?.speaker)tryResumeSpeaker();renderCameraState();
+  stationReady=true;if(stationLastReady)stationReconnects++;stationLastReady=Date.now();stationAttempt=0;if(cameraHardware?.speaker)tryResumeSpeaker();renderCameraState();restoreDetection();
  }catch{
   if(!cameraActive||socket!==activeSocket||!activeSocket.connected)return;
   stationReady=false;renderCameraState();
@@ -320,35 +322,62 @@ function renderCamera(){
  }
 }
 function updateDetectionControls(){
- const status=document.querySelector('#detection-state'),start=document.querySelector('#detection-start'),stop=document.querySelector('#detection-stop');
+ const status=document.querySelector('#detection-state'),start=document.querySelector('#detection-start'),stop=document.querySelector('#detection-stop'),resume=document.querySelector('#detection-resume');
  if(status)status.textContent=detectionStatus;
  if(start)start.disabled=!!detector||!stationReady||!!stationBlocked||(!detectionConfig.motion&&!detectionConfig.sound);
- if(stop)stop.disabled=!detector;
- for(const field of document.querySelectorAll('.detection-config'))field.disabled=!!detector||field.dataset.available==='false';
+ if(stop)stop.disabled=!detector&&!stationPreference?.detection;
+ for(const field of document.querySelectorAll('.detection-config'))field.disabled=!!detector||field.dataset.available==='false'||!!stationPreference?.detection;
+ if(resume)resume.checked=detectionConfig.resume;
 }
-function stopDetection(message='Desactivada'){
- const current=detector;detector=null;current?.stop();detectionStatus=message;updateDetectionControls();
+function stopDetection(message='Desactivada',{forget=false}={}){
+ const current=detector;detector=null;current?.stop();
+ if(forget){
+  detectionConfig.resume=false;
+  if(stationPreference?.detection){
+   try{stationPreference=saveStationDetection(localStorage,cameraId,null);}
+   catch{message+=' · No se pudo borrar la preferencia guardada; detén el modo cámara o elimina los datos del sitio.';}
+  }
+ }
+ detectionStatus=message;updateDetectionControls();
+}
+function restoreDetection(){
+ if(!stationReady||!cameraActive||stationBlocked||detector)return;
+ const saved=readStation(localStorage);
+ if(saved?.id!==cameraId)return;
+ stationPreference=saved;
+ if(!saved.detection)return;
+ const config=resumableDetection(saved,cameraHardware);
+ if(!config){stopDetection('Detenida: capacidades de cámara cambiaron',{forget:true});return;}
+ detectionConfig={...config};
+ startDetection(config,true).catch(()=>{});
+}
+async function startDetection(config,automatic=false){
+ if(detector||!cameraActive||!stationReady||stationBlocked||!socket?.connected)return;
+ if(!config.motion&&!config.sound||config.motion&&!cameraHardware?.video||config.sound&&!cameraHardware?.audio)return;
+ if(!automatic){
+  // Persist only after a deliberate opt-in, attached to the station's local activation.
+  stationPreference=saveStationDetection(localStorage,cameraId,config.resume?{...config,resume:true}:null);
+  detectionConfig={...config};
+ }
+ const currentSocket=socket;
+ const local=new LocalDetector({hardware:cameraHardware,motion:config.motion,sound:config.sound,sensitivity:config.sensitivity,voiceActive:()=>[...peers.values()].some(p=>p.camera&&p.kind==='talk'),onEvent:kind=>{
+  if(detector!==local||!stationReady||socket!==currentSocket||!currentSocket.connected)return;
+  emit(currentSocket,'detection:event',{kind}).then(result=>{if(detector===local&&result.recorded){detectionStatus='Activa · último evento: '+(kind==='motion'?'movimiento':'sonido');updateDetectionControls();}}).catch(()=>{if(detector===local)stopDetection('Detenida: no se pudo autorizar el evento',{forget:currentSocket.connected});});
+ },onError:message=>{if(detector===local)stopDetection(message,{forget:true});}});
+ detector=local;detectionStatus=automatic?'Restaurando detección autorizada…':'Solicitando permisos…';updateDetectionControls();
+ try{await local.start();if(detector===local){detectionStatus='Activa · análisis en esta computadora';updateDetectionControls();}}
+ catch(error){if(detector===local){stopDetection((automatic?'Reactivación local necesaria: ':'Error: ')+error.message,{forget:true});if(!automatic)notify(error.message);}}
 }
 function renderDetectionPanel(){
  const p=panel('Detección local opcional');p.classList.add('station-state','detection-panel');
- const motion=input('checkbox'),sound=input('checkbox'),sensitivity=input('range');motion.checked=!!cameraHardware?.video&&detectionConfig.motion;sound.checked=!!cameraHardware?.audio&&detectionConfig.sound;
- for(const [field,available] of [[motion,!!cameraHardware?.video],[sound,!!cameraHardware?.audio],[sensitivity,true]]){field.classList.add('detection-config');field.dataset.available=String(available);}
+ const motion=input('checkbox'),sound=input('checkbox'),sensitivity=input('range'),resume=input('checkbox');motion.checked=!!cameraHardware?.video&&detectionConfig.motion;sound.checked=!!cameraHardware?.audio&&detectionConfig.sound;resume.checked=detectionConfig.resume;resume.id='detection-resume';
+ for(const [field,available] of [[motion,!!cameraHardware?.video],[sound,!!cameraHardware?.audio],[sensitivity,true],[resume,true]]){field.classList.add('detection-config');field.dataset.available=String(available);}
  sensitivity.min='0';sensitivity.max='100';sensitivity.value=String(detectionConfig.sensitivity);
  const amount=el('span',sensitivity.value+'%','small'),status=el('p',detectionStatus,'small');status.id='detection-state';status.setAttribute('aria-live','polite');
- motion.onchange=()=>{detectionConfig.motion=motion.checked;updateDetectionControls();};sound.onchange=()=>{detectionConfig.sound=sound.checked;updateDetectionControls();};sensitivity.oninput=()=>{detectionConfig.sensitivity=Number(sensitivity.value);amount.textContent=sensitivity.value+'%';};
- const start=button('Activar detección',async()=>{
-  if(detector||!cameraActive||!stationReady||stationBlocked||!socket?.connected)return;
-  const currentSocket=socket;
-  const local=new LocalDetector({hardware:cameraHardware,motion:motion.checked,sound:sound.checked,sensitivity:Number(sensitivity.value),voiceActive:()=>[...peers.values()].some(p=>p.camera&&p.kind==='talk'),onEvent:kind=>{
-   if(detector!==local||!stationReady||socket!==currentSocket||!currentSocket.connected)return;
-   emit(currentSocket,'detection:event',{kind}).then(result=>{if(detector===local&&result.recorded){detectionStatus='Activa · último evento: '+(kind==='motion'?'movimiento':'sonido');updateDetectionControls();}}).catch(()=>{if(detector===local)stopDetection('Detenida: no se pudo autorizar el evento');});
-  },onError:message=>{if(detector===local)stopDetection(message);}});
-  detector=local;detectionStatus='Solicitando permisos…';updateDetectionControls();
-  try{await local.start();if(detector===local){detectionStatus='Activa · análisis en esta computadora';updateDetectionControls();}}
-  catch(error){if(detector===local){stopDetection('Error: '+error.message);notify(error.message);}}
- },'primary');start.id='detection-start';
- const stop=button('Detener detección',()=>stopDetection(),'danger');stop.id='detection-stop';
- p.append(el('p','Si la activas, la cámara o el micrófono permanecen en uso para analizar actividad localmente. No se guardan ni envían imágenes ni audio por esta función. Solo se registra el tipo de evento y su hora.'),label(' Detectar movimiento ',motion),label(' Detectar sonidos fuertes ',sound),label('Sensibilidad',sensitivity),amount,status,start,stop,el('p','Los sonidos fuertes no equivalen a ladridos identificados. La detección se desactiva al perder conexión, recargar o detener la estación. No envía notificaciones todavía.','small'));root.append(p);updateDetectionControls();
+ motion.onchange=()=>{detectionConfig.motion=motion.checked;updateDetectionControls();};sound.onchange=()=>{detectionConfig.sound=sound.checked;updateDetectionControls();};sensitivity.oninput=()=>{detectionConfig.sensitivity=Number(sensitivity.value);amount.textContent=sensitivity.value+'%';};resume.onchange=()=>{detectionConfig.resume=resume.checked;};
+ const start=button('Activar detección',()=>startDetection({motion:motion.checked,sound:sound.checked,sensitivity:Number(sensitivity.value),resume:resume.checked}),'primary');start.id='detection-start';
+ const stop=button('Detener detección',()=>stopDetection('Desactivada',{forget:true}),'danger');stop.id='detection-stop';
+ p.append(el('p','Si la activas, la cámara o el micrófono permanecen en uso para analizar actividad localmente. No se guardan ni envían imágenes ni audio por esta función. Solo se registra el tipo de evento y su hora.'),label(' Detectar movimiento ',motion),label(' Detectar sonidos fuertes ',sound),label('Sensibilidad',sensitivity),amount,label(' Restaurar detección automáticamente ',resume),el('p','Autoriza la reanudación de la captura local después de una caída del servidor o recarga. Solo con la estación autorizada; puede requerir permisos del navegador.','small'),status,start,stop,el('p','Los sonidos fuertes no equivalen a ladridos identificados. Al perder conexión se libera la captura. Si autorizaste restauración, vuelve tras recuperar la estación. Detener detección borra esa autorización. No envía notificaciones todavía.','small'));root.append(p);updateDetectionControls();
 }
 function ensureVoiceContext(){
  if(!voiceContext||voiceContext.state==='closed'){
@@ -620,7 +649,7 @@ async function renderSettings(){
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!cameraActive)stopMonitors();updateWakeLock();});
 window.addEventListener('blur',()=>stopTalk());
-window.addEventListener('storage',e=>{if((e.key===STATION_KEY||e.key===null)&&cameraActive&&!readStation(localStorage))stopStation({external:true});});
+window.addEventListener('storage',e=>{if((e.key!==STATION_KEY&&e.key!==null)||!cameraActive)return;const saved=readStation(localStorage);if(saved?.id!==cameraId){stopStation({external:true});return;}if(stationPreference?.detection&&JSON.stringify(saved.detection)!==JSON.stringify(stationPreference.detection)){stopDetection('Detenida por cambio de autorización local');detectionConfig.resume=false;}stationPreference=saved;updateDetectionControls();});
 window.addEventListener('pageshow',e=>{if(e.persisted)boot();});
 window.addEventListener('pagehide',()=>{stopDetection();wakeRequested=false;updateWakeLock();stopMonitors();for(const id of [...peers.keys()])closePeer(id,true);socket?.disconnect();clearTimeout(stationBootRetry);clearTimeout(stationRetry);clearTimeout(handshakeRetry);});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});

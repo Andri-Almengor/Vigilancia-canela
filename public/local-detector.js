@@ -52,7 +52,8 @@ export class LocalDetector {
     if(this.previous&&this.motionGate(motionScore(this.previous,gray),now))this.onEvent('motion');
     this.previous=gray;
    }
-   if(this.sound&&this.context?.state==='running'&&!this.voiceActive()){
+   if(this.sound&&this.context?.state!=='running'){this.fail('El navegador suspendió el análisis de sonido. Vuelve a activarlo localmente.');return;}
+   if(this.sound&&!this.voiceActive()){
     this.analyser.getFloatTimeDomainData(this.samples);
     if(this.soundGate(soundScore(this.samples),now))this.onEvent('sound');
     this.samples.fill(0);

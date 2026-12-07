@@ -26,6 +26,10 @@ test('propietario, cámara local y monitor móvil con video WebRTC real de dispo
   await expect(camera.locator('#detection-state')).toContainText('Activa',{timeout:15000});
   await camera.getByRole('button',{name:'Detener detección',exact:true}).click();
   await expect(camera.locator('#detection-state')).toHaveText('Desactivada');
+  await camera.getByLabel('Restaurar detección automáticamente').check();
+  await camera.getByRole('button',{name:'Activar detección',exact:true}).click();
+  await expect(camera.locator('#detection-state')).toContainText('Activa',{timeout:15000});
+  await expect.poll(()=>camera.evaluate(()=>JSON.parse(localStorage.getItem('vc_station_mode_v1')).detection?.resume)).toBe(true);
   await monitor.goto('/');await monitor.getByPlaceholder('Nombre de usuario').fill('owner-e2e');await monitor.getByPlaceholder('Mínimo 12 caracteres').fill('password-e2e-123');await monitor.getByRole('button',{name:'Iniciar sesión'}).click();
   await expect(monitor.getByText('Todo tranquilo por aquí')).toBeVisible();
   await expect(monitor.locator('.boot-skeleton')).toHaveCount(0);
@@ -35,6 +39,7 @@ test('propietario, cámara local y monitor móvil con video WebRTC real de dispo
   const initialVideo=await monitor.locator('video').elementHandle();
   await camera.evaluate(()=>{for(const s of window.__testSockets)if(s.readyState===WebSocket.OPEN)s.close(4000,'prueba de reconexión');});
   await expect(camera.locator('#station-recovery')).toContainText('Reconexiones de esta sesión: 1',{timeout:30000});
+  await expect(camera.locator('#detection-state')).toContainText('Activa',{timeout:15000});
   await expect.poll(()=>initialVideo.evaluate(v=>v.isConnected),{timeout:30000}).toBe(false);
   await expect.poll(()=>monitor.locator('video').evaluate(v=>v.videoWidth),{timeout:40000}).toBeGreaterThan(0);
   await expect(monitor.locator('.video-loading')).toHaveCount(0);
@@ -81,6 +86,7 @@ test('propietario, cámara local y monitor móvil con video WebRTC real de dispo
   await expect(camera.getByText('Cámara disponible. Esperando conexión')).toBeVisible({timeout:15000});
   await camera.reload();
   await expect(camera.getByRole('button',{name:'Detener modo cámara'})).toBeVisible({timeout:25000});
+  await expect(camera.locator('#detection-state')).toContainText('Activa',{timeout:15000});
   await expect(camera.getByText('Cámara disponible. Esperando conexión')).toBeVisible({timeout:25000});
   await expect.poll(()=>camera.evaluate(()=>!!navigator.serviceWorker.controller),{timeout:20000}).toBe(true);
   await camContext.setOffline(true);
@@ -88,6 +94,10 @@ test('propietario, cámara local y monitor móvil con video WebRTC real de dispo
   await expect(camera.getByRole('heading',{name:'Modo cámara guardado'})).toBeVisible({timeout:20000});
   await camContext.setOffline(false);
   await expect(camera.getByText('Cámara disponible. Esperando conexión')).toBeVisible({timeout:35000});
+  await expect(camera.locator('#detection-state')).toContainText('Activa',{timeout:15000});
+  await camera.getByRole('button',{name:'Detener detección',exact:true}).click();
+  await expect(camera.locator('#detection-state')).toHaveText('Desactivada');
+  await expect.poll(()=>camera.evaluate(()=>JSON.parse(localStorage.getItem('vc_station_mode_v1')).detection??null)).toBe(null);
   await monitor.getByRole('button',{name:'Ver',exact:true}).click();
   await expect.poll(()=>monitor.locator('video').evaluate(v=>v.videoWidth),{timeout:35000}).toBeGreaterThan(0);
   await camera.getByRole('button',{name:'Habilitar audio'}).click();
