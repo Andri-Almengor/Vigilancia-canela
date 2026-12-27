@@ -88,3 +88,173 @@ body:not([data-booting]) .auth-layout,body:not([data-booting]) .page-heading,bod
 .pairing-qr{display:block;width:min(100%,240px);height:auto;margin:8px auto;border-radius:12px;background:#fff}.pairing-request input{font-size:13px}
 
 .recovery-settings{display:grid;gap:12px;min-width:0}.recovery-settings form,.recovery-code{display:grid;gap:10px}.recovery-settings [hidden]{display:none!important}.recovery-code{border:1px solid var(--line);border-radius:10px;padding:12px}.recovery-code input{min-width:0;width:100%;font-family:monospace}.recovery-settings button{min-height:44px}
+
+/* Interim responsive workspace: the actual controls, not prototype containers.
+   All layout changes are CSS-only at breakpoints, so rotation/resize does not
+   recreate a video, microphone control, or settings form. */
+.responsive-workspace{display:grid;gap:16px;min-width:0;width:100%;align-content:start}
+.responsive-workspace>*{min-width:0}
+.responsive-workspace h1{font-size:clamp(24px,3vw,30px);line-height:1.2;margin:0}
+.responsive-workspace h2{font-size:17px;line-height:1.35}
+.responsive-workspace h3{overflow-wrap:anywhere}
+.responsive-workspace button{min-height:44px;overflow-wrap:anywhere;max-width:100%}
+.responsive-workspace select,.responsive-workspace input:not([type=checkbox]){min-width:0;max-width:100%;font-size:16px}
+.responsive-workspace .toolbar{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin:0}
+.responsive-workspace .toolbar #availability{flex:1;min-width:0;font-size:13px}
+.responsive-workspace .toolbar button{font-size:13px;min-height:44px;padding:8px 12px}
+.responsive-workspace .overview{margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.responsive-workspace .overview-stat{background:var(--surface);border:1px solid var(--line);border-radius:12px;flex-direction:column;align-items:flex-start;padding:10px 12px;gap:3px}
+.responsive-workspace .overview-stat strong{font-size:20px}
+.responsive-workspace .overview-stat span{font-size:12px;line-height:1.3;overflow-wrap:anywhere}
+.responsive-workspace .live-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(248px,320px);grid-template-areas:"player cameras" "voice cameras";gap:16px;align-items:start}
+.responsive-workspace .player-column,.responsive-workspace .camera-list,.responsive-workspace .voice-panel{width:100%;min-width:0}
+.responsive-workspace #streams{grid-template-columns:minmax(0,1fr);gap:12px}
+.responsive-workspace[data-kind=multi] #streams{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+.responsive-workspace .live-empty{min-height:0;padding:24px 16px;aspect-ratio:16/7;margin:0}
+.responsive-workspace .live-empty[hidden]{display:none}
+.responsive-workspace .live-empty h2{font-size:17px;margin:3px 0}
+.responsive-workspace .empty-symbol{font-size:25px}
+.responsive-workspace .live-empty p{font-size:13px}
+.responsive-workspace .camera-list{border:0;background:none;padding:0;margin:0}
+.responsive-workspace .camera-list h2{margin:0 0 10px}
+.responsive-workspace #live-list{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;overflow:visible;padding:0;max-width:100%}
+.responsive-workspace .live-camera-card{display:grid;gap:9px;border:1px solid var(--line);border-radius:12px;padding:12px;margin:0;background:var(--surface);min-width:0;width:100%}
+.responsive-workspace .live-camera-card.is-watching{border-color:var(--mint);background:#182b27}
+.responsive-workspace .live-camera-card h3{font-size:15px;line-height:1.35}
+.responsive-workspace .live-camera-card .presence{font-size:12px;margin-top:5px}
+.responsive-workspace .live-camera-card .actions{display:flex;gap:8px;flex-wrap:wrap;margin:0;width:100%}
+.responsive-workspace .live-camera-card .actions:empty{display:none}
+.responsive-workspace .live-camera-card .actions button{flex:1 1 auto;font-size:13px}
+.responsive-workspace .camera-status-note{margin:0;font-size:12px;overflow-wrap:anywhere}
+.responsive-workspace .camera-refresh{justify-self:start;font-size:12px;padding:6px 10px}
+.responsive-workspace .voice-panel{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px;margin:0;text-align:left;background:var(--surface);align-items:stretch}
+.responsive-workspace .voice-panel h2,.responsive-workspace .voice-panel #voice-target,.responsive-workspace .voice-panel .small,.responsive-workspace .voice-panel .responsive-state{grid-column:1/-1}
+.responsive-workspace .voice-panel #voice-target{padding:0;border:0;border-radius:0;background:none;font-size:13px;margin:0;color:var(--muted)}
+.responsive-workspace .voice-panel .talk{grid-column:1;grid-row:auto;min-width:0;width:100%;max-width:none;margin:0;padding:10px 8px;min-height:54px;background:#203b32;color:var(--mint);border:1px solid #34574a;border-radius:10px;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:6px;box-shadow:none}
+.responsive-workspace .voice-panel .talk.active{background:var(--mint);color:#10291e;outline:2px solid var(--mint);outline-offset:2px}
+.responsive-workspace .voice-panel .talk-icon{display:flex;align-items:center;justify-content:center;flex:none;width:22px;height:22px;background:none;color:inherit;box-shadow:none;animation:none}
+.responsive-workspace .voice-panel .talk-icon svg{width:22px;height:22px}
+.responsive-workspace .voice-panel .talk-label{font-size:13px;line-height:1.25}
+.responsive-workspace .voice-panel .tap-talk{grid-column:2;min-height:54px;white-space:normal;font-size:13px;padding:8px}
+.responsive-workspace .voice-panel .prepare-mic{grid-column:1/-1;width:100%;max-width:none;justify-self:stretch;margin:0;border:1px solid var(--line);background:var(--raised);color:#f4f6f8;font-size:13px}
+.responsive-workspace .voice-panel .small{font-size:12px;text-align:left;margin:0;line-height:1.4}
+.responsive-workspace .video-viewport{width:100%;aspect-ratio:16/9}
+.responsive-workspace .video-viewer:fullscreen .video-viewport{aspect-ratio:auto}
+.responsive-workspace .video-overlay{flex-direction:row;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+.responsive-workspace .video-overlay-meta{max-width:65%;text-align:right}
+.responsive-workspace .zoom-controls{display:flex;flex-wrap:wrap;gap:6px;padding:8px;background:#121a21}
+.responsive-workspace .zoom-controls button{min-width:44px;min-height:44px;padding:5px 10px}
+.responsive-workspace .zoom-controls .fullscreen-control{margin-left:auto;font-size:12px;flex:0 1 auto}
+.responsive-workspace .video-voice-shortcut{margin:0 8px 8px;padding:8px 12px;font-size:14px;touch-action:manipulation}
+.responsive-workspace .stream-heading{margin-bottom:8px}
+.responsive-workspace .stream-heading h3{min-width:0}
+.responsive-workspace .tile .actions{display:flex;flex-wrap:wrap;gap:8px;margin:0}
+.responsive-workspace .tile .actions>button{flex:1 1 100px;min-height:44px}
+.responsive-workspace .tile .quality-control{flex:1 1 190px;min-width:0;font-size:12px}
+.responsive-workspace .stream-diagnostics summary{padding:8px 0;min-height:36px}
+.responsive-workspace .responsive-state,.responsive-state{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:12px;min-width:0;overflow-wrap:anywhere}
+.responsive-state h3{font-size:15px;margin:0 0 4px}
+.responsive-state p{margin:6px 0}
+.responsive-state button{min-height:44px}
+.responsive-workspace .workspace-actions{display:flex;gap:8px;flex-wrap:wrap}
+.responsive-workspace .workspace-actions button{flex:0 1 auto}
+.responsive-workspace .registered-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;padding:0;margin:0}
+.responsive-workspace .registered-camera{display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;gap:14px;border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:15px;margin:0;min-width:0}
+.responsive-workspace .registered-camera h2{margin:0 0 4px;overflow-wrap:anywhere}
+.responsive-workspace .registered-camera .primary-receiver{margin:0 0 0 8px;padding:4px 8px;font-size:12px}
+.responsive-workspace .registered-camera .actions{display:flex;gap:8px;flex-wrap:wrap;width:100%;margin:0}
+.responsive-workspace .registered-camera .actions button{flex:1 1 135px;font-size:13px}
+.responsive-workspace .capability-off{opacity:.75}
+.responsive-workspace .activity-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.responsive-workspace .activity-filters label{margin:0;min-width:0}
+.responsive-workspace .activity-filters select{margin-top:4px}
+.responsive-workspace #event-count{margin:0}
+.responsive-workspace .activity-timeline{margin:0 0 0 5px;padding-top:0;gap:8px}
+.responsive-workspace .activity-event{min-height:62px;background:var(--surface)}
+.responsive-workspace .activity-event time{max-width:105px;white-space:normal;font-size:12px}
+.responsive-workspace .settings-categories{display:grid;gap:10px;max-width:960px;width:100%}
+.responsive-workspace .settings-category{border:1px solid var(--line);background:var(--surface);border-radius:14px;min-width:0}
+.responsive-workspace .settings-category>summary{display:flex;list-style:none;align-items:center;justify-content:space-between;gap:12px;padding:14px;min-height:68px;cursor:pointer}
+.responsive-workspace .settings-category>summary::-webkit-details-marker{display:none}
+.responsive-workspace .settings-category>summary::after{content:'+';font-size:22px;color:var(--mint);flex:none}
+.responsive-workspace .settings-category[open]>summary::after{content:'−'}
+.responsive-workspace .settings-category>summary:focus-visible{outline:2px solid var(--mint);outline-offset:-3px;border-radius:14px}
+.responsive-workspace .settings-category-copy{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
+.responsive-workspace .settings-category-copy strong{font-size:15px}
+.responsive-workspace .settings-category-copy small{font-size:12px;color:var(--muted)}
+.responsive-workspace .settings-content{display:grid;gap:0;padding:0 14px 14px;min-width:0}
+.responsive-workspace .settings-content>.panel{min-width:0;margin:0;border:0;border-top:1px solid var(--line);border-radius:0;padding:14px 0;background:transparent;box-shadow:none}
+.responsive-workspace .settings-content>.panel:last-child{padding-bottom:0}
+.responsive-workspace .settings-content p,.responsive-workspace .settings-content label{overflow-wrap:anywhere}
+.responsive-workspace[data-kind=settings]>button{justify-self:start}
+.responsive-workspace[data-kind=station]{max-width:720px;margin:auto}
+.responsive-workspace[data-kind=station] .station-hero{padding:0;text-align:left}
+.responsive-workspace[data-kind=station] .station-hero img{width:64px;height:64px;margin:0 0 10px}
+.responsive-workspace[data-kind=station] .station-hero p{margin-bottom:0}
+.responsive-workspace[data-kind=station] .station-state{margin:0;max-width:none}
+.responsive-workspace[data-kind=station] .notice{margin:0}
+.responsive-workspace[data-kind=station] .station-name{display:block;margin-top:8px;color:var(--mint);overflow-wrap:anywhere}
+#stitch-nav:not(.dark) button{white-space:normal;min-width:0}
+body.has-nav[data-page=camera] #app{max-width:760px}
+body.has-nav[data-page=camera] #app>.panel{overflow-wrap:anywhere}
+body[data-page=camera] #app input:not([type=checkbox]),body[data-page=pair-request] #app input:not([type=checkbox]){font-size:16px}
+@media(min-width:1025px){
+ .responsive-workspace[data-kind=live] .live-layout:has(.video-tile){grid-template-columns:minmax(0,1fr) minmax(248px,320px)}
+ .responsive-workspace[data-kind=settings] .settings-content{padding-inline:18px}
+}
+@media(min-width:761px) and (max-width:1024px){
+ body.has-nav{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+ .responsive-workspace .live-layout{grid-template-columns:minmax(0,1fr) minmax(220px,280px);gap:12px}
+ .responsive-workspace .voice-panel .talk-label{font-size:12px}
+ .responsive-workspace .registered-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:760px){
+ body.has-nav>header{min-height:56px;padding:8px 12px;padding-top:max(8px,env(safe-area-inset-top))}
+ body.has-nav>header .brand img{width:33px;height:33px}
+ body.has-nav #app{padding:14px max(12px,env(safe-area-inset-right)) 12px max(12px,env(safe-area-inset-left))}
+ .responsive-workspace{gap:12px}
+ .responsive-workspace h1{font-size:24px}
+ .responsive-workspace .toolbar{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+ .responsive-workspace .toolbar #availability{grid-column:1/-1;font-size:12px}
+ .responsive-workspace .toolbar button{max-width:none;width:100%;font-size:12px;line-height:1.3;padding:7px 8px}
+ .responsive-workspace .overview{gap:6px}
+ .responsive-workspace .overview-stat{align-items:center;padding:8px 3px;gap:2px}
+ .responsive-workspace .overview-stat strong{font-size:17px}
+ .responsive-workspace .overview-stat span{font-size:11px;text-align:center}
+ .responsive-workspace .live-layout{grid-template-columns:minmax(0,1fr);grid-template-areas:"player" "cameras" "voice";gap:14px}
+ .responsive-workspace .live-empty{aspect-ratio:auto;padding:16px 12px;min-height:120px}
+ .responsive-workspace .live-empty p{font-size:12px}
+ .responsive-workspace .camera-list{order:initial}
+ .responsive-workspace .voice-panel{order:initial}
+ .responsive-workspace .live-camera-card{grid-template-columns:minmax(0,1fr);padding:10px 12px}
+ .responsive-workspace .live-camera-card .actions button{font-size:13px;padding:8px}
+ .responsive-workspace .camera-list h2{margin:0 0 8px}
+ .responsive-workspace[data-kind=multi] #streams{grid-template-columns:minmax(0,1fr)}
+ .responsive-workspace .video-tile .body{padding:10px}
+ .responsive-workspace .tile .actions{display:grid;grid-template-columns:1fr 1fr}
+ .responsive-workspace .tile .quality-control{grid-column:1/-1}
+ .responsive-workspace .zoom-controls{display:grid;grid-template-columns:44px minmax(26px,1fr) 44px 44px minmax(72px,2fr);gap:4px;padding:6px}
+ .responsive-workspace .zoom-controls button{padding:4px 3px}
+ .responsive-workspace .zoom-controls output{min-width:0}
+ .responsive-workspace .zoom-controls .fullscreen-control{margin:0;width:100%;font-size:11px}
+ .responsive-workspace .registered-list{grid-template-columns:minmax(0,1fr)}
+ .responsive-workspace .workspace-actions button{flex:1 1 140px}
+ .responsive-workspace .registered-camera .actions button{flex:1 1 120px}
+ .responsive-workspace .activity-filters{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .responsive-workspace .activity-filters label:first-child{grid-column:1/-1}
+ .responsive-workspace .activity-event{padding:10px}
+ .responsive-workspace .activity-event time{max-width:90px}
+ .responsive-workspace .settings-content button{width:100%}
+ .responsive-workspace .settings-content input[type=checkbox]{width:20px;height:20px}
+ .responsive-workspace[data-kind=settings]>button{width:100%}
+}
+.responsive-workspace[data-kind=auth]{max-width:440px;margin:clamp(12px,4vh,40px) auto}
+.responsive-workspace[data-kind=auth] .auth{display:grid;gap:12px;padding:24px}
+.responsive-workspace[data-kind=auth] .auth-logo,.responsive-workspace[data-kind=auth] .auth p,.responsive-workspace[data-kind=auth] .auth label{margin:0}
+.responsive-workspace[data-kind=auth] .auth h1{margin:0}
+.responsive-workspace[data-kind=auth] .auth .reveal-password{justify-self:end;padding:8px 4px;color:var(--mint)}
+.responsive-workspace[data-kind=auth] .auth button[type=submit]{margin:0}
+@media(max-width:760px){
+ .responsive-workspace .toolbar #availability{grid-column:auto}
+ .responsive-workspace[data-kind=auth] .auth{padding:18px}
+}

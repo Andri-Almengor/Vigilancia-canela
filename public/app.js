@@ -121,8 +121,7 @@ function authForm(setup,setupConfigured=true){
  if(setup){t.required=true;t.autocomplete='off';t.spellcheck=false;f.append(label('Token de instalación',t),el('p','Copia únicamente el valor de SETUP_TOKEN, sin el nombre de la variable ni comillas.','small'));if(!setupConfigured)f.append(el('p','El servidor no tiene un SETUP_TOKEN válido. Configúralo en Render y vuelve a desplegar.','notice'));}
  const submit=el('button',setup?'Crear propietario':'Iniciar sesión','primary');submit.type='submit';f.append(submit);if(!setup)f.append(button('Olvidé mi contraseña',()=>{root.replaceChildren(createRecoveryForm(()=>authForm(false),()=>{authForm(false);notify('Contraseña restablecida. Inicia sesión y genera un nuevo código de emergencia.');}));}),button('Vincular esta computadora como cámara',()=>{screen='pair-request';render();}));
  f.onsubmit=async e=>{e.preventDefault();submit.disabled=true;try{await api(setup?'/auth/setup':'/auth/login',{username:u.value,password:p.value,...(setup?{token:t.value.trim()}:{})});ownerAuthenticated=true;devicesReady=false;screen=pairingId()?'pair-approve':'live';connect();render();refresh();}catch(err){notify(err.message);}finally{submit.disabled=false;}};
- const actions=[...f.querySelectorAll('button')];
- renderStitchAuth(root,{setup,setupConfigured,form:f,user:u,password:p,token:t,submit,reveal,recover:actions.find(b=>b.textContent==='Olvidé mi contraseña'),pair:actions.find(b=>b.textContent==='Vincular esta computadora como cámara')});
+ renderStitchAuth(root,{form:f});
 }
 function endOwnerSession(message='Sesión cerrada. Inicia sesión nuevamente.'){
  if(cameraActive)return;
@@ -220,7 +219,7 @@ function render(){
  if(screen==='activity'){renderActivity();return;}
  if(screen==='settings'){renderSettings();return;}
  heading('MI HOGAR','En vivo','Observa, escucha y habla desde donde estés.');
- const tools=el('div',undefined,'toolbar'),list=el('span',undefined,'small');list.id='availability';tools.append(list,button('Configurar esta cámara',()=>setPage('camera')));
+ const tools=el('div',undefined,'toolbar'),list=el('span',undefined,'small');list.id='availability';list.classList.add('sr-only');list.setAttribute('role','status');tools.append(list,button('Configurar esta cámara',()=>setPage('camera')));
  root.append(tools);
  const summary=el('section',undefined,'overview');summary.setAttribute('aria-label','Resumen de monitoreo');
  for(const [id,title] of [['count-online','Disponibles'],['count-active','En transmisión'],['count-total','Registradas']]){
@@ -252,14 +251,14 @@ function render(){
 function renderLiveList(){
  const list=document.querySelector('#live-list'),availability=document.querySelector('#availability');if(!list)return;
  const online=devices.filter(d=>d.online).length;
- availability.textContent=online+' cámaras disponibles · '+devices.length+' registradas';
+ availability.textContent=devicesReady?(devicesError?'No se pudo cargar el listado':online+' disponibles de '+devices.length):'Cargando cámaras…';
  for(const [id,value] of [['count-online',online],['count-active',[...peers.values()].filter(p=>p.tile&&p.pc.connectionState==='connected').length],['count-total',devices.length]]){const n=document.getElementById(id);if(n)n.textContent=String(value);}
  const empty=document.querySelector('#live-empty');if(empty)empty.hidden=[...peers.values()].some(p=>p.tile);
  const target=voiceReceiver(devices),voiceTarget=document.querySelector('#voice-target');
  if(voiceTarget)voiceTarget.textContent=target?(target.primary_audio?'Receptor principal: ':'Receptor único: ')+target.name+(target.online?'':' · Sin conexión'):'Selecciona un receptor de voz en Cámaras.';
  if(ptt&&(!target?.online||target.id!==ptt.targetId||!socket?.connected))stopTalk();
  syncVoiceControls();
- const scrollPosition=list.scrollLeft;list.replaceChildren();
+ const scrollPosition=list.scrollTop;list.replaceChildren();
  if(!devicesReady){availability.textContent='Cargando cámaras…';for(const id of ['count-online','count-active','count-total']){const n=document.getElementById(id);if(n)n.textContent='—';}if(empty){empty.hidden=true;}list.append(skeletonRows(3));const player=document.querySelector('.player-column');if(player&&!player.querySelector('.player-loading')&&!peers.size){const placeholder=el('div',undefined,'player-loading skeleton sk-video');placeholder.setAttribute('aria-label','Cargando cámaras');styleStitchLoading(placeholder);player.append(placeholder);}return;}
  document.querySelector('.player-loading')?.remove();if(devicesError){if(empty)empty.hidden=true;list.append(el('p',devicesError,'error'),button('Reintentar',refresh));return;}
  if(!devices.length){list.append(stitchState('empty',{action:button('Registrar esta computadora',()=>setPage('camera'))}));return;}
@@ -267,7 +266,7 @@ function renderLiveList(){
   const row=el('div',undefined,'device live-camera-card'),title=el('div'),actions=el('div',undefined,'actions');row.classList.toggle('is-available',d.online);
   title.classList.add('device-title');const presence=el('span',d.online?'Disponible':d.enabled?'Sin conexión':'Deshabilitada',d.online?'online presence':'offline presence');
   add(title,el('h3',d.name+(d.primary_audio?' · Receptor principal':'')),presence);
-  const watching=[...peers.values()].some(p=>p.tile&&p.device===d.id&&p.kind==='video');row.classList.toggle('is-watching',watching);if(d.video&&!watching){const still=el('div',undefined,'camera-idle-preview');still.append(lineIcon('M3 6h13v12H3z M16 10l5-3v10l-5-3 M3 3l18 18'),el('span','Sin transmisión activa'));row.append(still);}
+  const watching=[...peers.values()].some(p=>p.tile&&p.device===d.id&&p.kind==='video');row.classList.toggle('is-watching',watching);
   for(const [kind,caption,enabled] of [['video','Ver',d.video],['audio','Solo audio',d.microphone]]){
    if(!enabled)continue;
    const intent=intents.get(intentKey(d.id,kind));
@@ -276,10 +275,10 @@ function renderLiveList(){
   }
   add(row,title,actions);styleStitchLiveCamera(row,multiView);list.append(row);
   const recovering=[...intents.values()].find(i=>i.device===d.id&&!i.id&&!i.busy&&i.recoverySince);
-  if(recovering)list.append(stitchState('reconnect',{name:d.name,message:'Restableciendo el enlace privado. Intento '+recovering.attempt+' de 6; puedes cancelar la reconexión.'}));
-  else if(!d.online&&d.enabled)list.append(stitchState('offline',{name:d.name,message:d.last_seen_at?'Última conexión: '+new Date(d.last_seen_at).toLocaleString('es-CR',{timeZone:'America/Costa_Rica'}):'Comprueba que la computadora esté encendida y conectada a Internet.',action:button('Actualizar estado',refresh)}));
+  if(recovering)row.append(el('p','Reconectando · intento '+recovering.attempt+' de 6','camera-status-note'));
+  else if(!d.online&&d.enabled)row.append(el('p',d.last_seen_at?'Última conexión: '+new Date(d.last_seen_at).toLocaleString('es-CR',{timeZone:'America/Costa_Rica'}):'Comprueba que la computadora esté encendida y conectada.','camera-status-note'),button('Actualizar estado',refresh,'camera-refresh'));
  }
- list.scrollLeft=scrollPosition;
+ list.scrollTop=scrollPosition;
 }
 function renderDevices(){
  renderStitchDevices(root,{devices,ready:devicesReady,error:devicesError,localId:registeredCamera?.id,
@@ -290,7 +289,7 @@ function renderDevices(){
  disable:d=>button('Deshabilitar',async()=>{if(confirm('¿Deshabilitar esta cámara?')){await api('/devices/'+d.id+'/disable',{});await refresh();}},'danger')});
 }
 function renderCamera(){
- if(cameraActive){const hero=el('div',undefined,'station-hero'),logo=el('img');logo.src='/icon.svg';logo.alt='';logo.width=104;logo.height=104;hero.append(logo,el('h1','Modo cámara permanente'),el('p','La estación mantiene su activación hasta que la detengas manualmente.'));root.append(hero);}else heading('ESTACIÓN DE CÁMARA','Modo cámara','Deja este equipo encendido. La captura remota comienza solamente si activas este modo.');
+ if(cameraActive){const hero=el('div',undefined,'station-hero'),logo=el('img');logo.src='/icon.svg';logo.alt='';logo.width=104;logo.height=104;hero.append(logo,el('h1','Modo cámara guardado'),el('p','La estación mantiene su activación hasta que la detengas manualmente.'));root.append(hero);}else heading('ESTACIÓN DE CÁMARA','Modo cámara','Deja este equipo encendido. La captura remota comienza solamente si activas este modo.');
  root.append(el('div','Mantén el navegador abierto y desactiva la suspensión automática en Windows. Los indicadores de captura permanecen visibles.','notice'));
  const p=panel('Preparación local'),name=input('text','Ej. Habitación de Canela'),video=input('checkbox'),mic=input('checkbox'),speaker=input('checkbox');
  name.value=registeredCamera?.name||localStorage.getItem('vc_camera_name')||'';video.checked=registeredCamera?.video??true;mic.checked=registeredCamera?.microphone??true;speaker.checked=registeredCamera?.speaker??true;
@@ -356,6 +355,7 @@ function renderCamera(){
     renewal.append(el('p','Realiza este paso antes del vencimiento, con el modo cámara detenido.'),label('Contraseña del propietario',password),renew);root.append(renewal);
    }
   }
+  if(ownerAuthenticated)p.append(button('Volver a En vivo',()=>setPage('live')));
   if(!ownerAuthenticated)p.append(button('Iniciar sesión como propietario',()=>authForm(false)));
   if(!registeredCamera)p.append(button('Vincular sin contraseña',()=>setPage('pair-request')));
   navigator.mediaDevices?.enumerateDevices&&populate().catch(()=>{});

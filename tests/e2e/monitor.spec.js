@@ -36,14 +36,20 @@ test('propietario, cámara local y monitor móvil con video WebRTC real de dispo
   await monitor.getByRole('button',{name:'Ver',exact:true}).click();
   await expect.poll(async()=>monitor.locator('video').evaluate(v=>v.videoWidth),{timeout:35000}).toBeGreaterThan(0);
   await expect(monitor.locator('.video-loading')).toHaveCount(0);
-  await expect(monitor.locator('#stitch-view')).toHaveAttribute('data-stitch-source',/en_vivo_/);
+  await expect(monitor.locator('[data-ui=responsive]')).toHaveAttribute('data-kind','live');
   await monitor.getByRole('button',{name:'Multicámara y calidad',exact:true}).click();
-  await expect(monitor.locator('#stitch-view')).toHaveAttribute('data-stitch-source',/multic_mara_y_calidad_/);
+  await expect(monitor.locator('[data-ui=responsive]')).toHaveAttribute('data-kind','multi');
   await expect.poll(()=>monitor.locator('video').evaluate(v=>v.videoWidth)).toBeGreaterThan(0);
   await monitor.getByRole('button',{name:'Vista en vivo',exact:true}).click();
-  await expect(monitor.locator('#stitch-view')).toHaveAttribute('data-stitch-source',/en_vivo_/);
+  await expect(monitor.locator('[data-ui=responsive]')).toHaveAttribute('data-kind','live');
   await expect.poll(()=>monitor.locator('video').evaluate(v=>v.videoWidth)).toBeGreaterThan(0);
   const initialVideo=await monitor.locator('video').elementHandle();
+  for(const width of [320,768,1440,390]){
+   await monitor.setViewportSize({width,height:844});
+   await expect.poll(()=>monitor.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+   expect(await initialVideo.evaluate(v=>v===document.querySelector('video'))).toBe(true);
+   await expect(monitor.locator('.video-voice-shortcut')).toBeVisible();
+  }
   await camera.evaluate(()=>{for(const s of window.__testSockets)if(s.readyState===WebSocket.OPEN)s.close(4000,'prueba de reconexión');});
   await expect(camera.locator('#station-recovery')).toContainText('Reconexiones de esta sesión: 1',{timeout:30000});
   await expect(camera.locator('#detection-state')).toContainText('Activa',{timeout:15000});
@@ -117,7 +123,10 @@ test('propietario, cámara local y monitor móvil con video WebRTC real de dispo
   await camera.reload();await expect(camera.getByRole('button',{name:'Configurar esta cámara'})).toBeVisible();
   await expect(camera.getByRole('button',{name:'Detener modo cámara'})).toHaveCount(0);
   await monitor.getByRole('button',{name:'Ajustes',exact:true}).click();
-  await expect(monitor.getByText('Diagnóstico técnico')).toBeVisible();
+  await monitor.locator('.settings-category > summary').filter({hasText:'Conexión y diagnóstico'}).click();
+  await expect(monitor.getByText('Diagnóstico técnico',{exact:true})).toBeVisible();
+  await monitor.locator('.settings-category > summary').filter({hasText:'Consumo de datos'}).click();
+  await monitor.locator('.settings-category > summary').filter({hasText:'Seguridad y cuenta'}).click();
   await expect(monitor.getByRole('heading',{name:'Estadísticas de consumo'})).toBeVisible();
   await expect(monitor.getByRole('heading',{name:'Sesiones y contraseña'})).toBeVisible();
   await expect(monitor.getByRole('heading',{name:'Recuperación de contraseña'})).toBeVisible();
@@ -125,7 +134,7 @@ test('propietario, cámara local y monitor móvil con video WebRTC real de dispo
   await monitor.getByLabel('Período de consumo').selectOption('today');
   await expect(monitor.getByRole('heading',{name:'Consumo por día'})).toBeVisible();
   await expect(monitor.locator('.usage-day')).toHaveCount(1);
-  for(const width of [320,360,390,430,768]){await monitor.setViewportSize({width,height:844});for(const name of ['En vivo','Cámaras','Actividad','Ajustes']){await monitor.getByRole('button',{name,exact:true}).click();await expect.poll(()=>monitor.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);}}
+  for(const width of [320,360,390,430,768,1024,1440]){await monitor.setViewportSize({width,height:844});for(const name of ['En vivo','Cámaras','Actividad','Ajustes']){await monitor.getByRole('button',{name,exact:true}).click();await expect.poll(()=>monitor.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);}}
   const pairContext=await browser.newContext();try{
    const station=await pairContext.newPage();await station.goto('/');await station.getByRole('button',{name:'Vincular esta computadora como cámara'}).click();
    await station.getByPlaceholder('Ej. Habitación de Canela').fill('Cámara QR');await station.getByRole('button',{name:'Generar solicitud'}).click();
