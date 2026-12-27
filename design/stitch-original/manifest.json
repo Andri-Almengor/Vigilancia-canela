@@ -1,0 +1,100 @@
+{
+  "source": "stitch_vigilancia_canela_ui_ux (1).zip",
+  "files": [
+    {
+      "path": "ajustes_y_consumo_de_datos_escritorio/code.html",
+      "size": 26276,
+      "sha256": "b5baefbe72ca796dfaad80d596e3d5f3a2cf7d11a36ec708cfd2e454df35c774"
+    },
+    {
+      "path": "estados_especiales_y_carga_escritorio/code.html",
+      "size": 21381,
+      "sha256": "c1eeb6383e8c9d8f608683a603e4f5db84a3a9ce3babce95a1d0687a1d415327"
+    },
+    {
+      "path": "mis_c_maras_escritorio/code.html",
+      "size": 24904,
+      "sha256": "46863dbb038c1775bc0ed0216120eba16b095d7195d01389e34d7f8c77336624"
+    },
+    {
+      "path": "multic_mara_y_calidad_escritorio/code.html",
+      "size": 28848,
+      "sha256": "ec00b62da721d292eb3db2d4cc9147f359a97fd3b6ac6150415d2a522c801061"
+    },
+    {
+      "path": "inicio_de_sesi_n/code.html",
+      "size": 13684,
+      "sha256": "e2e4787da04edb3db895b9fd04ff52160a9c0a4ecc74a89378598bb4b2015668"
+    },
+    {
+      "path": "mis_c_maras_m_vil/code.html",
+      "size": 18795,
+      "sha256": "5b16b880a0fd78fbf5d22054daac4b61b6c631a09c0257e4b7629be08c6fc3de"
+    },
+    {
+      "path": "multic_mara_y_calidad_m_vil/code.html",
+      "size": 19985,
+      "sha256": "b9543dd1cc4986a39a8c726857b0083329c562afa050f46944579cfe990055a7"
+    },
+    {
+      "path": "configuraci_n_inicial/code.html",
+      "size": 11992,
+      "sha256": "cf6ad60a66728b04e3400660951481208d9f4bd8dd0fd37272b000dcd33c0fe7"
+    },
+    {
+      "path": "actividad_escritorio/code.html",
+      "size": 24430,
+      "sha256": "16feba4906f5cedb519b64cf787d57b1938e9a07be084f090c4fc03d86311924"
+    },
+    {
+      "path": "en_vivo_m_vil/code.html",
+      "size": 20520,
+      "sha256": "4c52f41e52f8860a5cdb060a87e5a47d62fcd5bdfef9b15546e5619c53497c59"
+    },
+    {
+      "path": "estados_especiales_y_carga_m_vil/code.html",
+      "size": 17654,
+      "sha256": "c98a2b5b33be980f503499c9779c68b1b543d2b21b930490ee7e6f981c0e164c"
+    },
+    {
+      "path": "modo_c_mara_estaci_n_activa/code.html",
+      "size": 14125,
+      "sha256": "fc76e106560f391bd2758d4e132190a0189c45ba4a02b8e1d02ca80044df0e67"
+    },
+    {
+      "path": "modo_c_mara_estaci_n_activa_m_vil/code.html",
+      "size": 12147,
+      "sha256": "36d55a3a23f383891be2c76505688647ca4b138c62b9ae58d521d20ede6868dc"
+    },
+    {
+      "path": "en_vivo_escritorio/code.html",
+      "size": 24535,
+      "sha256": "e51ff6ac0754ee45cfec95d5cd9bb085545c93e9643690cc82b4d3759392e583"
+    },
+    {
+      "path": "configuraci_n_inicial_m_vil/code.html",
+      "size": 10188,
+      "sha256": "bd5adaadbcd0f89d47134eb4b00de749e3ad2aec76ed45ebe2fad40ec8241b1e"
+    },
+    {
+      "path": "ajustes_y_consumo_de_datos_m_vil/code.html",
+      "size": 22306,
+      "sha256": "87110fc4af74f0c33cac0f30ac7d36a189c70a67fe6ec00124b8a37cc22d1884"
+    },
+    {
+      "path": "inicio_de_sesi_n_m_vil/code.html",
+      "size": 10995,
+      "sha256": "98552371a9c5a8460868e39fd23270fb7d9b9a39265389c3a5b70c33c0877590"
+    },
+    {
+      "path": "actividad_m_vil/code.html",
+      "size": 19530,
+      "sha256": "b29bcf61ad1842d0eb6c580492951d9bec75d7d88bbacd91aede9f8419823752"
+    },
+    {
+      "path": "vigilancia_canela/DESIGN.md",
+      "size": 10314,
+      "sha256": "c50edce0dafcef6a5883bd353b35255233d1f4afda68ee806a82e65faf702506"
+    }
+  ]
+}

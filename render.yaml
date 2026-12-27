@@ -1,0 +1,32 @@
+services:
+  - type: web
+    name: vigilancia-canela
+    runtime: node
+    plan: free
+    buildCommand: npm ci --include=dev && npm run build && npm test
+    startCommand: npm run start:prod
+    healthCheckPath: /health
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: 22.16.0
+      - key: DATABASE_URL
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: SETUP_TOKEN
+        sync: false
+      - key: STUN_URLS
+        value: stun:stun.cloudflare.com:3478
+      - key: TURN_PROVIDER
+        value: none
+      - key: TURN_ALLOW_RELAY
+        value: "false"
+      - key: TURN_ESTIMATED_LIMIT_GB
+        value: "100"
+      - key: TURN_CREDENTIAL_TTL_SECONDS
+        value: "43200"
+      - key: TZ
+        value: America/Costa_Rica

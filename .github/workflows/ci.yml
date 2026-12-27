@@ -1,0 +1,170 @@
+name: CI
+on:
+  push:
+    branches: [main, 'feat/**']
+  pull_request:
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: canela
+          POSTGRES_PASSWORD: canela_test
+          POSTGRES_DB: canela_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U canela -d canela_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --include=dev
+      - run: npm run build
+      - run: npm test
+      - run: npm run test:integration
+        env:
+          TEST_DATABASE_URL: postgres://canela:canela_test@127.0.0.1:5432/canela_test
+      - name: Create isolated browser test database
+        run: PGPASSWORD=canela_test psql -h 127.0.0.1 -U canela -d canela_test -c 'CREATE DATABASE canela_e2e'
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+        env:
+          E2E_DATABASE_URL: postgres://canela:canela_test@127.0.0.1:5432/canela_e2e
+      - name: Create isolated soak database
+        run: PGPASSWORD=canela_test psql -h 127.0.0.1 -U canela -d canela_test -c 'CREATE DATABASE canela_soak'
+      - name: Short resilience smoke test
+        run: npm run test:soak
+        env:
+          SOAK_DATABASE_URL: postgres://canela:canela_test@127.0.0.1:5432/canela_soak
+          SOAK_SECONDS: '90'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: soak-smoke-report
+          path: soak-results/**/soak-report.json
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-results
+          path: test-results/
+          retention-days: 5
+  windows-desktop:
+    runs-on: windows-2025
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Generate original icon
+        run: node scripts/icons.js
+      - name: Publish portable Windows x64
+        run: dotnet publish desktop/windows/Canela.Desktop.csproj -c Release -r win-x64 --self-contained true -o desktop/windows/publish
+      - name: Audit NuGet dependencies (including transitive)
+        shell: pwsh
+        run: |
+          dotnet list desktop/windows/Canela.Desktop.csproj package --vulnerable --include-transitive --format json --no-restore > nuget-audit.json
+          if ($LASTEXITCODE -ne 0) { throw 'NuGet audit command failed' }
+          $report = Get-Content nuget-audit.json -Raw | ConvertFrom-Json
+          if (!$report.projects) { throw 'NuGet audit did not return projects' }
+          $findings = @($report.projects.frameworks | ForEach-Object { @($_.topLevelPackages) + @($_.transitivePackages) } | Where-Object { $_ } | ForEach-Object { $_.vulnerabilities } | Where-Object { $_ })
+          Write-Output "NuGet findings: $($findings.Count)"
+          if ($findings | Where-Object { $_.severity -in @('High','Critical') }) { throw 'High or critical NuGet vulnerability' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nuget-dependency-audit
+          path: nuget-audit.json
+          retention-days: 14
+      - name: Test desktop origin and power policy
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "$PWD/desktop/windows/publish/VigilanciaCanela.exe" -ArgumentList '--self-test' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Desktop policy test failed: $($p.ExitCode)" }
+      - name: Compile installer with runner Inno Setup
+        shell: pwsh
+        run: |
+          $compiler = Get-Command ISCC.exe -ErrorAction SilentlyContinue
+          $iscc = if ($compiler) { $compiler.Source } else { Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe' }
+          if (!(Test-Path $iscc)) { throw 'Inno Setup compiler not available on runner' }
+          & $iscc desktop/windows/installer.iss
+          if ($LASTEXITCODE -ne 0) { throw "Installer compilation failed: $LASTEXITCODE" }
+      - name: Verify installation, upgrade and uninstall
+        shell: pwsh
+        run: |
+          $setup = (Resolve-Path desktop/windows/installer/VigilanciaCanela-Setup-x64.exe).Path
+          $target = Join-Path $env:RUNNER_TEMP 'CanelaInstallerTest'
+          $args = "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=""$target"" /TASKS="""""
+          foreach ($iteration in 1..2) {
+            $p = Start-Process -FilePath $setup -ArgumentList $args -Wait -PassThru
+            if ($p.ExitCode -ne 0) { throw "Installation $iteration failed: $($p.ExitCode)" }
+            $exe = Join-Path $target 'VigilanciaCanela.exe'
+            if (!(Test-Path $exe)) { throw 'Installed executable missing' }
+            $p = Start-Process -FilePath $exe -ArgumentList '--self-test' -Wait -PassThru
+            if ($p.ExitCode -ne 0) { throw 'Installed desktop policy test failed' }
+          }
+          $runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+          New-Item -Path $runKey -Force | Out-Null
+          Set-ItemProperty -Path $runKey -Name VigilanciaCanela -Value ('"' + $exe + '"')
+          $uninstaller = Get-ChildItem $target -Filter 'unins*.exe' | Select-Object -First 1
+          if (!$uninstaller) { throw 'Uninstaller missing' }
+          $p = Start-Process -FilePath $uninstaller.FullName -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait -PassThru
+          if ($p.ExitCode -ne 0 -or (Test-Path $exe)) { throw 'Uninstall failed' }
+          if ((Get-ItemProperty -Path $runKey -Name VigilanciaCanela -ErrorAction SilentlyContinue).VigilanciaCanela) { throw 'Startup entry remained after uninstall' }
+      - name: Generate installer checksum
+        shell: pwsh
+        run: |
+          $installer = 'desktop/windows/installer/VigilanciaCanela-Setup-x64.exe'
+          $hash = (Get-FileHash $installer -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  VigilanciaCanela-Setup-x64.exe" | Set-Content 'desktop/windows/installer/SHA256SUMS.txt' -Encoding ascii
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vigilancia-canela-installer-windows-x64
+          path: |
+            desktop/windows/installer/VigilanciaCanela-Setup-x64.exe
+            desktop/windows/installer/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vigilancia-canela-windows-x64
+          path: desktop/windows/publish/
+          if-no-files-found: error
+          retention-days: 14
+  dependency-audit:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check production dependency audit (block high and critical findings)
+        shell: bash
+        run: |
+          set +e
+          npm audit --omit=dev --json > npm-audit.json
+          code=$?
+          set -e
+          node -e "const a=require('./npm-audit.json'); if(a.error)throw Error(a.error.summary||'Audit unavailable'); console.log(JSON.stringify(a.metadata?.vulnerabilities)); for(const [k,v] of Object.entries(a.vulnerabilities||{}))console.log(k,v.severity,JSON.stringify(v.fixAvailable));"
+          echo "Audit exit code: $code"
+          node -e "const v=require('./npm-audit.json').metadata?.vulnerabilities; if(!v||v.high||v.critical)process.exit(1);"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: npm-production-audit
+          path: npm-audit.json
+          retention-days: 14

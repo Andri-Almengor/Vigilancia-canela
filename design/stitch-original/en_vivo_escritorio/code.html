@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="es"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Vigilancia Canela — En vivo</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "tertiary-container": "#ffc38e",
+            "surface-container-low": "#171c21",
+            "error-container": "#93000a",
+            "surface-variant": "#30353b",
+            "on-secondary": "#1a352d",
+            "surface-secondary": "#121A21",
+            "tertiary-fixed-dim": "#f6bb86",
+            "outline-variant": "#3e4942",
+            "on-primary-fixed": "#002114",
+            "on-tertiary-container": "#7a4e24",
+            "on-background": "#dee3ea",
+            "surface-container-high": "#252a30",
+            "on-secondary-container": "#a1bfb3",
+            "secondary-fixed": "#cbe9dc",
+            "on-surface": "#dee3ea",
+            "tertiary": "#ffe7d5",
+            "inverse-on-surface": "#2c3136",
+            "primary-fixed-dim": "#72daab",
+            "primary": "#9dffd0",
+            "surface": "#0f1419",
+            "tertiary-fixed": "#ffdcc0",
+            "on-tertiary": "#4b2801",
+            "primary-container": "#7be3b3",
+            "surface-bright": "#353a3f",
+            "on-secondary-fixed": "#042018",
+            "text-primary": "#F4F6F8",
+            "background": "#0f1419",
+            "secondary": "#afcdc0",
+            "inverse-surface": "#dee3ea",
+            "on-primary-container": "#006545",
+            "surface-dim": "#0f1419",
+            "warning": "#F4BE65",
+            "secondary-fixed-dim": "#afcdc0",
+            "primary-fixed": "#8ff7c6",
+            "surface-container-lowest": "#0a0f14",
+            "on-error-container": "#ffdad6",
+            "surface-elevated": "#1A252D",
+            "surface-container": "#1b2025",
+            "text-secondary": "#94A3B8",
+            "outline": "#87948b",
+            "surface-container-highest": "#30353b",
+            "on-primary": "#003825",
+            "on-tertiary-fixed-variant": "#663d14",
+            "inverse-primary": "#006c4a",
+            "on-primary-fixed-variant": "#005237",
+            "border-subtle": "#29363F",
+            "on-error": "#690005",
+            "error": "#F87171",
+            "on-surface-variant": "#bdcac0",
+            "on-tertiary-fixed": "#2d1600",
+            "on-secondary-fixed-variant": "#314c43",
+            "secondary-container": "#334e45",
+            "surface-tint": "#72daab",
+            "logo-surface": "#171D24"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-lg": "1.5rem",
+            "space-sm": "0.5rem",
+            "gutter": "1rem",
+            "space-xs": "0.25rem",
+            "space-xl": "2rem",
+            "space-md": "1rem",
+            "margin": "1.5rem"
+          },
+          "fontFamily": {
+            "title-md": ["Inter"],
+            "title-lg": ["Plus Jakarta Sans"],
+            "body-md": ["Inter"],
+            "body-sm": ["Inter"],
+            "label-sm": ["Inter"],
+            "label-lg": ["Inter"],
+            "label-md": ["Inter"],
+            "headline-lg-mobile": ["Plus Jakarta Sans"],
+            "headline-md": ["Plus Jakarta Sans"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "body-lg": ["Inter"]
+          },
+          "fontSize": {
+            "title-md": ["16px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "title-lg": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "500" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.01em", "fontWeight": "500" }],
+            "headline-lg-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "headline-md": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "headline-sm": ["20px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "headline-lg": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="bg-surface text-text-primary font-body-md text-body-md antialiased selection:bg-primary-container selection:text-on-primary-fixed overflow-x-hidden">
+<div class="flex min-h-screen w-full">
+<!-- SideNavBar (Collapsible) -->
+<aside class="bg-surface-secondary dark:bg-surface-secondary border-r border-border-subtle dark:border-border-subtle flex flex-col justify-between py-space-lg px-space-md w-64 shrink-0 transition-all duration-300 sticky top-0 h-screen z-30" id="sidebar">
+<div class="flex flex-col gap-space-lg">
+<!-- Header Brand -->
+<div class="flex items-center justify-between px-space-sm">
+<div class="flex items-center gap-3 overflow-hidden">
+<div class="w-9 h-9 rounded-xl bg-logo-surface border border-border-subtle flex items-center justify-center shrink-0 overflow-hidden">
+<img alt="Logotipo Vigilancia Canela" class="w-7 h-7 object-contain" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBrjjdgeakwTsUzGcta9-QHOj8GWrjgiIoerWdoPa5dRXqGLltEsgbI6synmcRxhnxkeBm_w9cLanecK21rlWcVuHopTADJ6gIS-mF-SQAQb_HWtZjoFOx6x0thlH5N7o9NVC9TAWgl7RVlTvAmxjL1NVKANyrnSEwgU3VLV-UEY8fOf6ifSj-6FyO4Vex119Ae-zRzQHmOYWSuRQm9SUZtfOpLMjH8gg-zpZczsUw"/>
+</div>
+<div class="sidebar-text flex flex-col truncate">
+<span class="font-title-md text-title-md text-text-primary dark:text-text-primary truncate">Vigilancia Canela</span>
+<span class="font-label-sm text-label-sm text-text-secondary truncate">Monitoreo privado</span>
+</div>
+</div>
+<button aria-label="Contraer navegación" class="p-1.5 rounded-lg text-text-secondary hover:bg-surface-elevated hover:text-text-primary transition-colors shrink-0" id="collapse-btn" type="button">
+<span class="material-symbols-outlined text-[20px]">dock_to_right</span>
+</button>
+</div>
+<!-- Navigation Links -->
+<nav aria-label="Navegación principal" class="flex flex-col gap-1.5">
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-surface-elevated text-primary dark:text-primary font-label-lg text-label-lg active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined shrink-0" style="font-variation-settings: 'FILL' 1;">videocam</span>
+<span class="sidebar-text truncate">En vivo</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-text-secondary dark:text-text-secondary font-label-lg text-label-lg hover:bg-surface-elevated dark:hover:bg-surface-elevated hover:text-text-primary dark:hover:text-text-primary active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined shrink-0">camera_outdoor</span>
+<span class="sidebar-text truncate">Cámaras</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-text-secondary dark:text-text-secondary font-label-lg text-label-lg hover:bg-surface-elevated dark:hover:bg-surface-elevated hover:text-text-primary dark:hover:text-text-primary active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined shrink-0">history</span>
+<span class="sidebar-text truncate">Actividad</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-text-secondary dark:text-text-secondary font-label-lg text-label-lg hover:bg-surface-elevated dark:hover:bg-surface-elevated hover:text-text-primary dark:hover:text-text-primary active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined shrink-0">settings</span>
+<span class="sidebar-text truncate">Ajustes</span>
+</a>
+</nav>
+</div>
+<!-- Bottom Status -->
+<div class="sidebar-text px-3 py-3 rounded-xl bg-surface-container-low border border-border-subtle/60 flex items-center gap-2.5">
+<span class="w-2 h-2 rounded-full bg-primary-container shrink-0"></span>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-text-primary">Red privada activa</span>
+<span class="font-label-sm text-label-sm text-text-secondary">Cifrado de extremo a extremo</span>
+</div>
+</div>
+</aside>
+<!-- Main Content Column -->
+<div class="flex-1 flex flex-col min-w-0">
+<!-- TopNavBar -->
+<header class="bg-surface-secondary dark:bg-surface-secondary border-b border-border-subtle dark:border-border-subtle flex justify-between items-center w-full px-space-lg h-16 sticky top-0 z-20">
+<div class="flex items-center gap-3">
+<img alt="Vigilancia Canela" class="w-6 h-6 object-contain" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCve_fgjI4ruTQlxh09iNSOmbvZDFKcj5OSAHejmBWmgNNV99HJgQK08pJvETwGI3hwybGkRuHdBNGnR4EgG-VKFuvozi5zN6ddPRo8Q7K9jUADTa_OJh-2B6Z3PaoLVp2EODo7ThG-AagZtThreJnNUElTQM-jgN-nLtq3gKKnOmP2WQ01kP3-tQLPiV-fl16DAg8HW03b4dxf4vlkgS62gvkyPoxwLoSruRZ6i8M"/>
+<span class="font-title-lg text-title-lg text-text-primary dark:text-text-primary">Vigilancia Canela</span>
+</div>
+<div class="flex items-center gap-3">
+<!-- En línea indicator -->
+<div class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-secondary-container/40 border border-primary-container/30 text-primary">
+<span class="material-symbols-outlined text-[18px]">wifi</span>
+<span class="font-label-md text-label-md">En línea</span>
+</div>
+<!-- Notifications -->
+<button aria-label="Notificaciones" class="relative p-2 rounded-full text-text-secondary hover:bg-surface-elevated dark:hover:bg-surface-elevated hover:text-text-primary dark:hover:text-text-primary active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-[22px]">notifications</span>
+<span class="absolute top-2 right-2 w-2 h-2 rounded-full bg-primary-container"></span>
+</button>
+<!-- Owner Profile -->
+<button aria-label="Perfil del propietario" class="flex items-center gap-2.5 pl-1 pr-2 py-1 rounded-full hover:bg-surface-elevated transition-colors" type="button">
+<div class="w-8 h-8 rounded-full bg-secondary-container border border-border-subtle flex items-center justify-center text-primary font-label-md text-label-md">
+              A
+            </div>
+<span class="font-label-md text-label-md text-text-primary hidden sm:inline">Andrick</span>
+</button>
+</div>
+</header>
+<!-- Workspace Canvas -->
+<main class="flex-1 p-space-lg max-w-[1440px] w-full mx-auto flex flex-col gap-space-lg">
+<!-- Personalized Subtle Greeting -->
+<section class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+<div>
+<h1 class="font-headline-sm text-headline-sm text-text-primary">Hola, Andrick. Todo está bien en casa.</h1>
+<p class="font-body-sm text-body-sm text-text-secondary mt-0.5">Monitoreo en tiempo real sin interrupciones</p>
+</div>
+<div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-surface-secondary border border-border-subtle self-start sm:self-auto">
+<span class="w-2 h-2 rounded-full bg-primary-container"></span>
+<span class="font-label-md text-label-md text-text-primary tabular-nums">2 cámaras disponibles</span>
+</div>
+</section>
+<!-- Bento Layout: Primary Live Player + Secondary Camera -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-space-lg items-start">
+<!-- Primary Immersive Video Player (9 cols on desktop) -->
+<section class="lg:col-span-9 flex flex-col gap-space-md">
+<div class="relative w-full aspect-video rounded-2xl overflow-hidden bg-surface-container-lowest border border-border-subtle group" id="player-container">
+<!-- Live Video Feed Image -->
+<img alt="Vista en vivo de Habitación de Canela" class="w-full h-full object-cover transition-transform duration-300 ease-out origin-center" id="live-feed-img" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDe_q2MvNymmtROeOzLXzsjSBbmmyb6YpY2tG0298zMMEhgZAl1z9poRe31D1sA64pNrKyNYuZ8rfTzfnfoeEDOvyBao4AKWADiA3N0QRuaS87GOSk3BEmB_nPDyKPqQAlNgdtwIoxFjGfpnqlxiryhnT0k1IXZ5qq33AWoHGNpsmnORQeDZWE_4zKhRSi61p0_vhZWHLmRFNF3vWgL0j44k6BzeCBELdm8nNGmmUA"/>
+<!-- Subtle top/bottom gradient overlays for legibility -->
+<div class="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-surface-container-lowest/80 via-surface-container-lowest/30 to-transparent"></div>
+<div class="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-surface-container-lowest/85 via-surface-container-lowest/35 to-transparent"></div>
+<!-- Top Overlay Metadata -->
+<div class="absolute top-4 inset-x-4 flex flex-wrap items-center justify-between gap-3 z-10">
+<div class="flex flex-wrap items-center gap-2.5">
+<!-- EN VIVO Badge -->
+<div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface/70 backdrop-blur-md border border-text-primary/15">
+<span class="w-2 h-2 rounded-full bg-error animate-pulse"></span>
+<span class="font-label-sm text-label-sm text-text-primary tracking-wider tabular-nums">EN VIVO</span>
+</div>
+<!-- Camera Name & Connection Status -->
+<div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface/70 backdrop-blur-md border border-text-primary/15">
+<span class="font-label-lg text-label-lg text-text-primary">Habitación de Canela</span>
+<span class="text-text-secondary">•</span>
+<span class="font-label-md text-label-md text-primary-container">Conectada</span>
+</div>
+</div>
+<!-- Technical Telemetry & Fullscreen -->
+<div class="flex items-center gap-2">
+<span class="px-2.5 py-1 rounded-full bg-surface/70 backdrop-blur-md border border-text-primary/15 font-label-md text-label-md text-text-primary tabular-nums" id="quality-badge">
+                    1080p
+                  </span>
+<div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface/70 backdrop-blur-md border border-text-primary/15 font-label-md text-label-md text-text-secondary">
+<span class="material-symbols-outlined text-[16px] text-primary-container">mic</span>
+<span id="mic-status-text">Micrófono listo</span>
+</div>
+<span class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface/70 backdrop-blur-md border border-text-primary/15 font-label-md text-label-md text-text-secondary">
+                    Directa (STUN)
+                  </span>
+<button aria-label="Pantalla completa" class="w-9 h-9 rounded-full bg-surface/70 backdrop-blur-md border border-text-primary/15 flex items-center justify-center text-text-primary hover:bg-surface-elevated transition-colors" id="top-fullscreen-btn" type="button">
+<span class="material-symbols-outlined text-[20px]">fullscreen</span>
+</button>
+</div>
+</div>
+<!-- Bottom Floating Glassmorphism Control Bar -->
+<div class="absolute bottom-4 inset-x-4 flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 rounded-2xl bg-surface/65 backdrop-blur-md border border-text-primary/15 z-10">
+<!-- Audio & Talk Controls -->
+<div class="flex items-center gap-2">
+<button class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-surface-elevated/90 border border-border-subtle text-text-primary hover:bg-surface-bright transition-colors font-label-md text-label-md" id="listen-btn" type="button">
+<span class="material-symbols-outlined text-[18px]" id="listen-icon">volume_up</span>
+<span id="listen-label">Escuchar</span>
+</button>
+<button class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary-container text-on-primary-fixed hover:bg-primary transition-colors font-label-md text-label-md" id="talk-btn" type="button">
+<span class="material-symbols-outlined text-[18px]">mic</span>
+<span id="talk-label">Hablar</span>
+<span class="hidden md:inline text-on-primary-fixed/75 font-label-sm text-label-sm">· Habitación de Canela</span>
+</button>
+</div>
+<!-- Zoom Controls (1x to 4x) -->
+<div class="flex items-center gap-1.5 bg-surface-secondary/75 px-2 py-1 rounded-full border border-border-subtle">
+<button aria-label="Alejar" class="w-8 h-8 rounded-full flex items-center justify-center text-text-primary hover:bg-surface-elevated transition-colors disabled:opacity-40" id="zoom-out-btn" title="Alejar" type="button">
+<span class="material-symbols-outlined text-[18px]">zoom_out</span>
+</button>
+<span class="px-2 font-label-md text-label-md text-text-primary tabular-nums min-w-[3rem] text-center" id="zoom-level">1.0x</span>
+<button aria-label="Acercar" class="w-8 h-8 rounded-full flex items-center justify-center text-text-primary hover:bg-surface-elevated transition-colors" id="zoom-in-btn" title="Acercar" type="button">
+<span class="material-symbols-outlined text-[18px]">zoom_in</span>
+</button>
+<button class="px-2.5 py-1 rounded-full text-text-secondary hover:text-text-primary hover:bg-surface-elevated font-label-sm text-label-sm transition-colors" id="zoom-reset-btn" type="button">
+                    Restablecer zoom
+                  </button>
+</div>
+<!-- Quality, Fullscreen & Stop Stream (No record or download) -->
+<div class="flex items-center gap-2">
+<button class="inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-surface-elevated/90 border border-border-subtle text-text-primary hover:bg-surface-bright transition-colors font-label-md text-label-md" id="quality-btn" type="button">
+<span class="material-symbols-outlined text-[18px]">hd</span>
+<span>Cambiar calidad</span>
+</button>
+<button aria-label="Pantalla completa" class="w-10 h-10 rounded-full bg-surface-elevated/90 border border-border-subtle flex items-center justify-center text-text-primary hover:bg-surface-bright transition-colors" id="bar-fullscreen-btn" title="Pantalla completa" type="button">
+<span class="material-symbols-outlined text-[20px]">fullscreen</span>
+</button>
+<button class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-error/15 border border-error/40 text-error hover:bg-error/25 transition-colors font-label-md text-label-md" id="stop-stream-btn" type="button">
+<span class="material-symbols-outlined text-[18px]">stop_circle</span>
+<span class="hidden sm:inline">Detener transmisión</span>
+</button>
+</div>
+</div>
+</div>
+</section>
+<!-- Secondary Camera Card (3 cols on desktop) -->
+<aside class="lg:col-span-3 flex flex-col gap-space-md">
+<div class="bg-surface-secondary border border-border-subtle rounded-2xl p-space-md flex flex-col gap-space-md">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-text-secondary">Otra cámara en casa</span>
+<span class="w-2 h-2 rounded-full bg-primary-container"></span>
+</div>
+<!-- Inactive Video Placeholder Thumbnail -->
+<div class="aspect-video w-full rounded-xl bg-surface-container-lowest border border-border-subtle flex flex-col items-center justify-center gap-2 text-text-secondary">
+<span class="material-symbols-outlined text-[32px] text-text-secondary/70">videocam_off</span>
+<span class="font-label-sm text-label-sm text-text-secondary">Sin transmisión activa</span>
+</div>
+<div class="flex flex-col gap-1">
+<h2 class="font-title-md text-title-md text-text-primary">Sala de estar — Disponible</h2>
+<p class="font-body-sm text-body-sm text-text-secondary">Lista para conexión directa</p>
+</div>
+<button class="w-full py-2.5 px-4 rounded-full bg-surface-elevated border border-border-subtle text-text-primary hover:bg-surface-bright hover:border-primary-container/50 transition-colors font-label-lg text-label-lg flex items-center justify-center gap-2" type="button">
+<span class="material-symbols-outlined text-[18px] text-primary-container">play_arrow</span>
+<span>Iniciar visualización</span>
+</button>
+</div>
+</aside>
+</div>
+</main>
+</div>
+</div>
+<script>
+    // Collapsible Sidebar
+    const sidebar = document.getElementById('sidebar');
+    const collapseBtn = document.getElementById('collapse-btn');
+    const sidebarTexts = document.querySelectorAll('.sidebar-text');
+    let isCollapsed = false;
+
+    collapseBtn.addEventListener('click', () => {
+      isCollapsed = !isCollapsed;
+      if (isCollapsed) {
+        sidebar.classList.remove('w-64');
+        sidebar.classList.add('w-20');
+        sidebarTexts.forEach(el => el.classList.add('hidden'));
+      } else {
+        sidebar.classList.remove('w-20');
+        sidebar.classList.add('w-64');
+        sidebarTexts.forEach(el => el.classList.remove('hidden'));
+      }
+    });
+
+    // Zoom Controls (1x to 4x)
+    const liveImg = document.getElementById('live-feed-img');
+    const zoomLevelEl = document.getElementById('zoom-level');
+    const zoomInBtn = document.getElementById('zoom-in-btn');
+    const zoomOutBtn = document.getElementById('zoom-out-btn');
+    const zoomResetBtn = document.getElementById('zoom-reset-btn');
+    let currentZoom = 1.0;
+
+    function updateZoom() {
+      liveImg.style.transform = `scale(${currentZoom})`;
+      zoomLevelEl.textContent = `${currentZoom.toFixed(1)}x`;
+      zoomOutBtn.disabled = currentZoom <= 1.0;
+      zoomInBtn.disabled = currentZoom >= 4.0;
+    }
+
+    zoomInBtn.addEventListener('click', () => {
+      if (currentZoom < 4.0) {
+        currentZoom = Math.min(4.0, currentZoom + 0.5);
+        updateZoom();
+      }
+    });
+
+    zoomOutBtn.addEventListener('click', () => {
+      if (currentZoom > 1.0) {
+        currentZoom = Math.max(1.0, currentZoom - 0.5);
+        updateZoom();
+      }
+    });
+
+    zoomResetBtn.addEventListener('click', () => {
+      currentZoom = 1.0;
+      updateZoom();
+    });
+
+    // Escuchar / Silenciar Toggle
+    const listenBtn = document.getElementById('listen-btn');
+    const listenIcon = document.getElementById('listen-icon');
+    const listenLabel = document.getElementById('listen-label');
+    let isListening = true;
+
+    listenBtn.addEventListener('click', () => {
+      isListening = !isListening;
+      listenIcon.textContent = isListening ? 'volume_up' : 'volume_off';
+      listenLabel.textContent = isListening ? 'Escuchar' : 'Silenciar';
+    });
+
+    // Hablar Toggle
+    const talkBtn = document.getElementById('talk-btn');
+    const talkLabel = document.getElementById('talk-label');
+    const micStatusText = document.getElementById('mic-status-text');
+    let isTalking = false;
+
+    talkBtn.addEventListener('click', () => {
+      isTalking = !isTalking;
+      talkLabel.textContent = isTalking ? 'Hablando...' : 'Hablar';
+      micStatusText.textContent = isTalking ? 'Transmitiendo audio' : 'Micrófono listo';
+    });
+
+    // Quality Toggle
+    const qualityBtn = document.getElementById('quality-btn');
+    const qualityBadge = document.getElementById('quality-badge');
+    let isHD = true;
+
+    qualityBtn.addEventListener('click', () => {
+      isHD = !isHD;
+      qualityBadge.textContent = isHD ? '1080p' : '720p';
+    });
+
+    // Fullscreen
+    const playerContainer = document.getElementById('player-container');
+    const topFullscreenBtn = document.getElementById('top-fullscreen-btn');
+    const barFullscreenBtn = document.getElementById('bar-fullscreen-btn');
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        playerContainer.requestFullscreen?.();
+      } else {
+        document.exitFullscreen?.();
+      }
+    }
+
+    topFullscreenBtn.addEventListener('click', toggleFullscreen);
+    barFullscreenBtn.addEventListener('click', toggleFullscreen);
+  </script>
+</body></html>

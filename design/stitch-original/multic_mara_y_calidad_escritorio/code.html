@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="es"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Multicámara y Calidad de transmisión — Vigilancia Canela</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "tertiary": "#ffe7d5",
+            "on-tertiary-fixed": "#2d1600",
+            "secondary-fixed": "#cbe9dc",
+            "secondary": "#afcdc0",
+            "on-error": "#690005",
+            "warning": "#F4BE65",
+            "inverse-primary": "#006c4a",
+            "primary-fixed-dim": "#72daab",
+            "on-primary-fixed": "#002114",
+            "surface-container": "#1b2025",
+            "on-secondary-fixed": "#042018",
+            "surface-container-lowest": "#0a0f14",
+            "primary-fixed": "#8ff7c6",
+            "border-subtle": "#29363F",
+            "text-primary": "#F4F6F8",
+            "on-tertiary": "#4b2801",
+            "on-surface-variant": "#bdcac0",
+            "secondary-fixed-dim": "#afcdc0",
+            "primary-container": "#7be3b3",
+            "surface-elevated": "#1A252D",
+            "background": "#0f1419",
+            "on-secondary": "#1a352d",
+            "surface-bright": "#353a3f",
+            "error": "#F87171",
+            "on-background": "#dee3ea",
+            "inverse-surface": "#dee3ea",
+            "on-secondary-fixed-variant": "#314c43",
+            "logo-surface": "#171D24",
+            "secondary-container": "#334e45",
+            "tertiary-fixed-dim": "#f6bb86",
+            "on-tertiary-fixed-variant": "#663d14",
+            "on-primary-container": "#006545",
+            "primary": "#9dffd0",
+            "surface": "#0f1419",
+            "surface-container-low": "#171c21",
+            "text-secondary": "#94A3B8",
+            "error-container": "#93000a",
+            "surface-dim": "#0f1419",
+            "tertiary-fixed": "#ffdcc0",
+            "surface-container-high": "#252a30",
+            "surface-secondary": "#121A21",
+            "inverse-on-surface": "#2c3136",
+            "on-secondary-container": "#a1bfb3",
+            "surface-tint": "#72daab",
+            "surface-container-highest": "#30353b",
+            "on-tertiary-container": "#7a4e24",
+            "on-error-container": "#ffdad6",
+            "on-primary": "#003825",
+            "surface-variant": "#30353b",
+            "on-surface": "#dee3ea",
+            "outline-variant": "#3e4942",
+            "outline": "#87948b",
+            "on-primary-fixed-variant": "#005237",
+            "tertiary-container": "#ffc38e"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xs": "0.25rem",
+            "margin": "1.5rem",
+            "gutter": "1rem",
+            "space-xl": "2rem",
+            "space-sm": "0.5rem",
+            "space-md": "1rem",
+            "space-lg": "1.5rem"
+          },
+          "fontFamily": {
+            "headline-lg": ["Plus Jakarta Sans"],
+            "title-md": ["Inter"],
+            "body-md": ["Inter"],
+            "headline-md": ["Plus Jakarta Sans"],
+            "body-lg": ["Inter"],
+            "headline-lg-mobile": ["Plus Jakarta Sans"],
+            "body-sm": ["Inter"],
+            "title-lg": ["Plus Jakarta Sans"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "label-lg": ["Inter"],
+            "label-sm": ["Inter"],
+            "label-md": ["Inter"]
+          },
+          "fontSize": {
+            "headline-lg": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "title-md": ["16px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "headline-md": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "headline-lg-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "title-lg": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "headline-sm": ["20px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "500" }],
+            "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.01em", "fontWeight": "500" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 24;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="bg-surface text-text-primary font-body-md text-body-md antialiased selection:bg-primary-container selection:text-on-primary-container overflow-x-hidden">
+<div class="flex min-h-screen w-full">
+<!-- SideNavBar (Collapsible) -->
+<aside class="hidden md:flex flex-col justify-between py-space-lg px-space-md w-64 shrink-0 bg-surface-secondary dark:bg-surface-secondary border-r border-border-subtle dark:border-border-subtle transition-all duration-300" id="sidebar">
+<div class="flex flex-col gap-space-lg">
+<!-- Header Brand -->
+<div class="flex items-center justify-between px-space-sm">
+<div class="flex items-center gap-3 overflow-hidden">
+<div aria-label="Logotipo Vigilancia Canela" class="w-10 h-10 rounded-xl bg-logo-surface border border-primary-container/40 flex items-center justify-center shrink-0">
+<div class="w-7 h-7 rounded-full bg-secondary-container flex items-center justify-center">
+<span class="material-symbols-outlined text-primary-container text-[18px]" style="font-variation-settings: 'FILL' 1;">pets</span>
+</div>
+</div>
+<div class="sidebar-text flex flex-col">
+<span class="font-title-md text-title-md text-text-primary dark:text-text-primary font-bold tracking-tight whitespace-nowrap">Vigilancia Canela</span>
+<span class="font-label-sm text-label-sm text-text-secondary whitespace-nowrap">Monitoreo privado</span>
+</div>
+</div>
+<button class="p-1.5 rounded-lg text-text-secondary hover:bg-surface-elevated hover:text-text-primary transition-all duration-200 active:scale-95" id="collapse-btn" title="Contraer barra lateral" type="button">
+<span class="material-symbols-outlined text-[20px]">dock_to_right</span>
+</button>
+</div>
+<!-- Navigation Links -->
+<nav aria-label="Navegación principal" class="flex flex-col gap-1.5">
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-surface-elevated text-primary dark:text-primary font-label-lg text-label-lg transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="videocam" style="font-variation-settings: 'FILL' 1;">videocam</span>
+<span class="sidebar-text whitespace-nowrap">En vivo</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-text-secondary dark:text-text-secondary font-label-lg text-label-lg hover:bg-surface-elevated dark:hover:bg-surface-elevated hover:text-text-primary dark:hover:text-text-primary transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="camera_outdoor">camera_outdoor</span>
+<span class="sidebar-text whitespace-nowrap">Cámaras</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-text-secondary dark:text-text-secondary font-label-lg text-label-lg hover:bg-surface-elevated dark:hover:bg-surface-elevated hover:text-text-primary dark:hover:text-text-primary transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="history">history</span>
+<span class="sidebar-text whitespace-nowrap">Actividad</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-text-secondary dark:text-text-secondary font-label-lg text-label-lg hover:bg-surface-elevated dark:hover:bg-surface-elevated hover:text-text-primary dark:hover:text-text-primary transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="settings">settings</span>
+<span class="sidebar-text whitespace-nowrap">Ajustes</span>
+</a>
+</nav>
+</div>
+<!-- Bottom Status Card -->
+<div class="sidebar-text p-3 rounded-xl bg-surface-container-low border border-border-subtle/70 flex items-center gap-3">
+<div class="w-2.5 h-2.5 rounded-full bg-primary-container shrink-0"></div>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-text-primary">Red local cifrada</span>
+<span class="font-label-sm text-label-sm text-text-secondary">2 cámaras vinculadas</span>
+</div>
+</div>
+</aside>
+<!-- Main Content Column -->
+<div class="flex-1 flex flex-col min-w-0">
+<!-- TopNavBar -->
+<header class="bg-surface-secondary dark:bg-surface-secondary flex justify-between items-center w-full px-space-lg h-16 sticky top-0 z-30">
+<div class="flex items-center gap-3">
+<span class="font-title-lg text-title-lg text-text-primary dark:text-text-primary font-bold tracking-tight md:hidden">Vigilancia Canela</span>
+<div class="hidden md:flex items-center gap-2.5">
+<h1 class="font-title-lg text-title-lg text-text-primary font-bold tracking-tight">Multicámara y Calidad de transmisión</h1>
+<span class="px-2.5 py-0.5 rounded-full bg-secondary-container/70 text-primary font-label-sm text-label-sm border border-primary-container/30">2 zonas</span>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<button class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-elevated text-primary font-label-md text-label-md hover:bg-surface-container-high transition-all duration-200 active:scale-95" title="Estado de conexión" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="wifi">wifi</span>
+<span class="hidden sm:inline">Directa</span>
+</button>
+<button aria-label="Notificaciones" class="relative p-2 rounded-full text-text-secondary hover:bg-surface-elevated hover:text-text-primary transition-all duration-200 active:scale-95" type="button">
+<span class="material-symbols-outlined text-[22px]" data-icon="notifications">notifications</span>
+<span class="absolute top-2 right-2 w-2 h-2 rounded-full bg-primary-container"></span>
+</button>
+<button aria-label="Perfil del propietario" class="ml-1 w-9 h-9 rounded-full bg-secondary-container border border-border-subtle flex items-center justify-center text-primary font-label-md text-label-md hover:border-primary-container transition-all duration-200 active:scale-95" type="button">
+<span>VC</span>
+</button>
+</div>
+</header>
+<!-- Main Canvas -->
+<main class="flex-1 p-space-lg flex flex-col gap-space-lg">
+<!-- Asymmetric 2-Camera Grid -->
+<section class="grid grid-cols-1 xl:grid-cols-12 gap-space-lg items-start">
+<!-- Camera 1: Habitación de Canela (Primary Active Stream + Quality Panel) -->
+<div class="xl:col-span-8 flex flex-col bg-surface-secondary border border-border-subtle rounded-2xl overflow-hidden">
+<!-- Video Container 16:9 -->
+<div class="relative aspect-video w-full bg-surface-container-lowest overflow-hidden group">
+<img alt="Vista en vivo de Habitación de Canela" class="w-full h-full object-cover transition-transform duration-500" id="main-camera-feed" src="https://lh3.googleusercontent.com/aida/ALJJyrAspL2nVBnotYp2fCEHuHAcRYgOjiwxha10qupQhXMwM4bS187NhI9obaIOUjHd03DlvOfUfwpCoQg0uxPbPX1ahMNle8k1SyWZk0hfcfhLLhtobG6HoGjHuuCV2LCv-k6lJzRulgiP5M7fqmlCChEZA2_B0HZY3tMUMm9KCHUB6WMiUWgkOYhB-8vVELX3MGtwdoZzcQToZXLxgdPOjaLTtUBBSCZ2s-HNLmqGDz55"/>
+<!-- Subtle top/bottom gradients for legibility -->
+<div class="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-surface-container-lowest/75 to-transparent"></div>
+<div class="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-surface-container-lowest/80 to-transparent"></div>
+<!-- Top-Left Badges: EN VIVO & 1080p · Directa -->
+<div class="absolute top-4 left-4 flex flex-wrap items-center gap-2 z-10">
+<div class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container-lowest/70 backdrop-blur-md border border-border-subtle/50">
+<span class="w-2 h-2 rounded-full bg-error animate-pulse"></span>
+<span class="font-label-md text-label-md text-text-primary tracking-wide font-semibold">EN VIVO</span>
+</div>
+<div class="px-3 py-1.5 rounded-full bg-surface-container-lowest/70 backdrop-blur-md border border-border-subtle/50 font-label-md text-label-md text-on-surface-variant tabular-nums" id="active-quality-pill">
+                  1080p · Directa
+                </div>
+</div>
+<!-- Floating Semi-Transparent Controls (Bottom Center/Left) -->
+<div class="absolute bottom-4 left-4 right-4 flex items-center justify-between gap-3 z-10">
+<div class="flex items-center gap-2">
+<button class="h-10 px-3.5 rounded-full bg-surface-container-lowest/65 backdrop-blur-md border border-border-subtle/50 text-text-primary hover:bg-surface-elevated/80 flex items-center gap-2 font-label-md text-label-md transition-all duration-200 active:scale-95" id="btn-listen" type="button">
+<span class="material-symbols-outlined text-[18px]">volume_up</span>
+<span>Escuchar</span>
+</button>
+<button class="h-10 px-3.5 rounded-full bg-primary-container text-on-primary-container hover:bg-primary flex items-center gap-2 font-label-md text-label-md font-semibold transition-all duration-200 active:scale-95" id="btn-talk" type="button">
+<span class="material-symbols-outlined text-[18px]" style="font-variation-settings: 'FILL' 1;">mic</span>
+<span>Hablar</span>
+</button>
+<button class="h-10 px-3.5 rounded-full bg-surface-container-lowest/65 backdrop-blur-md border border-border-subtle/50 text-text-primary hover:bg-surface-elevated/80 flex items-center gap-1.5 font-label-md text-label-md tabular-nums transition-all duration-200 active:scale-95" id="btn-zoom" type="button">
+<span class="material-symbols-outlined text-[18px]">zoom_in</span>
+<span>Zoom 2.0×</span>
+</button>
+</div>
+<div class="flex items-center gap-2">
+<button class="h-10 px-3.5 rounded-full bg-secondary-container/90 backdrop-blur-md border border-primary-container text-primary flex items-center gap-1.5 font-label-md text-label-md transition-all duration-200 active:scale-95" id="btn-quality-toggle" type="button">
+<span class="material-symbols-outlined text-[18px]">tune</span>
+<span>Calidad</span>
+</button>
+<button aria-label="Pantalla completa" class="w-10 h-10 rounded-full bg-surface-container-lowest/65 backdrop-blur-md border border-border-subtle/50 text-text-primary hover:bg-surface-elevated/80 flex items-center justify-center transition-all duration-200 active:scale-95" title="Pantalla completa" type="button">
+<span class="material-symbols-outlined text-[20px]">fullscreen</span>
+</button>
+</div>
+</div>
+<!-- Compact & Elegant Quality Dropdown Panel (Top-Right over main player) -->
+<div class="absolute top-4 right-4 w-80 max-w-[calc(100%-2rem)] rounded-2xl bg-surface-secondary/95 backdrop-blur-xl border border-border-subtle shadow-2xl z-20 overflow-hidden" id="quality-panel">
+<!-- Panel Header -->
+<div class="px-4 py-3 border-b border-border-subtle/70 flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary-container text-[18px]">hd</span>
+<h2 class="font-title-md text-title-md text-text-primary">Calidad de transmisión</h2>
+</div>
+<button aria-label="Cerrar panel" class="p-1 rounded-lg text-text-secondary hover:bg-surface-elevated hover:text-text-primary transition-colors" id="close-quality-panel" type="button">
+<span class="material-symbols-outlined text-[18px]">close</span>
+</button>
+</div>
+<!-- Quality Options List -->
+<div aria-label="Opciones de calidad de transmisión" class="p-2 flex flex-col gap-1 max-h-[300px] overflow-y-auto" role="radiogroup">
+<!-- Option 1: Automática (Recomendada) -->
+<button class="quality-option w-full text-left px-3 py-2 rounded-xl bg-secondary-container/40 border border-primary-container/60 flex items-start justify-between gap-2 transition-all" data-pill="1080p · Directa" data-quality="Automática" type="button">
+<div class="flex flex-col gap-0.5">
+<div class="flex items-center gap-2 flex-wrap">
+<span class="font-label-lg text-label-lg text-text-primary font-semibold">Automática</span>
+<span class="px-2 py-0.5 rounded-full bg-secondary-container border border-primary-container text-primary font-label-sm text-label-sm">Recomendada</span>
+</div>
+<span class="font-body-sm text-body-sm text-text-secondary">Ajuste dinámico según tu red</span>
+</div>
+<span class="material-symbols-outlined text-primary-container text-[18px] mt-0.5 check-icon" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</button>
+<!-- Option 2: 240p -->
+<button class="quality-option w-full text-left px-3 py-2 rounded-xl border border-transparent hover:bg-surface-elevated/70 flex items-start justify-between gap-2 transition-all" data-pill="240p · Directa" data-quality="240p" type="button">
+<div class="flex flex-col gap-0.5">
+<span class="font-label-lg text-label-lg text-text-primary">240p — Ahorro extremo</span>
+<span class="font-body-sm text-body-sm text-text-secondary">Mínimo consumo de datos móviles</span>
+</div>
+<span class="material-symbols-outlined text-text-secondary/40 text-[18px] mt-0.5 check-icon">radio_button_unchecked</span>
+</button>
+<!-- Option 3: 360p -->
+<button class="quality-option w-full text-left px-3 py-2 rounded-xl border border-transparent hover:bg-surface-elevated/70 flex items-start justify-between gap-2 transition-all" data-pill="360p · Directa" data-quality="360p" type="button">
+<div class="flex flex-col gap-0.5">
+<span class="font-label-lg text-label-lg text-text-primary">360p — Económica</span>
+<span class="font-body-sm text-body-sm text-text-secondary">Fluida en conexiones lentas</span>
+</div>
+<span class="material-symbols-outlined text-text-secondary/40 text-[18px] mt-0.5 check-icon">radio_button_unchecked</span>
+</button>
+<!-- Option 4: 480p -->
+<button class="quality-option w-full text-left px-3 py-2 rounded-xl border border-transparent hover:bg-surface-elevated/70 flex items-start justify-between gap-2 transition-all" data-pill="480p · Directa" data-quality="480p" type="button">
+<div class="flex flex-col gap-0.5">
+<span class="font-label-lg text-label-lg text-text-primary">480p — Equilibrada</span>
+<span class="font-body-sm text-body-sm text-text-secondary">Buen balance entre nitidez y datos</span>
+</div>
+<span class="material-symbols-outlined text-text-secondary/40 text-[18px] mt-0.5 check-icon">radio_button_unchecked</span>
+</button>
+<!-- Option 5: 720p -->
+<button class="quality-option w-full text-left px-3 py-2 rounded-xl border border-transparent hover:bg-surface-elevated/70 flex items-start justify-between gap-2 transition-all" data-pill="720p · Directa" data-quality="720p" type="button">
+<div class="flex flex-col gap-0.5">
+<span class="font-label-lg text-label-lg text-text-primary">720p — Alta definición</span>
+<span class="font-body-sm text-body-sm text-text-secondary">Detalle claro para uso diario</span>
+</div>
+<span class="material-symbols-outlined text-text-secondary/40 text-[18px] mt-0.5 check-icon">radio_button_unchecked</span>
+</button>
+<!-- Option 6: 1080p -->
+<button class="quality-option w-full text-left px-3 py-2 rounded-xl border border-transparent hover:bg-surface-elevated/70 flex items-start justify-between gap-2 transition-all" data-pill="1080p · Directa" data-quality="1080p" type="button">
+<div class="flex flex-col gap-0.5">
+<span class="font-label-lg text-label-lg text-text-primary">1080p — Máxima calidad</span>
+<span class="font-body-sm text-body-sm text-text-secondary">Máxima nitidez y detalle en escena</span>
+</div>
+<span class="material-symbols-outlined text-text-secondary/40 text-[18px] mt-0.5 check-icon">radio_button_unchecked</span>
+</button>
+</div>
+<!-- Discreet Technical Diagnostics Section -->
+<div class="px-4 py-3 bg-surface-container-lowest/70 border-t border-border-subtle/70">
+<div class="flex items-center justify-between mb-2">
+<span class="font-label-sm text-label-sm text-text-secondary uppercase tracking-wider">Diagnóstico técnico</span>
+<span class="font-label-sm text-label-sm text-primary tabular-nums">Óptimo</span>
+</div>
+<div class="grid grid-cols-2 gap-x-3 gap-y-1.5 font-label-sm text-label-sm tabular-nums">
+<div class="flex justify-between">
+<span class="text-text-secondary">Resolución:</span>
+<span class="text-text-primary font-medium" id="diag-res">1080p</span>
+</div>
+<div class="flex justify-between">
+<span class="text-text-secondary">Cuadros:</span>
+<span class="text-text-primary font-medium">30 fps</span>
+</div>
+<div class="flex justify-between">
+<span class="text-text-secondary">Tasa:</span>
+<span class="text-text-primary font-medium">2.4 Mbps</span>
+</div>
+<div class="flex justify-between">
+<span class="text-text-secondary">Consumo:</span>
+<span class="text-text-primary font-medium">142 MB</span>
+</div>
+<div class="flex justify-between">
+<span class="text-text-secondary">Latencia:</span>
+<span class="text-text-primary font-medium">28 ms</span>
+</div>
+<div class="flex justify-between">
+<span class="text-text-secondary">Conexión:</span>
+<span class="text-primary font-medium">Directa (STUN)</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Camera 1 Footer Bar -->
+<div class="px-space-lg py-space-md flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-2.5 h-2.5 rounded-full bg-primary-container"></div>
+<div>
+<h2 class="font-title-md text-title-md text-text-primary">Habitación de Canela</h2>
+<p class="font-body-sm text-body-sm text-text-secondary">Cámara interior · Audio bidireccional listo</p>
+</div>
+</div>
+<div class="flex items-center gap-2 font-label-md text-label-md text-text-secondary tabular-nums">
+<span class="material-symbols-outlined text-[18px] text-primary-container">sensors</span>
+<span>Señal excelente</span>
+</div>
+</div>
+</div>
+<!-- Camera 2: Sala de estar (Available / Idle State) -->
+<div class="xl:col-span-4 flex flex-col bg-surface-secondary border border-border-subtle rounded-2xl overflow-hidden">
+<div class="relative aspect-video w-full bg-surface-container-lowest flex flex-col items-center justify-center p-space-lg text-center gap-4">
+<div class="w-16 h-16 rounded-2xl bg-surface-elevated border border-border-subtle flex items-center justify-center text-text-secondary">
+<span class="material-symbols-outlined text-[32px]">videocam_off</span>
+</div>
+<div class="flex flex-col gap-1 max-w-xs">
+<span class="font-title-md text-title-md text-text-primary">Transmisión en espera</span>
+<span class="font-body-sm text-body-sm text-text-secondary">La cámara está disponible y lista para conectar cuando la necesites.</span>
+</div>
+<button class="px-5 py-2.5 rounded-full bg-primary-container text-on-primary-container hover:bg-primary font-label-lg text-label-lg font-semibold flex items-center gap-2 transition-all duration-200 active:scale-95" id="btn-start-living" type="button">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">play_arrow</span>
+<span>Iniciar visualización</span>
+</button>
+</div>
+<!-- Camera 2 Footer Bar -->
+<div class="px-space-lg py-space-md flex items-center justify-between border-t border-border-subtle/50">
+<div class="flex items-center gap-3">
+<div class="w-2.5 h-2.5 rounded-full bg-text-secondary/50"></div>
+<div>
+<h2 class="font-title-md text-title-md text-text-primary">Sala de estar</h2>
+<p class="font-body-sm text-body-sm text-text-secondary">Disponible · Modo ahorro</p>
+</div>
+</div>
+<span class="px-2.5 py-1 rounded-full bg-surface-elevated border border-border-subtle font-label-sm text-label-sm text-text-secondary">En espera</span>
+</div>
+</div>
+</section>
+</main>
+</div>
+</div>
+<script>
+    // Collapsible Sidebar
+    const sidebar = document.getElementById('sidebar');
+    const collapseBtn = document.getElementById('collapse-btn');
+    const sidebarTexts = document.querySelectorAll('.sidebar-text');
+
+    if (collapseBtn && sidebar) {
+      collapseBtn.addEventListener('click', () => {
+        const isCollapsed = sidebar.classList.contains('w-20');
+        if (isCollapsed) {
+          sidebar.classList.remove('w-20');
+          sidebar.classList.add('w-64');
+          sidebarTexts.forEach(el => el.classList.remove('hidden'));
+        } else {
+          sidebar.classList.remove('w-64');
+          sidebar.classList.add('w-20');
+          sidebarTexts.forEach(el => el.classList.add('hidden'));
+        }
+      });
+    }
+
+    // Quality Panel Toggle
+    const qualityPanel = document.getElementById('quality-panel');
+    const btnQualityToggle = document.getElementById('btn-quality-toggle');
+    const closeQualityPanel = document.getElementById('close-quality-panel');
+
+    function toggleQualityPanel(forceState) {
+      const isHidden = qualityPanel.classList.contains('hidden');
+      const shouldShow = typeof forceState === 'boolean' ? forceState : isHidden;
+      if (shouldShow) {
+        qualityPanel.classList.remove('hidden');
+        btnQualityToggle.classList.add('bg-secondary-container/90', 'border-primary-container', 'text-primary');
+      } else {
+        qualityPanel.classList.add('hidden');
+        btnQualityToggle.classList.remove('bg-secondary-container/90', 'border-primary-container', 'text-primary');
+      }
+    }
+
+    btnQualityToggle?.addEventListener('click', () => toggleQualityPanel());
+    closeQualityPanel?.addEventListener('click', () => toggleQualityPanel(false));
+
+    // Quality Option Selection
+    const qualityOptions = document.querySelectorAll('.quality-option');
+    const activeQualityPill = document.getElementById('active-quality-pill');
+    const diagRes = document.getElementById('diag-res');
+
+    qualityOptions.forEach(option => {
+      option.addEventListener('click', () => {
+        qualityOptions.forEach(opt => {
+          opt.classList.remove('bg-secondary-container/40', 'border-primary-container/60');
+          opt.classList.add('border-transparent');
+          const icon = opt.querySelector('.check-icon');
+          icon.textContent = 'radio_button_unchecked';
+          icon.style.fontVariationSettings = "'FILL' 0";
+          icon.classList.remove('text-primary-container');
+          icon.classList.add('text-text-secondary/40');
+        });
+
+        option.classList.add('bg-secondary-container/40', 'border-primary-container/60');
+        option.classList.remove('border-transparent');
+        const activeIcon = option.querySelector('.check-icon');
+        activeIcon.textContent = 'check_circle';
+        activeIcon.style.fontVariationSettings = "'FILL' 1";
+        activeIcon.classList.add('text-primary-container');
+        activeIcon.classList.remove('text-text-secondary/40');
+
+        const pillText = option.getAttribute('data-pill');
+        const qualityVal = option.getAttribute('data-quality');
+        if (activeQualityPill && pillText) activeQualityPill.textContent = pillText;
+        if (diagRes && qualityVal) {
+          diagRes.textContent = qualityVal === 'Automática' ? '1080p' : qualityVal;
+        }
+      });
+    });
+
+    // Zoom Toggle Micro-interaction
+    const btnZoom = document.getElementById('btn-zoom');
+    const mainFeed = document.getElementById('main-camera-feed');
+    let zoomed = false;
+    btnZoom?.addEventListener('click', () => {
+      zoomed = !zoomed;
+      if (zoomed) {
+        mainFeed.classList.add('scale-125');
+        btnZoom.classList.add('bg-secondary-container/90', 'border-primary-container', 'text-primary');
+      } else {
+        mainFeed.classList.remove('scale-125');
+        btnZoom.classList.remove('bg-secondary-container/90', 'border-primary-container', 'text-primary');
+      }
+    });
+  </script>
+</body></html>

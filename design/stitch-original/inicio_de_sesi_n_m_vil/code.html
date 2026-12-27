@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="es"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Inicio de sesión · Vigilancia Canela</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "tertiary-fixed": "#ffdcc0",
+            "on-secondary-fixed": "#042018",
+            "logo-surface": "#171D24",
+            "tertiary-container": "#ffc38e",
+            "on-secondary-container": "#a1bfb3",
+            "surface-container-lowest": "#0a0f14",
+            "on-error": "#690005",
+            "text-primary": "#F4F6F8",
+            "secondary": "#afcdc0",
+            "on-secondary-fixed-variant": "#314c43",
+            "on-tertiary-fixed-variant": "#663d14",
+            "tertiary": "#ffe7d5",
+            "warning": "#F4BE65",
+            "primary": "#9dffd0",
+            "surface-container-high": "#252a30",
+            "surface-container": "#1b2025",
+            "primary-fixed-dim": "#72daab",
+            "on-primary-container": "#006545",
+            "outline": "#87948b",
+            "background": "#0f1419",
+            "on-tertiary": "#4b2801",
+            "surface-dim": "#0f1419",
+            "on-error-container": "#ffdad6",
+            "surface-container-low": "#171c21",
+            "inverse-on-surface": "#2c3136",
+            "on-primary-fixed-variant": "#005237",
+            "surface-container-highest": "#30353b",
+            "error-container": "#93000a",
+            "text-secondary": "#94A3B8",
+            "on-surface": "#dee3ea",
+            "inverse-surface": "#dee3ea",
+            "surface": "#0f1419",
+            "primary-fixed": "#8ff7c6",
+            "on-primary": "#003825",
+            "secondary-container": "#334e45",
+            "inverse-primary": "#006c4a",
+            "secondary-fixed-dim": "#afcdc0",
+            "primary-container": "#7be3b3",
+            "error": "#F87171",
+            "border-subtle": "#29363F",
+            "on-tertiary-fixed": "#2d1600",
+            "on-tertiary-container": "#7a4e24",
+            "surface-bright": "#353a3f",
+            "surface-elevated": "#1A252D",
+            "outline-variant": "#3e4942",
+            "on-surface-variant": "#bdcac0",
+            "on-primary-fixed": "#002114",
+            "tertiary-fixed-dim": "#f6bb86",
+            "on-background": "#dee3ea",
+            "surface-variant": "#30353b",
+            "on-secondary": "#1a352d",
+            "surface-secondary": "#121A21",
+            "surface-tint": "#72daab",
+            "secondary-fixed": "#cbe9dc"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "gutter": "1rem",
+            "space-xs": "0.25rem",
+            "space-sm": "0.5rem",
+            "space-xl": "2rem",
+            "space-md": "1rem",
+            "space-lg": "1.5rem",
+            "margin": "1.5rem"
+          },
+          "fontFamily": {
+            "label-lg": ["Inter"],
+            "body-md": ["Inter"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "body-sm": ["Inter"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "headline-md": ["Plus Jakarta Sans"],
+            "label-md": ["Inter"],
+            "body-lg": ["Inter"],
+            "title-lg": ["Plus Jakarta Sans"],
+            "label-sm": ["Inter"],
+            "title-md": ["Inter"],
+            "headline-lg-mobile": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "headline-lg": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "headline-sm": ["20px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "headline-md": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.01em", "fontWeight": "500" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "title-lg": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "500" }],
+            "title-md": ["16px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "headline-lg-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    .glass-badge {
+      background: rgba(15, 20, 25, 0.65);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(244, 246, 248, 0.15);
+    }
+  </style>
+</head>
+<body class="bg-background text-text-primary min-h-screen flex flex-col justify-between antialiased selection:bg-primary-container selection:text-on-primary-fixed">
+<main class="w-full max-w-md mx-auto px-4 pt-8 pb-6 flex-1 flex flex-col justify-center gap-6">
+<!-- Brand Header -->
+<header class="flex flex-col items-center text-center gap-3">
+<div class="w-12 h-12 rounded-xl bg-logo-surface border border-primary-container flex items-center justify-center shadow-sm">
+<div class="w-8 h-8 rounded-full bg-on-primary-container flex items-center justify-center">
+<span class="material-symbols-outlined text-primary text-[20px]" style="font-variation-settings: 'FILL' 1;">pets</span>
+</div>
+</div>
+<div class="flex flex-col gap-1">
+<h1 class="font-title-lg text-title-lg text-text-primary tracking-tight">Vigilancia Canela</h1>
+<p class="font-body-sm text-body-sm text-text-secondary">Siempre cerca, estés donde estés.</p>
+</div>
+</header>
+<!-- Compact Visual Card -->
+<section class="relative w-full aspect-video rounded-xl overflow-hidden bg-surface-secondary border border-border-subtle">
+<img alt="Canela descansando en la sala" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida/ALJJyrAspL2nVBnotYp2fCEHuHAcRYgOjiwxha10qupQhXMwM4bS187NhI9obaIOUjHd03DlvOfUfwpCoQg0uxPbPX1ahMNle8k1SyWZk0hfcfhLLhtobG6HoGjHuuCV2LCv-k6lJzRulgiP5M7fqmlCChEZA2_B0HZY3tMUMm9KCHUB6WMiUWgkOYhB-8vVELX3MGtwdoZzcQToZXLxgdPOjaLTtUBBSCZ2s-HNLmqGDz55"/>
+<div class="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-surface-container-lowest/80 to-transparent pointer-events-none"></div>
+<div class="absolute top-3 left-3 glass-badge rounded-full px-3 py-1 flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-primary-container animate-pulse"></span>
+<span class="font-label-sm text-label-sm text-text-primary">Sala · Cámara 01</span>
+</div>
+</section>
+<!-- Welcome Copy -->
+<section class="flex flex-col gap-1">
+<h2 class="font-headline-lg-mobile text-headline-lg-mobile text-text-primary">Bienvenido a casa</h2>
+<p class="font-body-md text-body-md text-text-secondary">Mantente cerca de quienes más quieres.</p>
+</section>
+<!-- Login Form -->
+<form class="flex flex-col gap-4" onsubmit="event.preventDefault();">
+<!-- Usuario -->
+<div class="flex flex-col gap-1.5">
+<label class="font-label-lg text-label-lg text-text-primary" for="usuario">Usuario</label>
+<input autocomplete="email" class="w-full min-h-[44px] px-3.5 py-2.5 rounded-lg bg-surface-secondary border border-border-subtle text-text-primary placeholder:text-text-secondary font-body-md text-body-md focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-colors" id="usuario" name="usuario" placeholder="nombre@ejemplo.com" required="" type="email"/>
+</div>
+<!-- Contraseña -->
+<div class="flex flex-col gap-1.5">
+<div class="flex items-center justify-between">
+<label class="font-label-lg text-label-lg text-text-primary" for="password">Contraseña</label>
+<a class="font-label-md text-label-md text-primary-container hover:text-primary transition-colors" href="#">¿Olvidaste tu contraseña?</a>
+</div>
+<div class="relative flex items-center">
+<input autocomplete="current-password" class="w-full min-h-[44px] pl-3.5 pr-11 py-2.5 rounded-lg bg-surface-secondary border border-border-subtle text-text-primary placeholder:text-text-secondary font-body-md text-body-md focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-colors" id="password" name="password" placeholder="••••••••" required="" type="password"/>
+<button aria-label="Mostrar u ocultar contraseña" class="absolute right-2 p-1.5 rounded-lg text-text-secondary hover:text-text-primary hover:bg-surface-elevated transition-colors flex items-center justify-center" id="togglePassword" type="button">
+<span class="material-symbols-outlined text-[20px]" id="eyeIcon">visibility</span>
+</button>
+</div>
+</div>
+<!-- Primary Submit Button -->
+<button class="mt-2 w-full min-h-[48px] rounded-lg bg-primary-container text-on-primary-fixed font-label-lg text-label-lg font-semibold hover:bg-primary-fixed active:scale-[0.98] transition-all duration-200 flex items-center justify-center" type="submit">
+        Iniciar sesión
+      </button>
+</form>
+</main>
+<!-- Discreet Footer -->
+<footer class="w-full max-w-md mx-auto px-4 pb-6 pt-2 text-center">
+<p class="font-label-sm text-label-sm text-text-secondary flex items-center justify-center gap-1.5">
+<span class="material-symbols-outlined text-[14px] text-text-secondary">lock</span>
+<span>Monitoreo privado cifrado · v2.4</span>
+</p>
+</footer>
+<script>
+    const togglePassword = document.getElementById('togglePassword');
+    const passwordInput = document.getElementById('password');
+    const eyeIcon = document.getElementById('eyeIcon');
+
+    togglePassword.addEventListener('click', () => {
+      const isPassword = passwordInput.getAttribute('type') === 'password';
+      passwordInput.setAttribute('type', isPassword ? 'text' : 'password');
+      eyeIcon.textContent = isPassword ? 'visibility_off' : 'visibility';
+    });
+  </script>
+</body></html>

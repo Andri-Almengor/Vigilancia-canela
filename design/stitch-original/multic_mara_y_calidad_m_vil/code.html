@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="es"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Vigilancia Canela — Multicámara y Calidad</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "tertiary-fixed": "#ffdcc0",
+            "on-secondary-fixed": "#042018",
+            "logo-surface": "#171D24",
+            "tertiary-container": "#ffc38e",
+            "on-secondary-container": "#a1bfb3",
+            "surface-container-lowest": "#0a0f14",
+            "on-error": "#690005",
+            "text-primary": "#F4F6F8",
+            "secondary": "#afcdc0",
+            "on-secondary-fixed-variant": "#314c43",
+            "on-tertiary-fixed-variant": "#663d14",
+            "tertiary": "#ffe7d5",
+            "warning": "#F4BE65",
+            "primary": "#9dffd0",
+            "surface-container-high": "#252a30",
+            "surface-container": "#1b2025",
+            "primary-fixed-dim": "#72daab",
+            "on-primary-container": "#006545",
+            "outline": "#87948b",
+            "background": "#0f1419",
+            "on-tertiary": "#4b2801",
+            "surface-dim": "#0f1419",
+            "on-error-container": "#ffdad6",
+            "surface-container-low": "#171c21",
+            "inverse-on-surface": "#2c3136",
+            "on-primary-fixed-variant": "#005237",
+            "surface-container-highest": "#30353b",
+            "error-container": "#93000a",
+            "text-secondary": "#94A3B8",
+            "on-surface": "#dee3ea",
+            "inverse-surface": "#dee3ea",
+            "surface": "#0f1419",
+            "primary-fixed": "#8ff7c6",
+            "on-primary": "#003825",
+            "secondary-container": "#334e45",
+            "inverse-primary": "#006c4a",
+            "secondary-fixed-dim": "#afcdc0",
+            "primary-container": "#7be3b3",
+            "error": "#F87171",
+            "border-subtle": "#29363F",
+            "on-tertiary-fixed": "#2d1600",
+            "on-tertiary-container": "#7a4e24",
+            "surface-bright": "#353a3f",
+            "surface-elevated": "#1A252D",
+            "outline-variant": "#3e4942",
+            "on-surface-variant": "#bdcac0",
+            "on-primary-fixed": "#002114",
+            "tertiary-fixed-dim": "#f6bb86",
+            "on-background": "#dee3ea",
+            "surface-variant": "#30353b",
+            "on-secondary": "#1a352d",
+            "surface-secondary": "#121A21",
+            "surface-tint": "#72daab",
+            "secondary-fixed": "#cbe9dc"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "gutter": "1rem",
+            "space-xs": "0.25rem",
+            "space-sm": "0.5rem",
+            "space-xl": "2rem",
+            "space-md": "1rem",
+            "space-lg": "1.5rem",
+            "margin": "1.5rem"
+          },
+          "fontFamily": {
+            "label-lg": ["Inter"],
+            "body-md": ["Inter"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "body-sm": ["Inter"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "headline-md": ["Plus Jakarta Sans"],
+            "label-md": ["Inter"],
+            "body-lg": ["Inter"],
+            "title-lg": ["Plus Jakarta Sans"],
+            "label-sm": ["Inter"],
+            "title-md": ["Inter"],
+            "headline-lg-mobile": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "headline-lg": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "headline-sm": ["20px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "headline-md": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.01em", "fontWeight": "500" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "title-lg": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "500" }],
+            "title-md": ["16px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "headline-lg-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="bg-background text-text-primary min-h-screen antialiased selection:bg-primary-container selection:text-on-primary-container pb-24">
+<!-- TopAppBar -->
+<header class="sticky top-0 z-30 bg-surface dark:bg-surface shadow-sm shadow-surface-container-lowest/80">
+<div class="flex justify-between items-center w-full px-4 py-3">
+<div class="flex items-center gap-2.5">
+<div class="w-9 h-9 rounded-xl bg-logo-surface border border-border-subtle flex items-center justify-center">
+<span class="material-symbols-outlined text-primary text-[20px]" data-icon="pets">pets</span>
+</div>
+<span class="text-title-lg font-title-lg font-bold tracking-tight text-text-primary dark:text-text-primary">Vigilancia Canela</span>
+</div>
+<div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-secondary-container/50 border border-primary-container/30">
+<span class="w-2 h-2 rounded-full bg-primary-container animate-pulse"></span>
+<span class="text-label-sm font-label-sm text-primary dark:text-primary">En línea</span>
+</div>
+</div>
+</header>
+<!-- Main Content -->
+<main class="px-4 pt-4 space-y-5 max-w-md mx-auto">
+<!-- Section Header: Multicámara + 2 zonas -->
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2.5">
+<h1 class="font-headline-sm text-headline-sm text-text-primary">Multicámara</h1>
+<span class="px-2.5 py-0.5 rounded-full bg-secondary-container text-primary font-label-md text-label-md border border-primary-container/40">
+          2 zonas
+        </span>
+</div>
+<button class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-surface-elevated border border-border-subtle text-text-secondary hover:text-text-primary transition-all active:scale-95" onclick="openQualitySheet()" type="button">
+<span class="material-symbols-outlined text-[16px]" data-icon="tune">tune</span>
+<span class="font-label-md text-label-md">Calidad</span>
+</button>
+</div>
+<!-- Primary Camera Card: Canela -->
+<section class="rounded-2xl bg-surface-secondary border border-border-subtle overflow-hidden">
+<!-- 16:9 Video Viewport -->
+<div class="relative aspect-video w-full bg-surface-container-lowest overflow-hidden">
+<img class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida/ALJJyrAspL2nVBnotYp2fCEHuHAcRYgOjiwxha10qupQhXMwM4bS187NhI9obaIOUjHd03DlvOfUfwpCoQg0uxPbPX1ahMNle8k1SyWZk0hfcfhLLhtobG6HoGjHuuCV2LCv-k6lJzRulgiP5M7fqmlCChEZA2_B0HZY3tMUMm9KCHUB6WMiUWgkOYhB-8vVELX3MGtwdoZzcQToZXLxgdPOjaLTtUBBSCZ2s-HNLmqGDz55"/>
+<!-- Subtle top/bottom gradient for legibility -->
+<div class="absolute inset-0 bg-gradient-to-b from-surface-container-lowest/60 via-transparent to-surface-container-lowest/70 pointer-events-none"></div>
+<!-- Top Overlays: EN VIVO & 1080p · Directa -->
+<div class="absolute top-3 left-3 right-3 flex items-center justify-between">
+<div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container-lowest/65 backdrop-blur-md border border-text-primary/15">
+<span class="w-2 h-2 rounded-full bg-error animate-pulse"></span>
+<span class="font-label-sm text-label-sm text-text-primary tracking-wide">EN VIVO</span>
+</div>
+<button class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container-lowest/65 backdrop-blur-md border border-text-primary/15 hover:border-primary-container/50 transition-colors" onclick="openQualitySheet()" type="button">
+<span class="font-label-sm text-label-sm text-text-primary tabular-nums" id="active-quality-badge">1080p · Directa</span>
+<span class="material-symbols-outlined text-[14px] text-primary" data-icon="expand_more">expand_more</span>
+</button>
+</div>
+<!-- Bottom Overlay: Camera Name -->
+<div class="absolute bottom-3 left-3 flex items-center gap-2">
+<span class="font-title-md text-title-md text-text-primary">Sofá de Canela</span>
+</div>
+</div>
+<!-- Quick Controls Bar -->
+<div class="p-3 grid grid-cols-3 gap-2 bg-surface-secondary">
+<button class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-surface-elevated border border-border-subtle text-text-primary hover:bg-surface-container-high transition-all active:scale-95" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="volume_up">volume_up</span>
+<span class="font-label-lg text-label-lg">Escuchar</span>
+</button>
+<button class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-primary-container text-on-primary-container font-semibold hover:bg-primary transition-all active:scale-95" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="mic">mic</span>
+<span class="font-label-lg text-label-lg font-semibold">Hablar</span>
+</button>
+<button class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-surface-elevated border border-border-subtle text-text-primary hover:bg-surface-container-high transition-all active:scale-95" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="zoom_in">zoom_in</span>
+<span class="font-label-lg text-label-lg">Zoom</span>
+</button>
+</div>
+</section>
+<!-- Secondary Camera Card: Sala de estar (Standby) -->
+<section class="rounded-2xl bg-surface-secondary border border-border-subtle p-4 flex items-center justify-between gap-3">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-12 h-12 rounded-xl bg-surface-elevated border border-border-subtle flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-text-secondary text-[22px]" data-icon="videocam_off">videocam_off</span>
+</div>
+<div class="min-w-0">
+<h2 class="font-title-md text-title-md text-text-primary truncate">Sala de estar</h2>
+<p class="font-body-sm text-body-sm text-text-secondary truncate">Transmisión en espera</p>
+</div>
+</div>
+<button class="shrink-0 px-3.5 py-2 rounded-xl bg-surface-elevated border border-border-subtle text-text-primary font-label-md text-label-md hover:border-primary-container/50 hover:text-primary transition-all active:scale-95" type="button">
+        Iniciar visualización
+      </button>
+</section>
+</main>
+<!-- Backdrop for Bottom Sheet -->
+<div class="fixed inset-0 bg-surface-container-lowest/70 backdrop-blur-sm z-40 transition-opacity duration-200" id="sheet-backdrop" onclick="closeQualitySheet()"></div>
+<!-- Bottom Sheet: Calidad de transmisión -->
+<div class="fixed bottom-16 left-0 right-0 z-40 bg-surface-secondary border-t border-border-subtle rounded-t-3xl px-4 pt-3 pb-5 shadow-2xl max-w-md mx-auto transition-transform duration-300" id="quality-sheet">
+<!-- Drag Handle -->
+<div class="w-10 h-1 bg-border-subtle rounded-full mx-auto mb-3"></div>
+<!-- Sheet Header -->
+<div class="flex items-center justify-between mb-3">
+<div>
+<h3 class="font-title-lg text-title-lg text-text-primary">Calidad de transmisión</h3>
+<p class="font-body-sm text-body-sm text-text-secondary">Ajusta el consumo de datos y nitidez</p>
+</div>
+<button class="w-8 h-8 rounded-full bg-surface-elevated flex items-center justify-center text-text-secondary hover:text-text-primary" onclick="closeQualitySheet()" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="close">close</span>
+</button>
+</div>
+<!-- Selectable Quality Options -->
+<div class="space-y-2" id="quality-options">
+<!-- Option 1: Automática (Recomendada) - Selected -->
+<button class="quality-option w-full flex items-center justify-between p-3 rounded-xl bg-secondary-container/40 border border-primary-container text-left transition-all active:scale-[0.99]" data-quality="1080p · Directa" onclick="selectQuality(this)" type="button">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-primary text-[20px]" data-icon="auto_awesome">auto_awesome</span>
+<div>
+<div class="font-label-lg text-label-lg text-primary">Automática (Recomendada)</div>
+<div class="font-body-sm text-body-sm text-on-secondary-container">Se adapta a tu conexión Wi-Fi o 5G</div>
+</div>
+</div>
+<span class="material-symbols-outlined text-primary text-[20px] check-icon" data-icon="check_circle">check_circle</span>
+</button>
+<!-- Option 2: 240p -->
+<button class="quality-option w-full flex items-center justify-between p-3 rounded-xl bg-surface-elevated/60 border border-border-subtle text-left hover:border-outline transition-all active:scale-[0.99]" data-quality="240p · Ahorro" onclick="selectQuality(this)" type="button">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-text-secondary text-[20px]" data-icon="data_saver_on">data_saver_on</span>
+<span class="font-label-lg text-label-lg text-text-primary">240p — Ahorro extremo</span>
+</div>
+<span class="material-symbols-outlined text-text-secondary/40 text-[20px] check-icon hidden" data-icon="check_circle">check_circle</span>
+</button>
+<!-- Option 3: 360p -->
+<button class="quality-option w-full flex items-center justify-between p-3 rounded-xl bg-surface-elevated/60 border border-border-subtle text-left hover:border-outline transition-all active:scale-[0.99]" data-quality="360p · Económica" onclick="selectQuality(this)" type="button">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-text-secondary text-[20px]" data-icon="sd">sd</span>
+<span class="font-label-lg text-label-lg text-text-primary">360p — Económica</span>
+</div>
+<span class="material-symbols-outlined text-text-secondary/40 text-[20px] check-icon hidden" data-icon="check_circle">check_circle</span>
+</button>
+<!-- Option 4: 480p -->
+<button class="quality-option w-full flex items-center justify-between p-3 rounded-xl bg-surface-elevated/60 border border-border-subtle text-left hover:border-outline transition-all active:scale-[0.99]" data-quality="480p · Equilibrada" onclick="selectQuality(this)" type="button">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-text-secondary text-[20px]" data-icon="hd">hd</span>
+<span class="font-label-lg text-label-lg text-text-primary">480p — Equilibrada</span>
+</div>
+<span class="material-symbols-outlined text-text-secondary/40 text-[20px] check-icon hidden" data-icon="check_circle">check_circle</span>
+</button>
+<!-- Option 5: 720p -->
+<button class="quality-option w-full flex items-center justify-between p-3 rounded-xl bg-surface-elevated/60 border border-border-subtle text-left hover:border-outline transition-all active:scale-[0.99]" data-quality="720p · HD" onclick="selectQuality(this)" type="button">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-text-secondary text-[20px]" data-icon="high_quality">high_quality</span>
+<span class="font-label-lg text-label-lg text-text-primary">720p — Alta definición</span>
+</div>
+<span class="material-symbols-outlined text-text-secondary/40 text-[20px] check-icon hidden" data-icon="check_circle">check_circle</span>
+</button>
+</div>
+</div>
+<!-- BottomNavBar -->
+<nav class="fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-2 py-2 bg-surface-secondary dark:bg-surface-secondary shadow-[0_-4px_20px_rgba(10,15,20,0.6)]">
+<!-- En vivo (Active) -->
+<a class="flex flex-col items-center justify-center bg-secondary-container dark:bg-secondary-container text-primary dark:text-primary rounded-xl px-3 py-1.5 transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="videocam" data-weight="fill" style="font-variation-settings: 'FILL' 1;">videocam</span>
+<span class="text-label-sm font-label-sm mt-0.5">En vivo</span>
+</a>
+<!-- Cámaras -->
+<a class="flex flex-col items-center justify-center text-text-secondary dark:text-text-secondary px-3 py-1.5 rounded-xl hover:bg-surface-elevated dark:hover:bg-surface-elevated hover:text-text-primary dark:hover:text-text-primary transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="camera_indoor">camera_indoor</span>
+<span class="text-label-sm font-label-sm mt-0.5">Cámaras</span>
+</a>
+<!-- Actividad -->
+<a class="flex flex-col items-center justify-center text-text-secondary dark:text-text-secondary px-3 py-1.5 rounded-xl hover:bg-surface-elevated dark:hover:bg-surface-elevated hover:text-text-primary dark:hover:text-text-primary transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="notifications_active">notifications_active</span>
+<span class="text-label-sm font-label-sm mt-0.5">Actividad</span>
+</a>
+<!-- Ajustes -->
+<a class="flex flex-col items-center justify-center text-text-secondary dark:text-text-secondary px-3 py-1.5 rounded-xl hover:bg-surface-elevated dark:hover:bg-surface-elevated hover:text-text-primary dark:hover:text-text-primary transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="settings">settings</span>
+<span class="text-label-sm font-label-sm mt-0.5">Ajustes</span>
+</a>
+</nav>
+<script>
+    function openQualitySheet() {
+      document.getElementById('quality-sheet').classList.remove('translate-y-full');
+      document.getElementById('sheet-backdrop').classList.remove('hidden');
+    }
+
+    function closeQualitySheet() {
+      document.getElementById('quality-sheet').classList.add('translate-y-full');
+      document.getElementById('sheet-backdrop').classList.add('hidden');
+    }
+
+    function selectQuality(selectedBtn) {
+      const buttons = document.querySelectorAll('.quality-option');
+      buttons.forEach(btn => {
+        btn.classList.remove('bg-secondary-container/40', 'border-primary-container');
+        btn.classList.add('bg-surface-elevated/60', 'border-border-subtle');
+        const check = btn.querySelector('.check-icon');
+        if (check) check.classList.add('hidden');
+      });
+
+      selectedBtn.classList.remove('bg-surface-elevated/60', 'border-border-subtle');
+      selectedBtn.classList.add('bg-secondary-container/40', 'border-primary-container');
+      const selectedCheck = selectedBtn.querySelector('.check-icon');
+      if (selectedCheck) selectedCheck.classList.remove('hidden');
+
+      const qualityLabel = selectedBtn.getAttribute('data-quality');
+      if (qualityLabel) {
+        document.getElementById('active-quality-badge').textContent = qualityLabel;
+      }
+    }
+  </script>
+</body></html>

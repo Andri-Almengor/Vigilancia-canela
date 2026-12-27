@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="es"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Actividad — Vigilancia Canela</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-primary-container": "#006545",
+            "surface-elevated": "#1A252D",
+            "background": "#0f1419",
+            "error": "#F87171",
+            "surface-bright": "#353a3f",
+            "on-secondary-fixed-variant": "#314c43",
+            "on-primary-fixed-variant": "#005237",
+            "on-background": "#dee3ea",
+            "text-primary": "#F4F6F8",
+            "inverse-primary": "#006c4a",
+            "on-error-container": "#ffdad6",
+            "tertiary-fixed-dim": "#f6bb86",
+            "on-tertiary": "#4b2801",
+            "secondary-fixed-dim": "#afcdc0",
+            "surface-secondary": "#121A21",
+            "primary-fixed-dim": "#72daab",
+            "surface-container": "#1b2025",
+            "on-primary-fixed": "#002114",
+            "logo-surface": "#171D24",
+            "on-secondary-container": "#a1bfb3",
+            "outline-variant": "#3e4942",
+            "tertiary-container": "#ffc38e",
+            "surface-container-high": "#252a30",
+            "outline": "#87948b",
+            "primary-container": "#7be3b3",
+            "primary": "#9dffd0",
+            "surface-container-lowest": "#0a0f14",
+            "inverse-on-surface": "#2c3136",
+            "on-surface": "#dee3ea",
+            "on-surface-variant": "#bdcac0",
+            "secondary": "#afcdc0",
+            "on-tertiary-fixed": "#2d1600",
+            "surface": "#0f1419",
+            "on-secondary": "#1a352d",
+            "on-tertiary-container": "#7a4e24",
+            "on-secondary-fixed": "#042018",
+            "warning": "#F4BE65",
+            "tertiary-fixed": "#ffdcc0",
+            "on-primary": "#003825",
+            "surface-tint": "#72daab",
+            "text-secondary": "#94A3B8",
+            "tertiary": "#ffe7d5",
+            "primary-fixed": "#8ff7c6",
+            "secondary-fixed": "#cbe9dc",
+            "inverse-surface": "#dee3ea",
+            "on-error": "#690005",
+            "surface-dim": "#0f1419",
+            "surface-variant": "#30353b",
+            "surface-container-low": "#171c21",
+            "surface-container-highest": "#30353b",
+            "on-tertiary-fixed-variant": "#663d14",
+            "border-subtle": "#29363F",
+            "secondary-container": "#334e45",
+            "error-container": "#93000a"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xl": "2rem",
+            "gutter": "1rem",
+            "space-lg": "1.5rem",
+            "space-sm": "0.5rem",
+            "space-xs": "0.25rem",
+            "margin": "1.5rem",
+            "space-md": "1rem"
+          },
+          "fontFamily": {
+            "body-sm": ["Inter"],
+            "body-md": ["Inter"],
+            "label-sm": ["Inter"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "headline-md": ["Plus Jakarta Sans"],
+            "label-lg": ["Inter"],
+            "title-md": ["Inter"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "headline-lg-mobile": ["Plus Jakarta Sans"],
+            "title-lg": ["Plus Jakarta Sans"],
+            "body-lg": ["Inter"],
+            "label-md": ["Inter"]
+          },
+          "fontSize": {
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "500" }],
+            "headline-lg": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "headline-md": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "title-md": ["16px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "headline-sm": ["20px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "headline-lg-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "title-lg": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.01em", "fontWeight": "500" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 24;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="bg-surface-container-lowest text-text-primary font-body-md text-body-md antialiased selection:bg-secondary-container selection:text-primary">
+<div class="flex min-h-screen w-full">
+<!-- SideNavBar -->
+<aside class="hidden md:flex flex-col justify-between py-space-lg px-space-md w-64 bg-surface-secondary dark:bg-surface-secondary border-r border-border-subtle dark:border-border-subtle fixed left-0 top-0 h-screen z-30">
+<div class="flex flex-col gap-space-xl">
+<!-- Brand Header -->
+<div class="flex items-center gap-space-md px-space-sm">
+<div aria-label="Logotipo Vigilancia Canela" class="w-10 h-10 rounded-xl bg-secondary-container border border-primary-container flex items-center justify-center shrink-0" role="img">
+<span class="material-symbols-outlined text-primary-container" style="font-variation-settings: 'FILL' 1, 'wght' 400;">pets</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-title-md text-title-md text-text-primary dark:text-text-primary truncate">Vigilancia Canela</span>
+<span class="font-label-sm text-label-sm text-text-secondary dark:text-text-secondary truncate">Monitoreo privado</span>
+</div>
+</div>
+<!-- Navigation Links -->
+<nav aria-label="Navegación principal" class="flex flex-col gap-space-xs">
+<a class="flex items-center gap-space-md px-space-md py-space-sm rounded-lg text-text-secondary dark:text-text-secondary font-label-lg text-label-lg hover:bg-surface-elevated dark:hover:bg-surface-elevated hover:text-text-primary dark:hover:text-text-primary active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">videocam</span>
+<span>En vivo</span>
+</a>
+<a class="flex items-center gap-space-md px-space-md py-space-sm rounded-lg text-text-secondary dark:text-text-secondary font-label-lg text-label-lg hover:bg-surface-elevated dark:hover:bg-surface-elevated hover:text-text-primary dark:hover:text-text-primary active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">camera_outdoor</span>
+<span>Cámaras</span>
+</a>
+<a aria-current="page" class="flex items-center gap-space-md px-space-md py-space-sm rounded-lg bg-surface-elevated text-primary dark:text-primary font-label-lg text-label-lg active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">history</span>
+<span>Actividad</span>
+</a>
+<a class="flex items-center gap-space-md px-space-md py-space-sm rounded-lg text-text-secondary dark:text-text-secondary font-label-lg text-label-lg hover:bg-surface-elevated dark:hover:bg-surface-elevated hover:text-text-primary dark:hover:text-text-primary active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]">settings</span>
+<span>Ajustes</span>
+</a>
+</nav>
+</div>
+<!-- Subtle System Status Footer -->
+<div class="px-space-sm py-space-sm rounded-xl bg-surface-elevated/60 border border-border-subtle flex items-center gap-space-sm">
+<span class="w-2 h-2 rounded-full bg-primary-container shrink-0"></span>
+<span class="font-label-md text-label-md text-text-secondary truncate">3 cámaras conectadas</span>
+</div>
+</aside>
+<!-- Main Wrapper -->
+<div class="flex-1 flex flex-col md:pl-64 min-w-0">
+<!-- TopNavBar -->
+<header class="sticky top-0 z-20 flex justify-between items-center w-full px-space-lg h-16 bg-surface-secondary dark:bg-surface-secondary">
+<div class="flex items-center gap-space-md">
+<span class="font-title-lg text-title-lg text-text-primary dark:text-text-primary font-bold tracking-tight md:hidden">Vigilancia Canela</span>
+<span class="hidden md:inline-flex items-center gap-space-xs font-label-md text-label-md text-text-secondary">
+<span class="material-symbols-outlined text-[16px] text-primary-container">shield_lock</span>
+<span>Conexión cifrada de extremo a extremo</span>
+</span>
+</div>
+<div class="flex items-center gap-space-sm">
+<button aria-label="Estado de red" class="w-10 h-10 rounded-full flex items-center justify-center text-text-secondary dark:text-text-secondary hover:bg-surface-elevated dark:hover:bg-surface-elevated hover:text-text-primary dark:hover:text-text-primary active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-[20px]">wifi</span>
+</button>
+<button aria-label="Notificaciones" class="relative w-10 h-10 rounded-full flex items-center justify-center text-text-secondary dark:text-text-secondary hover:bg-surface-elevated dark:hover:bg-surface-elevated hover:text-text-primary dark:hover:text-text-primary active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-[20px]">notifications</span>
+<span class="absolute top-2.5 right-2.5 w-1.5 h-1.5 rounded-full bg-primary-container"></span>
+</button>
+<button aria-label="Perfil del propietario" class="ml-space-xs w-9 h-9 rounded-full bg-surface-elevated border border-border-subtle flex items-center justify-center text-text-primary hover:border-primary-container transition-colors duration-200" type="button">
+<span class="font-label-md text-label-md text-primary-container">MC</span>
+</button>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="flex-1 px-margin py-space-lg max-w-7xl w-full mx-auto">
+<!-- Page Header -->
+<div class="flex flex-col gap-space-xs mb-space-lg">
+<h1 class="font-headline-md text-headline-md text-text-primary">Actividad</h1>
+<p class="font-body-md text-body-md text-text-secondary">Registro de eventos en tiempo real de tus cámaras</p>
+</div>
+<!-- Discreet Filters Bar -->
+<section aria-label="Filtros de actividad" class="flex flex-col lg:flex-row lg:items-center justify-between gap-space-md pb-space-lg mb-space-lg border-b border-border-subtle">
+<!-- Device Pills -->
+<div class="flex flex-wrap items-center gap-space-sm" id="device-filters">
+<button class="filter-pill px-space-md py-1.5 rounded-full font-label-md text-label-md bg-secondary-container border border-primary-container text-primary-container transition-all duration-200" data-device="Todas" type="button">
+              Todas
+            </button>
+<button class="filter-pill px-space-md py-1.5 rounded-full font-label-md text-label-md bg-surface-secondary border border-border-subtle text-text-secondary hover:text-text-primary hover:bg-surface-elevated transition-all duration-200" data-device="Habitación de Canela" type="button">
+              Habitación de Canela
+            </button>
+<button class="filter-pill px-space-md py-1.5 rounded-full font-label-md text-label-md bg-surface-secondary border border-border-subtle text-text-secondary hover:text-text-primary hover:bg-surface-elevated transition-all duration-200" data-device="Sala de estar" type="button">
+              Sala de estar
+            </button>
+<button class="filter-pill px-space-md py-1.5 rounded-full font-label-md text-label-md bg-surface-secondary border border-border-subtle text-text-secondary hover:text-text-primary hover:bg-surface-elevated transition-all duration-200" data-device="Estudio" type="button">
+              Estudio
+            </button>
+</div>
+<!-- Event Type & Date Selects -->
+<div class="flex flex-wrap items-center gap-space-sm">
+<div class="relative">
+<select aria-label="Tipo de evento" class="min-h-[44px] pl-space-md pr-8 rounded-lg bg-surface-secondary border border-border-subtle text-text-primary font-label-md text-label-md focus:border-primary-container focus:ring-0 focus:outline-none transition-colors duration-200 cursor-pointer" id="type-filter">
+<option value="all">Tipo de evento: Todos</option>
+<option value="voice">Comunicación de voz</option>
+<option value="stream">Monitoreo</option>
+<option value="system">Conexión y sistema</option>
+</select>
+</div>
+<div class="relative">
+<select aria-label="Fecha" class="min-h-[44px] pl-space-md pr-8 rounded-lg bg-surface-secondary border border-border-subtle text-text-primary font-label-md text-label-md focus:border-primary-container focus:ring-0 focus:outline-none transition-colors duration-200 cursor-pointer" id="date-filter">
+<option value="all">Fecha: Últimas 48 h</option>
+<option value="today">Hoy</option>
+<option value="yesterday">Ayer</option>
+</select>
+</div>
+</div>
+</section>
+<!-- 12-Column Asymmetric Grid -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-space-lg items-start">
+<!-- Timeline Column (8 cols) -->
+<section aria-label="Línea temporal de eventos" class="lg:col-span-8 bg-surface-secondary border border-border-subtle rounded-xl p-space-lg">
+<div class="flex items-center justify-between mb-space-lg">
+<h2 class="font-title-md text-title-md text-text-primary">Eventos recientes</h2>
+<span class="font-label-md text-label-md text-text-secondary tabular-nums" id="event-count">5 registros</span>
+</div>
+<!-- Minimalist Timeline -->
+<div class="relative pl-space-lg space-y-space-lg before:content-[''] before:absolute before:left-[11px] before:top-2 before:bottom-2 before:w-px before:bg-border-subtle" id="timeline-list">
+<!-- Event 1 -->
+<article class="timeline-item relative flex items-start justify-between gap-space-md group" data-date="today" data-device="Habitación de Canela" data-type="voice">
+<div class="flex items-start gap-space-md">
+<div class="absolute -left-space-lg w-6 h-6 rounded-full bg-surface-elevated border border-primary-container/60 flex items-center justify-center shrink-0 z-10">
+<span class="material-symbols-outlined text-[14px] text-primary-container">record_voice_over</span>
+</div>
+<div class="flex flex-col gap-space-xs">
+<h3 class="font-body-md text-body-md font-medium text-text-primary">Comunicación de voz</h3>
+<p class="font-body-sm text-body-sm text-text-secondary">Habitación de Canela · hace 12 min</p>
+</div>
+</div>
+<span class="font-label-sm text-label-sm text-text-secondary tabular-nums shrink-0 pt-0.5">18:42</span>
+</article>
+<!-- Event 2 -->
+<article class="timeline-item relative flex items-start justify-between gap-space-md group" data-date="today" data-device="Habitación de Canela" data-type="stream">
+<div class="flex items-start gap-space-md">
+<div class="absolute -left-space-lg w-6 h-6 rounded-full bg-surface-elevated border border-border-subtle flex items-center justify-center shrink-0 z-10">
+<span class="material-symbols-outlined text-[14px] text-text-primary">videocam</span>
+</div>
+<div class="flex flex-col gap-space-xs">
+<h3 class="font-body-md text-body-md font-medium text-text-primary">Monitoreo iniciado</h3>
+<p class="font-body-sm text-body-sm text-text-secondary">Habitación de Canela · hace 18 min</p>
+</div>
+</div>
+<span class="font-label-sm text-label-sm text-text-secondary tabular-nums shrink-0 pt-0.5">18:36</span>
+</article>
+<!-- Event 3 -->
+<article class="timeline-item relative flex items-start justify-between gap-space-md group" data-date="today" data-device="Sala de estar" data-type="system">
+<div class="flex items-start gap-space-md">
+<div class="absolute -left-space-lg w-6 h-6 rounded-full bg-surface-elevated border border-border-subtle flex items-center justify-center shrink-0 z-10">
+<span class="material-symbols-outlined text-[14px] text-primary-container">wifi</span>
+</div>
+<div class="flex flex-col gap-space-xs">
+<h3 class="font-body-md text-body-md font-medium text-text-primary">Reconexión exitosa</h3>
+<p class="font-body-sm text-body-sm text-text-secondary">Sala de estar · hace 1 hora</p>
+</div>
+</div>
+<span class="font-label-sm text-label-sm text-text-secondary tabular-nums shrink-0 pt-0.5">17:54</span>
+</article>
+<!-- Event 4 -->
+<article class="timeline-item relative flex items-start justify-between gap-space-md group" data-date="yesterday" data-device="Estudio" data-type="system">
+<div class="flex items-start gap-space-md">
+<div class="absolute -left-space-lg w-6 h-6 rounded-full bg-surface-elevated border border-border-subtle flex items-center justify-center shrink-0 z-10">
+<span class="material-symbols-outlined text-[14px] text-text-secondary">verified_user</span>
+</div>
+<div class="flex flex-col gap-space-xs">
+<h3 class="font-body-md text-body-md font-medium text-text-primary">Credencial renovada</h3>
+<p class="font-body-sm text-body-sm text-text-secondary">Estudio · ayer</p>
+</div>
+</div>
+<span class="font-label-sm text-label-sm text-text-secondary tabular-nums shrink-0 pt-0.5">Ayer, 21:15</span>
+</article>
+<!-- Event 5 -->
+<article class="timeline-item relative flex items-start justify-between gap-space-md group" data-date="yesterday" data-device="Habitación de Canela" data-type="system">
+<div class="flex items-start gap-space-md">
+<div class="absolute -left-space-lg w-6 h-6 rounded-full bg-surface-elevated border border-border-subtle flex items-center justify-center shrink-0 z-10">
+<span class="material-symbols-outlined text-[14px] text-text-secondary">camera_outdoor</span>
+</div>
+<div class="flex flex-col gap-space-xs">
+<h3 class="font-body-md text-body-md font-medium text-text-primary">Cámara conectada</h3>
+<p class="font-body-sm text-body-sm text-text-secondary">Habitación de Canela · ayer</p>
+</div>
+</div>
+<span class="font-label-sm text-label-sm text-text-secondary tabular-nums shrink-0 pt-0.5">Ayer, 09:04</span>
+</article>
+</div>
+<!-- Empty state when filtered -->
+<div class="hidden py-space-xl text-center" id="empty-state">
+<span class="material-symbols-outlined text-[32px] text-text-secondary mb-space-sm">history_toggle_off</span>
+<p class="font-body-md text-body-md text-text-secondary">No hay eventos que coincidan con los filtros seleccionados.</p>
+</div>
+</section>
+<!-- Side Column: Funciones futuras (4 cols) -->
+<aside aria-label="Funciones futuras" class="lg:col-span-4 flex flex-col gap-space-md">
+<div class="bg-surface-secondary border border-border-subtle rounded-xl p-space-lg">
+<div class="flex items-center justify-between mb-space-md">
+<h2 class="font-title-md text-title-md text-text-primary">Funciones futuras</h2>
+<span class="material-symbols-outlined text-[18px] text-text-secondary">auto_awesome</span>
+</div>
+<p class="font-body-sm text-body-sm text-text-secondary mb-space-md">
+                Próximas capacidades inteligentes en desarrollo para tu hogar.
+              </p>
+<div class="flex flex-col gap-space-sm">
+<!-- Future Card 1 -->
+<div class="p-space-md rounded-xl bg-surface-elevated/40 border border-border-subtle/70 opacity-60 flex items-center justify-between gap-space-sm select-none">
+<div class="flex items-center gap-space-md min-w-0">
+<div class="w-9 h-9 rounded-lg bg-surface-secondary border border-border-subtle flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[18px] text-text-secondary">motion_photos_on</span>
+</div>
+<span class="font-label-lg text-label-lg text-text-primary truncate">Movimiento detectado</span>
+</div>
+<span class="px-2.5 py-0.5 rounded-full bg-surface-secondary border border-border-subtle font-label-sm text-label-sm text-text-secondary shrink-0">No disponible</span>
+</div>
+<!-- Future Card 2 -->
+<div class="p-space-md rounded-xl bg-surface-elevated/40 border border-border-subtle/70 opacity-60 flex items-center justify-between gap-space-sm select-none">
+<div class="flex items-center gap-space-md min-w-0">
+<div class="w-9 h-9 rounded-lg bg-surface-secondary border border-border-subtle flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[18px] text-text-secondary">graphic_eq</span>
+</div>
+<span class="font-label-lg text-label-lg text-text-primary truncate">Sonido detectado</span>
+</div>
+<span class="px-2.5 py-0.5 rounded-full bg-surface-secondary border border-border-subtle font-label-sm text-label-sm text-text-secondary shrink-0">No disponible</span>
+</div>
+<!-- Future Card 3 -->
+<div class="p-space-md rounded-xl bg-surface-elevated/40 border border-border-subtle/70 opacity-60 flex items-center justify-between gap-space-sm select-none">
+<div class="flex items-center gap-space-md min-w-0">
+<div class="w-9 h-9 rounded-lg bg-surface-secondary border border-border-subtle flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[18px] text-text-secondary">notifications_active</span>
+</div>
+<span class="font-label-lg text-label-lg text-text-primary truncate">Notificaciones de actividad</span>
+</div>
+<span class="px-2.5 py-0.5 rounded-full bg-surface-secondary border border-border-subtle font-label-sm text-label-sm text-text-secondary shrink-0">No disponible</span>
+</div>
+</div>
+</div>
+</aside>
+</div>
+</main>
+</div>
+</div>
+<script>
+    (function () {
+      const pills = document.querySelectorAll('.filter-pill');
+      const typeFilter = document.getElementById('type-filter');
+      const dateFilter = document.getElementById('date-filter');
+      const items = document.querySelectorAll('.timeline-item');
+      const emptyState = document.getElementById('empty-state');
+      const eventCount = document.getElementById('event-count');
+
+      let activeDevice = 'Todas';
+
+      function applyFilters() {
+        const selectedType = typeFilter.value;
+        const selectedDate = dateFilter.value;
+        let visibleCount = 0;
+
+        items.forEach((item) => {
+          const matchesDevice = activeDevice === 'Todas' || item.dataset.device === activeDevice;
+          const matchesType = selectedType === 'all' || item.dataset.type === selectedType;
+          const matchesDate = selectedDate === 'all' || item.dataset.date === selectedDate;
+
+          if (matchesDevice && matchesType && matchesDate) {
+            item.classList.remove('hidden');
+            visibleCount++;
+          } else {
+            item.classList.add('hidden');
+          }
+        });
+
+        eventCount.textContent = `${visibleCount} ${visibleCount === 1 ? 'registro' : 'registros'}`;
+        if (visibleCount === 0) {
+          emptyState.classList.remove('hidden');
+        } else {
+          emptyState.classList.add('hidden');
+        }
+      }
+
+      pills.forEach((pill) => {
+        pill.addEventListener('click', () => {
+          activeDevice = pill.dataset.device;
+          pills.forEach((p) => {
+            p.classList.remove('bg-secondary-container', 'border-primary-container', 'text-primary-container');
+            p.classList.add('bg-surface-secondary', 'border-border-subtle', 'text-text-secondary');
+          });
+          pill.classList.remove('bg-surface-secondary', 'border-border-subtle', 'text-text-secondary');
+          pill.classList.add('bg-secondary-container', 'border-primary-container', 'text-primary-container');
+          applyFilters();
+        });
+      });
+
+      typeFilter.addEventListener('change', applyFilters);
+      dateFilter.addEventListener('change', applyFilters);
+    })();
+  </script>
+</body></html>

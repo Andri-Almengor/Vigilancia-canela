@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="es"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Vigilancia Canela — Modo cámara</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "tertiary-fixed": "#ffdcc0",
+            "on-secondary-fixed": "#042018",
+            "logo-surface": "#171D24",
+            "tertiary-container": "#ffc38e",
+            "on-secondary-container": "#a1bfb3",
+            "surface-container-lowest": "#0a0f14",
+            "on-error": "#690005",
+            "text-primary": "#F4F6F8",
+            "secondary": "#afcdc0",
+            "on-secondary-fixed-variant": "#314c43",
+            "on-tertiary-fixed-variant": "#663d14",
+            "tertiary": "#ffe7d5",
+            "warning": "#F4BE65",
+            "primary": "#9dffd0",
+            "surface-container-high": "#252a30",
+            "surface-container": "#1b2025",
+            "primary-fixed-dim": "#72daab",
+            "on-primary-container": "#006545",
+            "outline": "#87948b",
+            "background": "#0f1419",
+            "on-tertiary": "#4b2801",
+            "surface-dim": "#0f1419",
+            "on-error-container": "#ffdad6",
+            "surface-container-low": "#171c21",
+            "inverse-on-surface": "#2c3136",
+            "on-primary-fixed-variant": "#005237",
+            "surface-container-highest": "#30353b",
+            "error-container": "#93000a",
+            "text-secondary": "#94A3B8",
+            "on-surface": "#dee3ea",
+            "inverse-surface": "#dee3ea",
+            "surface": "#0f1419",
+            "primary-fixed": "#8ff7c6",
+            "on-primary": "#003825",
+            "secondary-container": "#334e45",
+            "inverse-primary": "#006c4a",
+            "secondary-fixed-dim": "#afcdc0",
+            "primary-container": "#7be3b3",
+            "error": "#F87171",
+            "border-subtle": "#29363F",
+            "on-tertiary-fixed": "#2d1600",
+            "on-tertiary-container": "#7a4e24",
+            "surface-bright": "#353a3f",
+            "surface-elevated": "#1A252D",
+            "outline-variant": "#3e4942",
+            "on-surface-variant": "#bdcac0",
+            "on-primary-fixed": "#002114",
+            "tertiary-fixed-dim": "#f6bb86",
+            "on-background": "#dee3ea",
+            "surface-variant": "#30353b",
+            "on-secondary": "#1a352d",
+            "surface-secondary": "#121A21",
+            "surface-tint": "#72daab",
+            "secondary-fixed": "#cbe9dc"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "gutter": "1rem",
+            "space-xs": "0.25rem",
+            "space-sm": "0.5rem",
+            "space-xl": "2rem",
+            "space-md": "1rem",
+            "space-lg": "1.5rem",
+            "margin": "1.5rem"
+          },
+          "fontFamily": {
+            "label-lg": ["Inter"],
+            "body-md": ["Inter"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "body-sm": ["Inter"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "headline-md": ["Plus Jakarta Sans"],
+            "label-md": ["Inter"],
+            "body-lg": ["Inter"],
+            "title-lg": ["Plus Jakarta Sans"],
+            "label-sm": ["Inter"],
+            "title-md": ["Inter"],
+            "headline-lg-mobile": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "headline-lg": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "headline-sm": ["20px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "headline-md": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.01em", "fontWeight": "500" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "title-lg": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "500" }],
+            "title-md": ["16px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "headline-lg-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    @keyframes pulse-soft {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.65; transform: scale(0.92); }
+    }
+    .animate-pulse-soft {
+      animation: pulse-soft 2.6s ease-in-out infinite;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-surface text-text-primary min-h-screen flex flex-col antialiased selection:bg-primary-container selection:text-on-primary-fixed">
+<!-- TopAppBar -->
+<header class="sticky top-0 z-40 w-full bg-surface/95 backdrop-blur-md">
+<div class="flex justify-between items-center w-full px-4 py-3 max-w-md mx-auto">
+<div class="flex items-center gap-2.5">
+<div class="w-8 h-8 rounded-lg bg-logo-surface border border-border-subtle flex items-center justify-center">
+<span class="material-symbols-outlined text-primary text-[18px]" data-icon="pets" style="font-variation-settings: 'FILL' 1;">pets</span>
+</div>
+<span class="font-title-lg text-title-lg text-text-primary font-bold tracking-tight">Vigilancia Canela</span>
+</div>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-secondary border border-border-subtle font-label-sm text-label-sm text-primary">
+<span class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse-soft"></span>
+        Modo cámara
+      </span>
+</div>
+</header>
+<!-- Main Content -->
+<main class="flex-1 flex flex-col justify-between w-full max-w-md mx-auto px-4 pt-6 pb-8 gap-6">
+<!-- Serene Centered Status Hero -->
+<section class="flex flex-col items-center text-center pt-2">
+<!-- Central Paw Icon in Dark Green Circle with Active Dot -->
+<div class="relative mb-5">
+<div class="w-20 h-20 rounded-full bg-secondary-container/70 border border-primary-container/30 flex items-center justify-center">
+<span class="material-symbols-outlined text-primary text-[36px]" data-icon="pets" style="font-variation-settings: 'FILL' 1;">pets</span>
+</div>
+<span aria-label="Activo" class="absolute bottom-0.5 right-0.5 w-4 h-4 rounded-full bg-primary border-2 border-surface animate-pulse-soft"></span>
+</div>
+<h1 class="font-headline-lg-mobile text-headline-lg-mobile text-text-primary mb-2">
+        Tu hogar está conectado
+      </h1>
+<p class="font-body-md text-body-md text-text-secondary max-w-xs mb-5">
+        Este dispositivo está disponible para monitoreo remoto.
+      </p>
+<!-- Status Pill -->
+<div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-secondary-container/60 border border-primary-container/40 text-primary font-label-md text-label-md mb-3">
+<span class="w-2 h-2 rounded-full bg-primary"></span>
+        Disponible, esperando conexión
+      </div>
+<p class="font-body-sm text-body-sm text-text-secondary">
+        Estados posibles: Transmitiendo video · Recibiendo voz
+      </p>
+</section>
+<!-- Station & Audio Diagnostics Card -->
+<section class="bg-surface-secondary border border-border-subtle rounded-xl p-4 flex flex-col gap-3.5">
+<div class="flex items-center justify-between gap-2 pb-3 border-b border-border-subtle/60">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-primary text-[20px]" data-icon="camera_indoor">camera_indoor</span>
+<span class="font-title-md text-title-md text-text-primary">Habitación de Canela</span>
+</div>
+<span class="font-label-md text-label-md text-text-secondary tabular-nums">0 transmisiones activas</span>
+</div>
+<div class="flex items-start gap-2.5">
+<span class="material-symbols-outlined text-text-secondary text-[18px] mt-0.5" data-icon="volume_up">volume_up</span>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-text-secondary">Salida de audio</span>
+<span class="font-body-md text-body-md text-text-primary">Lista (Bocinas integradas)</span>
+</div>
+</div>
+<div class="flex items-start gap-2.5">
+<span class="material-symbols-outlined text-text-secondary text-[18px] mt-0.5" data-icon="mic">mic</span>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-text-secondary">Diagnóstico de audio</span>
+<span class="font-body-md text-body-md text-text-primary">Micrófono en espera · Ambiente óptimo (-48 dB)</span>
+</div>
+</div>
+</section>
+<!-- Stacked Touch Actions & Footnote -->
+<section class="flex flex-col gap-3">
+<button class="w-full min-h-[48px] px-4 py-3 rounded-xl bg-primary-container text-on-primary-fixed font-label-lg text-label-lg font-semibold flex items-center justify-center gap-2 transition-all duration-200 active:scale-[0.98] hover:bg-primary" id="btn-enable-audio" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="mic">mic</span>
+<span>Habilitar audio</span>
+</button>
+<button class="w-full min-h-[48px] px-4 py-3 rounded-xl bg-surface-elevated border border-border-subtle text-text-primary font-label-lg text-label-lg flex items-center justify-center gap-2 transition-all duration-200 active:scale-[0.98] hover:bg-surface-container-high" id="btn-test-speakers" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="volume_up">volume_up</span>
+<span>Probar bocinas</span>
+</button>
+<button class="w-full min-h-[48px] px-4 py-3 rounded-xl bg-transparent border border-border-subtle text-text-secondary font-label-lg text-label-lg flex items-center justify-center gap-2 transition-all duration-200 active:scale-[0.98] hover:text-text-primary hover:bg-surface-secondary" id="btn-stop-camera" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="videocam_off">videocam_off</span>
+<span>Detener modo cámara</span>
+</button>
+<p class="font-body-sm text-body-sm text-text-secondary text-center pt-2 px-2">
+        Mantén el dispositivo encendido y evita la suspensión automática para asegurar una conexión continua.
+      </p>
+</section>
+</main>
+<script>
+    const audioBtn = document.getElementById('btn-enable-audio');
+    const speakerBtn = document.getElementById('btn-test-speakers');
+    let audioEnabled = false;
+
+    audioBtn.addEventListener('click', () => {
+      audioEnabled = !audioEnabled;
+      const label = audioBtn.querySelector('span:last-child');
+      label.textContent = audioEnabled ? 'Audio habilitado' : 'Habilitar audio';
+    });
+
+    speakerBtn.addEventListener('click', () => {
+      const label = speakerBtn.querySelector('span:last-child');
+      const original = label.textContent;
+      label.textContent = 'Reproduciendo tono de prueba…';
+      setTimeout(() => {
+        label.textContent = original;
+      }, 1800);
+    });
+  </script>
+</body></html>
